@@ -201,6 +201,11 @@
                     📜 Event History & Completed ({{ completed_events|length }})
                 </button>
             </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="dept-students-tab" data-bs-toggle="tab" data-bs-target="#dept-students-pane" type="button" role="tab">
+                    🎓 {{ rep_department }} Students ({{ dept_students|length }})
+                </button>
+            </li>
         </ul>
 
         <!-- Tab Panes -->
@@ -521,6 +526,112 @@
 
             </div>
 
+            <!-- DEPARTMENT STUDENTS TAB -->
+            <div class="tab-pane fade" id="dept-students-pane" role="tabpanel">
+                <div class="dash-card">
+                    <div class="row align-items-center g-3 mb-3">
+                        <div class="col-md-6">
+                            <h4 style="font-family: 'Orbitron', sans-serif; font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 0;">
+                                🎓 {{ rep_department }} Registered Students ({{ dept_students|length }})
+                            </h4>
+                        </div>
+                        <div class="col-md-6">
+                            <input type="text" id="deptStudentSearch" class="form-control"
+                                   placeholder="🔍 Search {{ rep_department }} students by name, USN, email, or phone..."
+                                   onkeyup="filterDeptStudents()">
+                        </div>
+                    </div>
+
+                    {% if dept_students %}
+                    <div class="table-responsive">
+                        <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
+                            <thead>
+                                <tr style="border-bottom: 1px solid rgba(190, 100, 255, 0.3); color: #d6beeb; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                                    <th>NAME</th>
+                                    <th>USN</th>
+                                    <th>DEPARTMENT</th>
+                                    <th>EMAIL ADDRESS</th>
+                                    <th>PHONE NUMBER</th>
+                                    <th>ACTIONS</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for s in dept_students %}
+                                <tr class="dept-student-row"
+                                    data-search="{{ ((s.name or '') ~ ' ' ~ (s.usn or '') ~ ' ' ~ (s.department or rep_department) ~ ' ' ~ (s.email or '') ~ ' ' ~ (s.phone or ''))|lower }}"
+                                    style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+                                    <td><strong style="color: #fff;">{{ s.name }}</strong></td>
+                                    <td><span style="font-family: 'Orbitron', sans-serif; color: #a3e635;">{{ s.usn or '—' }}</span></td>
+                                    <td><span class="badge bg-primary">{{ s.department or rep_department }}</span></td>
+                                    <td>{{ s.email }}</td>
+                                    <td>{{ s.phone }}</td>
+                                    <td>
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-warning"
+                                                style="border-radius: 8px; font-size: 12px;"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#deptEditStudentModal{{ s._id }}">
+                                            ✏️ Modify
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        <div id="noDeptStudentsMatch" class="text-center py-4 text-muted d-none">
+                            🔍 No students found matching your search.
+                        </div>
+                    </div>
+
+                    {% for s in dept_students %}
+                    <div class="modal fade" id="deptEditStudentModal{{ s._id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content" style="background: #18082b; border: 1px solid #b753ff; color: #fff; border-radius: 18px;">
+                                <div class="modal-header border-0">
+                                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">
+                                        ✏️ Modify {{ rep_department }} Student
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <form method="POST" action="{{ url_for('staff_modify_student', student_id=s._id) }}">
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label" style="font-size: 13px; color: #d2bde4;">Full Name</label>
+                                            <input type="text" name="name" class="form-control bg-dark text-white border-secondary" value="{{ s.name }}" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label" style="font-size: 13px; color: #d2bde4;">USN</label>
+                                            <input type="text" name="usn" class="form-control bg-dark text-white border-secondary" value="{{ s.usn or '' }}" required>
+                                        </div>
+                                        <input type="hidden" name="department" value="{{ s.department or rep_department }}">
+                                        <div class="mb-3">
+                                            <label class="form-label" style="font-size: 13px; color: #d2bde4;">Email</label>
+                                            <input type="email" name="email" class="form-control bg-dark text-white border-secondary" value="{{ s.email }}" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label" style="font-size: 13px; color: #d2bde4;">Phone Number</label>
+                                            <input type="text" name="phone" class="form-control bg-dark text-white border-secondary" value="{{ s.phone }}" required>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer border-0">
+                                        <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">Close</button>
+                                        <button type="submit" class="btn btn-primary btn-sm" style="background: linear-gradient(120deg,#a33cff,#7a1fe8); border: none;">
+                                            Save Changes
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div class="text-center py-4 text-light opacity-75">
+                        <p class="mb-0">No registered students in {{ rep_department }} yet.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
         </div>
 
     </div>
@@ -836,6 +947,28 @@
         document.getElementById('historySearchInput').value = '';
         document.getElementById('historyScopeFilter').value = '';
         filterHistoryEvents();
+    }
+
+    function filterDeptStudents() {
+        const search = document.getElementById('deptStudentSearch').value.toLowerCase().trim();
+        const rows = document.querySelectorAll('.dept-student-row');
+        let matchCount = 0;
+
+        rows.forEach(r => {
+            const hay = r.getAttribute('data-search') || '';
+            if (!search || hay.includes(search)) {
+                r.classList.remove('d-none');
+                matchCount++;
+            } else {
+                r.classList.add('d-none');
+            }
+        });
+
+        const noMatch = document.getElementById('noDeptStudentsMatch');
+        if (noMatch) {
+            if (matchCount === 0 && rows.length > 0) noMatch.classList.remove('d-none');
+            else noMatch.classList.add('d-none');
+        }
     }
     </script>
 </body>

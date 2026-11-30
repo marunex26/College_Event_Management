@@ -153,12 +153,7 @@ ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@campverse.com")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "AdminSecret@2025")
 ADMIN_PHONE = os.getenv("ADMIN_PHONE", "9999999999")
 
-COORD_EMAIL = os.getenv("COORD_EMAIL", "coordinator@campverse.com")
-COORD_PASSWORD = os.getenv("COORD_PASSWORD", "CoordSecret@2025")
-COORD_PHONE = os.getenv("COORD_PHONE", "8888888888")
-
 ADMIN_SECRET_CODE = os.getenv("ADMIN_SECRET_CODE", "ADMIN@CV2025")
-COORD_SECRET_CODE = os.getenv("COORD_SECRET_CODE", "COORD@CV2025")
 
 
 def get_staff_secret_code(role):
@@ -171,8 +166,6 @@ def get_staff_secret_code(role):
         print(f"[SecretCode] Error fetching {role} secret code:", e)
     if role == "admin":
         return ADMIN_SECRET_CODE
-    elif role == "coordinator":
-        return COORD_SECRET_CODE
     return None
 
 
@@ -186,7 +179,7 @@ def set_staff_secret_code(role, new_code):
 
 
 def seed_default_accounts():
-    """Ensure predefined Administrator, Department Representatives and Coordinators exist."""
+    """Ensure predefined Administrator and Department Representatives exist."""
     try:
         # 1. Admin account
         admin_doc = users.find_one({"role": "admin"})
@@ -203,28 +196,19 @@ def seed_default_accounts():
                 "created_at": time.time()
             })
             print(f"[Seed] Admin account initialized: {ADMIN_EMAIL}")
-        elif not admin_doc.get("secret_code"):
-            users.update_one({"_id": admin_doc["_id"]}, {"$set": {"secret_code": ADMIN_SECRET_CODE}})
+        else:
+            admin_updates = {}
+            if admin_doc.get("email") != ADMIN_EMAIL.lower():
+                admin_updates["email"] = ADMIN_EMAIL.lower()
+            if not admin_doc.get("password_hash") or not check_password_hash(admin_doc.get("password_hash", ""), ADMIN_PASSWORD):
+                admin_updates["password_hash"] = generate_password_hash(ADMIN_PASSWORD)
+            if not admin_doc.get("secret_code"):
+                admin_updates["secret_code"] = ADMIN_SECRET_CODE
+            if admin_updates:
+                users.update_one({"_id": admin_doc["_id"]}, {"$set": admin_updates})
+                print(f"[Seed] Admin account synced: {ADMIN_EMAIL}")
 
-        # 2. Main Event Coordinator account
-        coord_doc = users.find_one({"role": "coordinator", "email": COORD_EMAIL.lower()})
-        if not coord_doc:
-            users.insert_one({
-                "name": "Campus Event Coordinator",
-                "email": COORD_EMAIL.lower(),
-                "phone": COORD_PHONE,
-                "password_hash": generate_password_hash(COORD_PASSWORD),
-                "role": "coordinator",
-                "department": "CSE",
-                "secret_code": COORD_SECRET_CODE,
-                "email_verified": True,
-                "created_at": time.time()
-            })
-            print(f"[Seed] Coordinator account initialized: {COORD_EMAIL}")
-        elif not coord_doc.get("secret_code"):
-            users.update_one({"_id": coord_doc["_id"]}, {"$set": {"secret_code": COORD_SECRET_CODE}})
-
-        # 3. Department Representatives for each standard department
+        # 2. Department Representatives for each standard department
         dept_reps = [
             {"name": "Prof. Arvind (CSE Rep)", "email": "rep_cse@campverse.com", "password": "Rep@CSE2025", "dept": "CSE", "phone": "9880011001"},
             {"name": "Prof. Kavitha (ECE Rep)", "email": "rep_ece@campverse.com", "password": "Rep@ECE2025", "dept": "ECE", "phone": "9880011002"},
@@ -245,28 +229,6 @@ def seed_default_accounts():
                     "created_at": time.time()
                 })
                 print(f"[Seed] Dept Representative initialized: {rep['email']} ({rep['dept']})")
-
-        # 4. Individual Department Coordinators
-        individual_coords = [
-            {"name": "Prof. Rajesh (CSE Coordinator)", "email": "coord_cse@campverse.com", "password": "Coord@CSE2025", "dept": "CSE", "phone": "9770011001"},
-            {"name": "Prof. Sneha (ECE Coordinator)", "email": "coord_ece@campverse.com", "password": "Coord@ECE2025", "dept": "ECE", "phone": "9770011002"},
-            {"name": "Prof. Mahesh (EEE Coordinator)", "email": "coord_eee@campverse.com", "password": "Coord@EEE2025", "dept": "EEE", "phone": "9770011003"},
-            {"name": "Prof. Anand (Mech Coordinator)", "email": "coord_mech@campverse.com", "password": "Coord@ME2025", "dept": "Mechanical", "phone": "9770011004"},
-            {"name": "Prof. Priya (Civil Coordinator)", "email": "coord_civil@campverse.com", "password": "Coord@CV2025", "dept": "Civil", "phone": "9770011005"},
-        ]
-        for coord in individual_coords:
-            if not users.find_one({"email": coord["email"].lower()}):
-                users.insert_one({
-                    "name": coord["name"],
-                    "email": coord["email"].lower(),
-                    "phone": coord["phone"],
-                    "password_hash": generate_password_hash(coord["password"]),
-                    "role": "coordinator",
-                    "department": coord["dept"],
-                    "email_verified": True,
-                    "created_at": time.time()
-                })
-                print(f"[Seed] Coordinator initialized: {coord['email']} ({coord['dept']})")
 
     except Exception as e:
         print("[Seed] Note during account check:", e)
@@ -1231,8 +1193,8 @@ def student_dashboard():
     if not student_dept:
         student_dept = "CSE"
 
-    # All approved and completed events
-    all_events = list(events.find({"status": {"$in": ["approved", "completed"]}}).sort("created_at", -1))
+    # All approved, completed, and cancelled events
+    all_events = list(events.find({"status": {"$in": ["approved", "completed", "cancelled"]}}).sort("created_at", -1))
 
     # Run completion check
     for ev in all_events:
@@ -1242,8 +1204,10 @@ def student_dashboard():
     for ev in all_events:
         ev["is_eligible"] = is_student_eligible_for_event(student_dept, ev)
         is_completed = (ev.get("status") == "completed" or ev.get("event_status") == "completed")
+        is_cancelled = (ev.get("status") == "cancelled" or ev.get("event_status") == "cancelled")
         ev["is_completed"] = is_completed
-        ev["registration_open"] = (not is_completed) and (ev.get("status") == "approved")
+        ev["is_cancelled"] = is_cancelled
+        ev["registration_open"] = (not is_completed) and (not is_cancelled) and (ev.get("status") == "approved")
 
     my_regs = list(event_registrations.find({"student_id": session["user_id"]}).sort("registered_at", -1))
     registered_ids = [str(r.get("event_id")) for r in my_regs]
@@ -1259,7 +1223,7 @@ def student_dashboard():
             if (res.get("status") == "published" or ev.get("results_announced")) and is_student_eligible_for_event(student_dept, ev):
                 completed_events_with_results.append(ev)
 
-    recent_notifications = list(notifications.find({"type": "result_announcement"}).sort("created_at", -1).limit(10))
+    recent_notifications = list(notifications.find({"type": {"$in": ["result_announcement", "event_update"]}}).sort("created_at", -1).limit(15))
 
     return render_template(
         "student_dashboard.html",
@@ -1517,12 +1481,20 @@ def dept_rep_dashboard():
     # Available coordinators
     available_coords = list(users.find({"role": "coordinator"}).sort("name", 1))
 
+    # Students belonging to this department only
+    all_students = list(users.find({"role": "student"}).sort("created_at", -1))
+    dept_students = [
+        s for s in all_students
+        if (s.get("department") or get_dept_from_usn(s.get("usn", ""))).upper() == rep_dept.upper()
+    ]
+
     return render_template(
         "dept_rep_dashboard.html",
         rep_department=rep_dept,
         active_events=active_events,
         completed_events=completed_events,
         coordinators=available_coords,
+        dept_students=dept_students,
         standard_departments=STANDARD_DEPARTMENTS
     )
 
@@ -2039,6 +2011,176 @@ def coordinator_delete_event(event_id):
     return redirect(url_for("coordinator_dashboard"))
 
 
+def _dispatch_event_update_emails(regs, subject, body_text):
+    """Send event update/reschedule/cancellation emails to registered students in background."""
+    if not MAIL_USERNAME or not MAIL_PASSWORD or not regs:
+        return
+
+    def _worker():
+        seen_emails = set()
+        try:
+            with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
+                server.starttls()
+                server.login(MAIL_USERNAME, MAIL_PASSWORD)
+                for r in regs:
+                    to_email = (r.get("student_email") or "").strip().lower()
+                    if not to_email or to_email in seen_emails:
+                        continue
+                    seen_emails.add(to_email)
+                    try:
+                        msg = EmailMessage()
+                        msg["Subject"] = subject
+                        msg["From"] = MAIL_USERNAME
+                        msg["To"] = to_email
+                        msg.set_content(body_text)
+                        server.send_message(msg)
+                    except Exception as e:
+                        print(f"[EventUpdateMail] Failed to send to {to_email}: {e}")
+        except Exception as e:
+            print(f"[EventUpdateMail] SMTP connection failed: {e}")
+
+    threading.Thread(target=_worker, daemon=True).start()
+
+
+@app.route("/staff/events/<event_id>/modify", methods=["POST"])
+def staff_modify_event(event_id):
+    role = session.get("user_role")
+    if "user_id" not in session or role not in ["dept_rep", "admin", "coordinator"]:
+        flash("Unauthorized action.", "danger")
+        return redirect(url_for("staff_login"))
+
+    redirect_target = {
+        "dept_rep": "dept_rep_dashboard",
+        "admin": "admin_dashboard",
+        "coordinator": "coordinator_dashboard"
+    }.get(role, "dashboard")
+
+    try:
+        obj_id = ObjectId(event_id)
+        event = events.find_one({"_id": obj_id})
+    except Exception:
+        event = None
+
+    if not event:
+        flash("Event not found.", "danger")
+        return redirect(url_for(redirect_target))
+
+    if role == "dept_rep" and (event.get("organizing_department", "").upper() != session.get("user_department", "").upper()):
+        flash("Unauthorized: You can only modify events in your department.", "danger")
+        return redirect(url_for("dept_rep_dashboard"))
+
+    if event.get("status") == "completed" or event.get("event_status") == "completed":
+        flash("⚠️ Cannot modify a completed event.", "warning")
+        return redirect(url_for(redirect_target))
+
+    title = request.form.get("title", "").strip() or event.get("title", "")
+    category = request.form.get("category", "").strip() or event.get("category", "Technical")
+    date = request.form.get("date", "").strip() or event.get("date", "")
+    time_val = request.form.get("time", "").strip()
+    venue = request.form.get("venue", "").strip() or event.get("venue", "Campus Venue TBD")
+    deadline = request.form.get("deadline", "").strip()
+    description = request.form.get("description", "").strip() or event.get("description", "")
+    event_action = request.form.get("event_action", "updated").strip().lower()
+    update_note = request.form.get("update_note", "").strip()
+
+    try:
+        max_seats = int(request.form.get("max_seats", event.get("max_seats", 100)) or 100)
+    except (ValueError, TypeError):
+        max_seats = int(event.get("max_seats", 100) or 100)
+
+    if event_action == "cancelled":
+        new_status = "cancelled"
+        new_event_status = "cancelled"
+        action_label = "CANCELLED"
+    elif event_action == "rescheduled":
+        new_status = "approved" if event.get("status") in ["approved", "cancelled"] else event.get("status", "pending")
+        new_event_status = "rescheduled"
+        action_label = "RESCHEDULED"
+    else:
+        new_status = "approved" if event.get("status") in ["approved", "cancelled"] else event.get("status", "pending")
+        new_event_status = "upcoming" if event.get("event_status") == "cancelled" else event.get("event_status", "upcoming")
+        action_label = "UPDATED"
+
+    events.update_one(
+        {"_id": obj_id},
+        {
+            "$set": {
+                "title": title,
+                "category": category,
+                "date": date,
+                "time": time_val,
+                "venue": venue,
+                "deadline": deadline,
+                "max_seats": max_seats,
+                "description": description,
+                "status": new_status,
+                "event_status": new_event_status,
+                "update_note": update_note,
+                "edited_at": time.time(),
+                "edited_by": session.get("user_name")
+            },
+            "$push": {
+                "activity_log": {
+                    "action": f"event_{event_action}",
+                    "by": session.get("user_name"),
+                    "role": role,
+                    "timestamp": time.time(),
+                    "details": update_note or f"Event marked as {action_label}"
+                }
+            }
+        }
+    )
+
+    # Sync all student registrations for this event so their dashboard updates immediately
+    event_registrations.update_many(
+        {"$or": [{"event_id": str(event_id)}, {"event_id": obj_id}]},
+        {"$set": {
+            "event_title": title,
+            "event_date": date,
+            "event_venue": venue,
+            "event_status": new_event_status,
+            "event_update_note": update_note
+        }}
+    )
+
+    # Build notification message for students
+    note_suffix = f" Note: {update_note}" if update_note else ""
+    if event_action == "cancelled":
+        notif_msg = f"🚫 Event '{title}' has been CANCELLED.{note_suffix}"
+    elif event_action == "rescheduled":
+        notif_msg = f"🔄 Event '{title}' has been RESCHEDULED to {date} ({time_val or 'TBD'}) at {venue}.{note_suffix}"
+    else:
+        notif_msg = f"📢 Event '{title}' details updated ({date} at {venue}).{note_suffix}"
+
+    notifications.insert_one({
+        "type": "event_update",
+        "event_id": str(event_id),
+        "event_title": title,
+        "action": event_action,
+        "message": notif_msg,
+        "created_at": time.time()
+    })
+
+    # Notify all registered students via email in background
+    regs = list(event_registrations.find({"$or": [{"event_id": str(event_id)}, {"event_id": obj_id}]}))
+    email_subject = f"CampVerse Update: {title} ({action_label})"
+    email_body = (
+        f"Hello Student,\n\n"
+        f"{notif_msg}\n\n"
+        f"Updated Event Details:\n"
+        f"- Title: {title}\n"
+        f"- Date: {date}\n"
+        f"- Time: {time_val or 'TBD'}\n"
+        f"- Venue: {venue}\n"
+        f"- Status: {action_label}\n\n"
+        f"Please check your CampVerse Student Dashboard for the latest updates.\n"
+    )
+    _dispatch_event_update_emails(regs, email_subject, email_body)
+
+    flash(f"✅ Event '{title}' {action_label.lower()}! All {len(regs)} registered student(s) have been notified and their dashboards updated.", "success")
+    return redirect(url_for(redirect_target))
+
+
 @app.route("/coordinator/events/<event_id>/edit", methods=["POST"])
 def coordinator_edit_event(event_id):
     if "user_id" not in session or session.get("user_role") not in ["coordinator", "admin"]:
@@ -2356,7 +2498,7 @@ def admin_dashboard():
     completed_events = [e for e in all_events if e.get("status") == "completed"]
     rejected_events = [e for e in all_events if e.get("status") == "rejected"]
     students = list(users.find({"role": "student"}).sort("created_at", -1))
-    staff_members = list(users.find({"role": {"$in": ["admin", "dept_rep", "coordinator"]}}).sort("role", 1))
+    staff_members = list(users.find({"role": {"$in": ["admin", "dept_rep"]}}).sort("role", 1))
     total_registrations = event_registrations.count_documents({})
 
     return render_template(
@@ -2372,6 +2514,80 @@ def admin_dashboard():
         total_registrations=total_registrations,
         standard_departments=STANDARD_DEPARTMENTS
     )
+
+
+@app.route("/staff/students/<student_id>/modify", methods=["POST"])
+def staff_modify_student(student_id):
+    role = session.get("user_role")
+    if "user_id" not in session or role not in ["admin", "dept_rep"]:
+        flash("Only Administrators and Department Representatives can modify student details.", "danger")
+        return redirect(url_for("staff_login"))
+
+    redirect_target = "admin_dashboard" if role == "admin" else "dept_rep_dashboard"
+
+    try:
+        student = users.find_one({"_id": ObjectId(student_id), "role": "student"})
+    except Exception:
+        student = None
+
+    if not student:
+        flash("Student record not found.", "danger")
+        return redirect(url_for(redirect_target))
+
+    if role == "dept_rep":
+        rep_dept = (session.get("user_department") or "CSE").upper()
+        stu_dept = (student.get("department") or get_dept_from_usn(student.get("usn", ""))).upper()
+        if stu_dept != rep_dept:
+            flash("Unauthorized: You can only modify students in your own department.", "danger")
+            return redirect(url_for("dept_rep_dashboard"))
+
+    name = request.form.get("name", "").strip()
+    usn = request.form.get("usn", "").strip().upper()
+    email = request.form.get("email", "").strip().lower()
+    phone = request.form.get("phone", "").strip()
+    department = request.form.get("department", "").strip() or student.get("department") or get_dept_from_usn(usn)
+
+    if role == "dept_rep":
+        department = session.get("user_department", department)
+
+    if not name or not usn or not email or not phone:
+        flash("All student fields (Name, USN, Email, Phone) are required.", "warning")
+        return redirect(url_for(redirect_target))
+
+    if not re.fullmatch(r'^4[A-Za-z]{2}\d{2}[A-Za-z]{2,3}\d{3}[A-Za-z]*$', usn, re.IGNORECASE):
+        flash(f"⚠️ Invalid USN format ('{usn}'). Example: 4HG24CS001.", "danger")
+        return redirect(url_for(redirect_target))
+
+    if not re.fullmatch(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$", email):
+        flash("⚠️ Please enter a valid email address.", "danger")
+        return redirect(url_for(redirect_target))
+
+    if not re.fullmatch(r"[6-9][0-9]{9}", phone):
+        flash("⚠️ Please enter a valid 10-digit phone number starting with 6-9.", "danger")
+        return redirect(url_for(redirect_target))
+
+    duplicate = users.find_one({
+        "_id": {"$ne": student["_id"]},
+        "$or": [{"email": email}, {"phone": phone}, {"usn": usn}]
+    })
+    if duplicate:
+        flash("⚠️ Another user already exists with that email, phone, or USN.", "danger")
+        return redirect(url_for(redirect_target))
+
+    users.update_one(
+        {"_id": student["_id"]},
+        {"$set": {
+            "name": name,
+            "usn": usn,
+            "email": email,
+            "phone": phone,
+            "department": department,
+            "updated_at": time.time(),
+            "updated_by": role
+        }}
+    )
+    flash(f"✏️ Student details updated for {name} ({usn}).", "success")
+    return redirect(url_for(redirect_target))
 
 
 @app.route("/admin/events/<event_id>/approve", methods=["POST"])
@@ -2441,9 +2657,30 @@ def staff_login():
         if not email or not password:
             return render_template("staff_login.html", error="Please enter your email and password.", active_tab="individual")
 
-        user = users.find_one({"email": email, "role": {"$in": ["dept_rep", "coordinator", "admin"]}})
-        if not user or not check_password_hash(user.get("password_hash", ""), password):
-            return render_template("staff_login.html", error="Invalid credentials. Please verify your staff email and password.", active_tab="individual")
+        if email == ADMIN_EMAIL.lower() and hmac.compare_digest(password, ADMIN_PASSWORD):
+            user = users.find_one({"role": "admin"})
+            if not user:
+                res = users.insert_one({
+                    "name": "System Administrator",
+                    "email": ADMIN_EMAIL.lower(),
+                    "phone": ADMIN_PHONE,
+                    "password_hash": generate_password_hash(ADMIN_PASSWORD),
+                    "role": "admin",
+                    "department": "All",
+                    "secret_code": ADMIN_SECRET_CODE,
+                    "email_verified": True,
+                    "created_at": time.time()
+                })
+                user = users.find_one({"_id": res.inserted_id})
+            else:
+                users.update_one(
+                    {"_id": user["_id"]},
+                    {"$set": {"email": ADMIN_EMAIL.lower(), "password_hash": generate_password_hash(ADMIN_PASSWORD)}}
+                )
+        else:
+            user = users.find_one({"email": email, "role": {"$in": ["dept_rep", "coordinator", "admin"]}})
+            if not user or not check_password_hash(user.get("password_hash", ""), password):
+                return render_template("staff_login.html", error="Invalid credentials. Please verify your staff email and password.", active_tab="individual")
 
         session.clear()
         session["user_id"] = str(user["_id"])
