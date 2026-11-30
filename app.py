@@ -1,0 +1,2496 @@
+import os
+import re
+import time
+import hmac
+import hashlib
+import secrets
+import smtplib
+import json
+from datetime import datetime
+
+from email.message import EmailMessage
+from dotenv import load_dotenv
+from bson import ObjectId
+from flask import (
+    Flask, render_template, request,
+    redirect, url_for, session, render_template_string, flash, jsonify
+)
+from werkzeug.security import (
+    generate_password_hash, check_password_hash
+)
+
+# Load environment settings
+load_dotenv()
+
+# Import existing MongoDB connection
+from db import database
+
+
+# Flask configuration
+app = Flask(__name__)
+
+@app.template_filter('fmt_ts')
+def fmt_ts_filter(ts):
+    """Format a unix timestamp to a readable date string."""
+    try:
+        return datetime.fromtimestamp(float(ts)).strftime("%Y-%m-%d %H:%M")
+    except Exception:
+        return "—"
+
+app.secret_key = os.getenv("SECRET_KEY")
+
+if not app.secret_key:
+    raise ValueError("SECRET_KEY is missing from .env")
+
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax"
+)
+
+
+# MongoDB collections
+users = database["users"]
+pending_registrations = database["pending_registrations"]
+pending_logins = database["pending_logins"]
+pending_password_resets = database["pending_password_resets"]
+events = database["events"]
+event_registrations = database["event_registrations"]
+notifications = database["notifications"]
+
+
+# Standard Departments
+STANDARD_DEPARTMENTS = ["CSE", "ECE", "EEE", "Mechanical", "Civil"]
+
+DEPT_CODE_MAP = {
+    "CS": "CSE",
+    "EC": "ECE",
+    "EE": "EEE",
+    "ME": "Mechanical",
+    "CV": "Civil",
+    "IS": "ISE",
+    "AI": "AIML",
+    "BT": "Biotech"
+}
+
+def get_dept_from_usn(usn):
+    if not usn:
+        return "CSE"
+    m = re.search(r'^4[A-Za-z]{2}\d{2}([A-Za-z]{2,3})\d{3}', usn.strip(), re.IGNORECASE)
+    if m:
+        code = m.group(1).upper()
+        return DEPT_CODE_MAP.get(code, code)
+    return "CSE"
+
+def generate_event_security_key():
+    chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    return "SEC-" + "".join(secrets.choice(chars) for _ in range(6))
+
+def hash_security_key(key):
+    if not key:
+        return ""
+    return hashlib.sha256(key.strip().upper().encode()).hexdigest()
+
+def is_student_eligible_for_event(student_user_or_dept, event):
+    if isinstance(student_user_or_dept, dict):
+        student_dept = student_user_or_dept.get("department") or get_dept_from_usn(student_user_or_dept.get("usn"))
+    else:
+        student_dept = str(student_user_or_dept) if student_user_or_dept else "CSE"
+
+    scope = event.get("participation_scope", "entire_college")
+    org_dept = event.get("organizing_department", "CSE")
+
+    if scope == "own_department":
+        return student_dept.upper() == org_dept.upper()
+    elif scope == "selected_departments":
+        allowed = [d.upper() for d in event.get("allowed_departments", [])]
+        if org_dept.upper() not in allowed:
+            allowed.append(org_dept.upper())
+        return student_dept.upper() in allowed
+    else:
+        return True
+
+def check_and_update_event_completion(event):
+    if not event:
+        return False
+    if event.get("status") == "completed" or event.get("event_status") == "completed":
+        return True
+
+    try:
+        event_date_str = event.get("date", "").strip()
+        event_time_str = event.get("time", "").strip() or "23:59"
+        if event_date_str:
+            dt_str = f"{event_date_str} {event_time_str}"
+            try:
+                event_dt = datetime.strptime(dt_str, "%Y-%m-%d %H:%M")
+            except ValueError:
+                event_dt = datetime.strptime(event_date_str, "%Y-%m-%d")
+
+            if datetime.now() > event_dt:
+                events.update_one(
+                    {"_id": event["_id"]},
+                    {"$set": {
+                        "status": "completed",
+                        "event_status": "completed",
+                        "completed_at": time.time(),
+                        "security_key_hash": None,
+                        "security_key_display": "EXPIRED"
+                    }}
+                )
+                event["status"] = "completed"
+                event["event_status"] = "completed"
+                return True
+    except Exception as e:
+        print("[EventCompletion] Error checking completion:", e)
+    return False
+
+# Gmail configuration
+MAIL_USERNAME = os.getenv("MAIL_USERNAME")
+MAIL_PASSWORD = os.getenv("MAIL_PASSWORD")
+
+
+# Default Authorized Administrative Credentials
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@campverse.com")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "AdminSecret@2025")
+ADMIN_PHONE = os.getenv("ADMIN_PHONE", "9999999999")
+
+COORD_EMAIL = os.getenv("COORD_EMAIL", "coordinator@campverse.com")
+COORD_PASSWORD = os.getenv("COORD_PASSWORD", "CoordSecret@2025")
+COORD_PHONE = os.getenv("COORD_PHONE", "8888888888")
+
+ADMIN_SECRET_CODE = os.getenv("ADMIN_SECRET_CODE", "ADMIN@CV2025")
+COORD_SECRET_CODE = os.getenv("COORD_SECRET_CODE", "COORD@CV2025")
+
+
+def get_staff_secret_code(role):
+    """Retrieve staff secret access code from MongoDB, falling back to environment default."""
+    try:
+        user = users.find_one({"role": role})
+        if user and user.get("secret_code"):
+            return str(user["secret_code"]).strip()
+    except Exception as e:
+        print(f"[SecretCode] Error fetching {role} secret code:", e)
+    if role == "admin":
+        return ADMIN_SECRET_CODE
+    elif role == "coordinator":
+        return COORD_SECRET_CODE
+    return None
+
+
+def set_staff_secret_code(role, new_code):
+    """Update staff secret access code in MongoDB."""
+    return users.update_one(
+        {"role": role},
+        {"$set": {"secret_code": new_code.strip()}},
+        upsert=True
+    )
+
+
+def seed_default_accounts():
+    """Ensure predefined Administrator, Department Representatives and Coordinators exist."""
+    try:
+        # 1. Admin account
+        admin_doc = users.find_one({"role": "admin"})
+        if not admin_doc:
+            users.insert_one({
+                "name": "System Administrator",
+                "email": ADMIN_EMAIL.lower(),
+                "phone": ADMIN_PHONE,
+                "password_hash": generate_password_hash(ADMIN_PASSWORD),
+                "role": "admin",
+                "department": "All",
+                "secret_code": ADMIN_SECRET_CODE,
+                "email_verified": True,
+                "created_at": time.time()
+            })
+            print(f"[Seed] Admin account initialized: {ADMIN_EMAIL}")
+        elif not admin_doc.get("secret_code"):
+            users.update_one({"_id": admin_doc["_id"]}, {"$set": {"secret_code": ADMIN_SECRET_CODE}})
+
+        # 2. Main Event Coordinator account
+        coord_doc = users.find_one({"role": "coordinator", "email": COORD_EMAIL.lower()})
+        if not coord_doc:
+            users.insert_one({
+                "name": "Campus Event Coordinator",
+                "email": COORD_EMAIL.lower(),
+                "phone": COORD_PHONE,
+                "password_hash": generate_password_hash(COORD_PASSWORD),
+                "role": "coordinator",
+                "department": "CSE",
+                "secret_code": COORD_SECRET_CODE,
+                "email_verified": True,
+                "created_at": time.time()
+            })
+            print(f"[Seed] Coordinator account initialized: {COORD_EMAIL}")
+        elif not coord_doc.get("secret_code"):
+            users.update_one({"_id": coord_doc["_id"]}, {"$set": {"secret_code": COORD_SECRET_CODE}})
+
+        # 3. Department Representatives for each standard department
+        dept_reps = [
+            {"name": "Prof. Arvind (CSE Rep)", "email": "rep_cse@campverse.com", "password": "Rep@CSE2025", "dept": "CSE", "phone": "9880011001"},
+            {"name": "Prof. Kavitha (ECE Rep)", "email": "rep_ece@campverse.com", "password": "Rep@ECE2025", "dept": "ECE", "phone": "9880011002"},
+            {"name": "Prof. Suresh (EEE Rep)", "email": "rep_eee@campverse.com", "password": "Rep@EEE2025", "dept": "EEE", "phone": "9880011003"},
+            {"name": "Prof. Naveen (Mech Rep)", "email": "rep_mech@campverse.com", "password": "Rep@ME2025", "dept": "Mechanical", "phone": "9880011004"},
+            {"name": "Prof. Rekha (Civil Rep)", "email": "rep_civil@campverse.com", "password": "Rep@CV2025", "dept": "Civil", "phone": "9880011005"},
+        ]
+        for rep in dept_reps:
+            if not users.find_one({"email": rep["email"].lower()}):
+                users.insert_one({
+                    "name": rep["name"],
+                    "email": rep["email"].lower(),
+                    "phone": rep["phone"],
+                    "password_hash": generate_password_hash(rep["password"]),
+                    "role": "dept_rep",
+                    "department": rep["dept"],
+                    "email_verified": True,
+                    "created_at": time.time()
+                })
+                print(f"[Seed] Dept Representative initialized: {rep['email']} ({rep['dept']})")
+
+        # 4. Individual Department Coordinators
+        individual_coords = [
+            {"name": "Prof. Rajesh (CSE Coordinator)", "email": "coord_cse@campverse.com", "password": "Coord@CSE2025", "dept": "CSE", "phone": "9770011001"},
+            {"name": "Prof. Sneha (ECE Coordinator)", "email": "coord_ece@campverse.com", "password": "Coord@ECE2025", "dept": "ECE", "phone": "9770011002"},
+            {"name": "Prof. Mahesh (EEE Coordinator)", "email": "coord_eee@campverse.com", "password": "Coord@EEE2025", "dept": "EEE", "phone": "9770011003"},
+            {"name": "Prof. Anand (Mech Coordinator)", "email": "coord_mech@campverse.com", "password": "Coord@ME2025", "dept": "Mechanical", "phone": "9770011004"},
+            {"name": "Prof. Priya (Civil Coordinator)", "email": "coord_civil@campverse.com", "password": "Coord@CV2025", "dept": "Civil", "phone": "9770011005"},
+        ]
+        for coord in individual_coords:
+            if not users.find_one({"email": coord["email"].lower()}):
+                users.insert_one({
+                    "name": coord["name"],
+                    "email": coord["email"].lower(),
+                    "phone": coord["phone"],
+                    "password_hash": generate_password_hash(coord["password"]),
+                    "role": "coordinator",
+                    "department": coord["dept"],
+                    "email_verified": True,
+                    "created_at": time.time()
+                })
+                print(f"[Seed] Coordinator initialized: {coord['email']} ({coord['dept']})")
+
+    except Exception as e:
+        print("[Seed] Note during account check:", e)
+
+seed_default_accounts()
+
+
+# OTP settings
+OTP_EXPIRY = 300       # 5 minutes
+OTP_RESEND_WAIT = 60   # 60 seconds
+MAX_OTP_ATTEMPTS = 5
+
+
+# Generate OTP hash
+def hash_otp(otp):
+    return hmac.new(
+        app.secret_key.encode(),
+        otp.encode(),
+        hashlib.sha256
+    ).hexdigest()
+
+
+# Send OTP through Gmail (Supports plain text + responsive HTML email)
+def send_otp_email(receiver_email, otp, purpose="registration"):
+
+    if not MAIL_USERNAME or not MAIL_PASSWORD:
+        raise ValueError("Gmail settings are missing from .env")
+
+    message = EmailMessage()
+
+    if purpose == "registration":
+        action_label = "Email Verification"
+    elif purpose == "password_reset":
+        action_label = "Password Reset"
+    else:
+        action_label = "Login Verification"
+    message["Subject"] = f"CampVerse - {action_label} OTP"
+    message["From"] = MAIL_USERNAME
+    message["To"] = receiver_email
+
+    text_content = f"""Hello,
+
+Welcome to CampVerse!
+
+Your {action_label.lower()} OTP is: {otp}
+
+This OTP is valid for 5 minutes.
+Please do not share this OTP with anyone.
+
+Regards,
+CampVerse Team
+GOVERNMENT ENGINEERING COLLEGE MOSALEHOSAHALLI
+"""
+    message.set_content(text_content)
+
+    html_content = f"""<!DOCTYPE html>
+<html>
+<body style="margin: 0; padding: 24px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0d0219; color: #ffffff;">
+    <div style="max-width: 520px; margin: 0 auto; background: linear-gradient(145deg, #1b0a2e, #0c0618); border: 1px solid #9f4ae2; border-radius: 18px; padding: 32px; box-shadow: 0 0 25px rgba(165, 60, 255, 0.35);">
+        <div style="text-align: center; margin-bottom: 24px;">
+            <h1 style="color: #e5b3ff; margin: 0 0 8px; font-size: 28px; letter-spacing: 2px;">CampVerse</h1>
+            <p style="color: #cbb4de; margin: 0; font-size: 14px;">Government Engineering College Mosalehosahalli</p>
+        </div>
+        <div style="border-top: 1px solid rgba(190, 100, 255, 0.3); margin: 18px 0;"></div>
+        <p style="font-size: 16px; color: #f0e6ff; line-height: 1.6; margin-bottom: 20px;">
+            Hello,<br><br>
+            Your One-Time Password (OTP) for <strong>{action_label.lower()}</strong> on CampVerse is:
+        </p>
+        <div style="text-align: center; margin: 28px 0;">
+            <span style="display: inline-block; background: rgba(140, 45, 230, 0.25); border: 2px dashed #b753ff; border-radius: 12px; padding: 14px 34px; font-size: 34px; font-weight: bold; letter-spacing: 8px; color: #f5d4ff;">
+                {otp}
+            </span>
+        </div>
+        <p style="font-size: 14px; color: #d0bcdb; text-align: center; margin-bottom: 24px;">
+            ⏱️ This code is valid for <strong>5 minutes</strong>. Do not share it with anyone.
+        </p>
+        <div style="border-top: 1px solid rgba(190, 100, 255, 0.3); margin: 18px 0;"></div>
+        <p style="font-size: 12px; color: #8e7a9e; text-align: center; margin: 0;">
+            If you did not request this OTP, please disregard this email.
+        </p>
+    </div>
+</body>
+</html>"""
+    message.add_alternative(html_content, subtype="html")
+
+    with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
+        server.starttls()
+        server.login(MAIL_USERNAME, MAIL_PASSWORD)
+        server.send_message(message)
+
+
+# Send Event Result Announcement Email to students
+def send_result_notification_email(receiver_email, receiver_name, event_title, results):
+    if not MAIL_USERNAME or not MAIL_PASSWORD:
+        return False
+    try:
+        message = EmailMessage()
+        message["Subject"] = f"CampVerse - 🏆 Results Announced: {event_title}"
+        message["From"] = MAIL_USERNAME
+        message["To"] = receiver_email
+
+        winner = results.get("winner", "—")
+        winner_usn = results.get("winner_usn", "")
+        runner_up = results.get("runner_up", "—")
+        runner_up_usn = results.get("runner_up_usn", "")
+        third_place = results.get("third_place", "")
+        third_place_usn = results.get("third_place_usn", "")
+        remarks = results.get("remarks", "")
+
+        winner_str = f"{winner} ({winner_usn})" if winner_usn else winner
+        runner_str = f"{runner_up} ({runner_up_usn})" if runner_up_usn else runner_up
+        third_str = f"{third_place} ({third_place_usn})" if third_place_usn else third_place
+
+        text_content = f"""Hello {receiver_name},
+
+Exciting news from CampVerse! The official results for '{event_title}' have been announced!
+
+🏆 OFFICIAL WINNERS LIST:
+🥇 1st Place (Winner): {winner_str}
+🥈 2nd Place (1st Runner Up): {runner_str}
+"""
+        if third_place:
+            text_content += f"🥉 3rd Place (2nd Runner Up): {third_str}\n"
+        if remarks:
+            text_content += f"\nCoordinator Remarks: {remarks}\n"
+
+        text_content += """
+Thank you for participating!
+Regards,
+CampVerse Team
+GOVERNMENT ENGINEERING COLLEGE MOSALEHOSAHALLI
+"""
+        message.set_content(text_content)
+
+        third_html = f"""<div style="margin-bottom: 8px;">
+            <span style="font-size: 18px;">🥉</span> <strong style="color: #cd7f32; font-size: 16px;">3rd Place:</strong>
+            <div style="font-size: 15px; color: #ffffff; margin-top: 4px; padding-left: 28px;">{third_str}</div>
+        </div>""" if third_place else ""
+
+        remarks_html = f"""<div style="background: rgba(163, 60, 255, 0.15); border: 1px dashed #b753ff; border-radius: 10px; padding: 14px; margin-bottom: 20px;">
+            <strong style="color: #e5b3ff;">Coordinator Note:</strong>
+            <p style="color: #d1bddf; margin: 6px 0 0; font-size: 14px;">{remarks}</p>
+        </div>""" if remarks else ""
+
+        html_content = f"""<!DOCTYPE html>
+<html>
+<body style="margin: 0; padding: 24px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0d0219; color: #ffffff;">
+    <div style="max-width: 540px; margin: 0 auto; background: linear-gradient(145deg, #1b0a2e, #0c0618); border: 1px solid #ffc107; border-radius: 18px; padding: 32px; box-shadow: 0 0 25px rgba(255, 193, 7, 0.35);">
+        <div style="text-align: center; margin-bottom: 24px;">
+            <div style="font-size: 40px; margin-bottom: 8px;">🏆</div>
+            <h1 style="color: #ffe066; margin: 0 0 8px; font-size: 26px; letter-spacing: 2px;">Event Results Announced!</h1>
+            <p style="color: #e5b3ff; margin: 0; font-size: 16px; font-weight: bold;">{event_title}</p>
+            <p style="color: #cbb4de; margin: 4px 0 0; font-size: 13px;">Government Engineering College Mosalehosahalli</p>
+        </div>
+        <div style="border-top: 1px solid rgba(255, 193, 7, 0.3); margin: 18px 0;"></div>
+        <p style="font-size: 15px; color: #f0e6ff; line-height: 1.6;">
+            Hello <strong>{receiver_name}</strong>,<br><br>
+            The official results for <strong>{event_title}</strong> have just been published! Hearty congratulations to the winners and all participants.
+        </p>
+
+        <div style="background: rgba(255, 193, 7, 0.1); border: 1px solid rgba(255, 193, 7, 0.35); border-radius: 12px; padding: 18px; margin: 20px 0;">
+            <div style="margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed rgba(255, 193, 7, 0.25);">
+                <span style="font-size: 18px;">🥇</span> <strong style="color: #ffd700; font-size: 16px;">1st Place (Winner):</strong>
+                <div style="font-size: 15px; color: #ffffff; margin-top: 4px; padding-left: 28px;">{winner_str}</div>
+            </div>
+            <div style="margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed rgba(255, 193, 7, 0.25);">
+                <span style="font-size: 18px;">🥈</span> <strong style="color: #e0e0e0; font-size: 16px;">2nd Place (1st Runner Up):</strong>
+                <div style="font-size: 15px; color: #ffffff; margin-top: 4px; padding-left: 28px;">{runner_str}</div>
+            </div>
+            {third_html}
+        </div>
+
+        {remarks_html}
+
+        <div style="border-top: 1px solid rgba(255, 193, 7, 0.3); margin: 18px 0;"></div>
+        <p style="font-size: 12px; color: #8e7a9e; text-align: center; margin: 0;">
+            CampVerse • Connecting talent across campuses
+        </p>
+    </div>
+</body>
+</html>"""
+        message.add_alternative(html_content, subtype="html")
+
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
+            server.starttls()
+            server.login(MAIL_USERNAME, MAIL_PASSWORD)
+            server.send_message(message)
+        return True
+    except Exception as e:
+        print(f"[Email] Failed sending result to {receiver_email}:", e)
+        return False
+
+
+def send_bulk_result_notifications(event_id, event_title, results):
+    """Notify all registered participants of an event in background thread."""
+    def worker():
+        try:
+            regs = list(event_registrations.find({"event_id": str(event_id)}))
+            notified_emails = set()
+            for r in regs:
+                email = r.get("student_email", "").strip().lower()
+                name = r.get("participant_name") or r.get("student_name") or "Student"
+                if email and email not in notified_emails:
+                    notified_emails.add(email)
+                    send_result_notification_email(email, name, event_title, results)
+        except Exception as e:
+            print("[NotificationWorker] Error in background result email dispatcher:", e)
+
+    import threading
+    threading.Thread(target=worker, daemon=True).start()
+
+
+# Send Event Security Key to Assigned Coordinator via Email
+def send_event_security_key_email(receiver_email, coordinator_name, event_title, event_id, raw_key):
+    if not MAIL_USERNAME or not MAIL_PASSWORD:
+        return False
+    try:
+        message = EmailMessage()
+        message["Subject"] = f"CampVerse - 🔑 Event Security Key: {event_title}"
+        message["From"] = MAIL_USERNAME
+        message["To"] = receiver_email
+
+        text_content = f"""Hello {coordinator_name},
+
+You have been assigned as the Event Coordinator for:
+Event: {event_title}
+Event ID: {event_id}
+
+Your unique Event Security Key is: {raw_key}
+
+This key is required along with your coordinator credentials to manage the event, record attendance, and enter official results.
+Do not share this security key with unauthorized persons.
+
+Regards,
+CampVerse Team
+Government Engineering College Mosalehosahalli
+"""
+        message.set_content(text_content)
+
+        html_content = f"""<!DOCTYPE html>
+<html>
+<body style="margin: 0; padding: 24px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0d0219; color: #ffffff;">
+    <div style="max-width: 520px; margin: 0 auto; background: linear-gradient(145deg, #1b0a2e, #0c0618); border: 1px solid #00d2ff; border-radius: 18px; padding: 32px; box-shadow: 0 0 25px rgba(0, 210, 255, 0.35);">
+        <div style="text-align: center; margin-bottom: 24px;">
+            <div style="font-size: 38px; margin-bottom: 6px;">🔑</div>
+            <h1 style="color: #6edff6; margin: 0 0 8px; font-size: 24px; letter-spacing: 2px;">Event Security Key</h1>
+            <p style="color: #e5b3ff; margin: 0; font-size: 16px; font-weight: bold;">{event_title}</p>
+            <p style="color: #9cb4de; margin: 4px 0 0; font-size: 13px;">Event ID: {event_id}</p>
+        </div>
+        <div style="border-top: 1px solid rgba(0, 210, 255, 0.3); margin: 18px 0;"></div>
+        <p style="font-size: 15px; color: #f0e6ff; line-height: 1.6;">
+            Hello <strong>{coordinator_name}</strong>,<br><br>
+            You have been assigned as an official Event Coordinator for <strong>{event_title}</strong>. Your required event-specific security key is:
+        </p>
+        <div style="text-align: center; margin: 28px 0;">
+            <span style="display: inline-block; background: rgba(0, 210, 255, 0.15); border: 2px dashed #00d2ff; border-radius: 12px; padding: 14px 28px; font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #6edff6; font-family: monospace;">
+                {raw_key}
+            </span>
+        </div>
+        <p style="font-size: 13px; color: #d0bcdb; text-align: center; margin-bottom: 24px;">
+            ⚠️ This key is required along with your coordinator login credentials to access event management and enter results.
+        </p>
+        <div style="border-top: 1px solid rgba(0, 210, 255, 0.3); margin: 18px 0;"></div>
+        <p style="font-size: 12px; color: #8e7a9e; text-align: center; margin: 0;">
+            CampVerse • Government Engineering College Mosalehosahalli
+        </p>
+    </div>
+</body>
+</html>"""
+        message.add_alternative(html_content, subtype="html")
+
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
+            server.starttls()
+            server.login(MAIL_USERNAME, MAIL_PASSWORD)
+            server.send_message(message)
+        return True
+    except Exception as e:
+        print("[Email] Error sending security key email:", e)
+        return False
+
+
+# Homepage
+@app.route("/")
+def home():
+    approved_events = list(events.find({"status": "approved"}).sort("created_at", -1).limit(6))
+    return render_template("index.html", approved_events=approved_events)
+
+
+# Student registration (Public sign-up is for students only)
+@app.route("/register", methods=["GET", "POST"])
+def register():
+
+    if request.method == "GET":
+        return render_template("register.html")
+
+    name = request.form.get("name", "").strip()
+    email = request.form.get("email", "").strip().lower()
+    phone = request.form.get("phone", "").strip()
+    password = request.form.get("password", "")
+    confirm_password = request.form.get("confirm_password", "")
+    usn = request.form.get("usn", "").strip().upper()
+
+    def render_register_error(error_message):
+        return render_template(
+            "register.html",
+            error=error_message,
+            name=name,
+            email=email,
+            phone=phone,
+            usn=usn
+        )
+
+    # Name validation
+    if (
+        len(name) < 3
+        or len(name) > 60
+        or not re.fullmatch(r"[A-Za-z]+(?: [A-Za-z]+)*", name)
+    ):
+        return render_register_error("Enter a valid name using letters and spaces only.")
+
+    # Email validation (accepts any valid email format: college email, personal email, etc.)
+    if not re.fullmatch(
+        r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$",
+        email
+    ):
+        return render_register_error("Please enter a valid email address.")
+
+    # Phone validation
+    if not re.fullmatch(r"[6-9][0-9]{9}", phone):
+        return render_register_error("Enter a valid 10-digit phone number starting with 6-9.")
+
+    # USN validation (starts with 4, 2 letters, 2 digits, 2-3 letters, 3 digits)
+    if not re.fullmatch(r'^4[A-Za-z]{2}\d{2}[A-Za-z]{2,3}\d{3}[A-Za-z]*$', usn, re.IGNORECASE):
+        return render_register_error("⚠️ Invalid USN format! Must start with 4, followed by 2 college letters (e.g. HG), 2-digit year (e.g. 24), department (e.g. CS), and 3-digit roll number. Example: 4HG24CS001")
+
+    # Password validation (Minimum 6 characters, passwords must match)
+    if len(password) < 6 or len(password) > 128:
+        return render_register_error("Password must contain at least 6 characters.")
+
+    if password != confirm_password:
+        return render_register_error("Passwords do not match.")
+
+    # Check existing accounts
+    existing_user = users.find_one({
+        "$or": [
+            {"email": email},
+            {"phone": phone}
+        ]
+    })
+
+    if existing_user:
+        return render_register_error("This email or phone number is already registered.")
+
+    # Prevent another pending registration using the same phone
+    other_pending = pending_registrations.find_one({
+        "phone": phone,
+        "email": {"$ne": email}
+    })
+
+    if other_pending:
+        return render_register_error("This phone number is already being used for registration.")
+
+    # Generate six-digit OTP
+    otp = str(secrets.randbelow(900000) + 100000)
+
+    # Store pending registration with both plain string OTP and hash for bulletproof verification
+    pending_data = {
+        "name": name,
+        "email": email,
+        "phone": phone,
+        "usn": usn,
+        "password_hash": generate_password_hash(password),
+        "otp": otp,
+        "otp_hash": hash_otp(otp),
+        "expires_at": time.time() + OTP_EXPIRY,
+        "last_sent_at": time.time(),
+        "attempts": 0
+    }
+
+    pending_registrations.replace_one(
+        {"email": email},
+        pending_data,
+        upsert=True
+    )
+
+    # Send OTP
+    try:
+        send_otp_email(email, otp)
+    except Exception as e:
+        pending_registrations.delete_one({"email": email})
+        print("OTP email error:", e)
+        return render_register_error(
+            "Unable to send OTP. Please check your network and try again."
+        )
+
+    session.clear()
+    session["pending_email"] = email
+
+    return redirect(url_for("verify_otp"))
+
+
+# OTP verification page
+@app.route("/verify-otp", methods=["GET", "POST"])
+def verify_otp():
+
+    email = session.get("pending_email") or request.form.get("email", "").strip().lower()
+
+    if not email:
+        return redirect(url_for("register"))
+
+    pending = pending_registrations.find_one({"email": email})
+
+    if not pending:
+        session.pop("pending_email", None)
+        return redirect(url_for("register"))
+
+    if request.method == "GET":
+        return render_template("verify_otp.html", email=email)
+
+    raw_otp = request.form.get("otp", "")
+    entered_otp = re.sub(r"[^0-9]", "", raw_otp)
+
+    if len(entered_otp) != 6:
+        return render_template(
+            "verify_otp.html",
+            email=email,
+            error="Enter a valid six-digit OTP."
+        )
+
+    if time.time() > pending["expires_at"]:
+        pending_registrations.delete_one({"email": email})
+        session.pop("pending_email", None)
+        return render_template(
+            "register.html",
+            error="OTP expired. Please register again.",
+            name=pending.get("name", ""),
+            email=email,
+            phone=pending.get("phone", "")
+        )
+
+    if pending["attempts"] >= MAX_OTP_ATTEMPTS:
+        pending_registrations.delete_one({"email": email})
+        session.pop("pending_email", None)
+        return render_template(
+            "register.html",
+            error="Maximum OTP attempts reached. Please register again.",
+            name=pending.get("name", ""),
+            email=email,
+            phone=pending.get("phone", "")
+        )
+
+    # Compare OTP cleanly
+    expected_otp = str(pending.get("otp", "")).strip()
+    expected_hash = str(pending.get("otp_hash", "")).strip()
+
+    is_valid = (
+        (entered_otp == expected_otp if expected_otp else False)
+        or (hmac.compare_digest(hash_otp(entered_otp), expected_hash) if expected_hash else False)
+    )
+
+    if not is_valid:
+        pending_registrations.update_one(
+            {"email": email},
+            {"$inc": {"attempts": 1}}
+        )
+        remaining = MAX_OTP_ATTEMPTS - pending["attempts"] - 1
+
+        if remaining <= 0:
+            pending_registrations.delete_one({"email": email})
+            session.pop("pending_email", None)
+            return render_template(
+                "register.html",
+                error="Maximum OTP attempts reached. Please register again.",
+                name=pending.get("name", ""),
+                email=email,
+                phone=pending.get("phone", "")
+            )
+
+        return render_template(
+            "verify_otp.html",
+            email=email,
+            error=f"Incorrect OTP. You have {remaining} attempts remaining."
+        )
+
+    # Recheck uniqueness before creating account
+    existing_user = users.find_one({
+        "$or": [
+            {"email": email},
+            {"phone": pending["phone"]}
+        ]
+    })
+
+    if existing_user:
+        pending_registrations.delete_one({"email": email})
+        session.pop("pending_email", None)
+        return render_template(
+            "register.html",
+            error="This email or phone number is already registered."
+        )
+
+    # Create verified student account
+    stu_dept = get_dept_from_usn(pending.get("usn", ""))
+    new_user = {
+        "name": pending["name"],
+        "email": email,
+        "phone": pending["phone"],
+        "usn": pending.get("usn", ""),
+        "department": stu_dept,
+        "password_hash": pending["password_hash"],
+        "role": "student",
+        "email_verified": True,
+        "created_at": time.time()
+    }
+    insert_res = users.insert_one(new_user)
+
+    pending_registrations.delete_one({"email": email})
+    session.clear()
+
+    # Log student directly into their dashboard!
+    session["user_id"] = str(insert_res.inserted_id)
+    session["user_name"] = new_user["name"]
+    session["user_role"] = "student"
+    session["user_email"] = email
+    session["user_phone"] = new_user["phone"]
+    session["user_usn"] = new_user.get("usn", "")
+    session["user_department"] = stu_dept
+
+    flash("Email verified successfully! Welcome to your CampVerse Student Dashboard.", "success")
+    return redirect(url_for("student_dashboard"))
+
+
+# Resend OTP
+@app.route("/resend-otp", methods=["POST"])
+def resend_otp():
+
+    email = session.get("pending_email") or request.form.get("email", "").strip().lower()
+
+    if not email:
+        return redirect(url_for("register"))
+
+    pending = pending_registrations.find_one({"email": email})
+
+    if not pending:
+        session.pop("pending_email", None)
+        return redirect(url_for("register"))
+
+    if time.time() - pending["last_sent_at"] < OTP_RESEND_WAIT:
+        return render_template(
+            "verify_otp.html",
+            email=email,
+            error="Please wait 60 seconds before requesting another OTP."
+        )
+
+    # Generate a new random OTP
+    otp = str(secrets.randbelow(900000) + 100000)
+
+    try:
+        send_otp_email(email, otp)
+    except Exception as e:
+        print("Resend OTP error:", e)
+        return render_template(
+            "verify_otp.html",
+            email=email,
+            error="Unable to resend OTP. Please try again."
+        )
+
+    pending_registrations.update_one(
+        {"email": email},
+        {
+            "$set": {
+                "otp": otp,
+                "otp_hash": hash_otp(otp),
+                "expires_at": time.time() + OTP_EXPIRY,
+                "last_sent_at": time.time(),
+                "attempts": 0
+            }
+        }
+    )
+
+    return render_template(
+        "verify_otp.html",
+        email=email,
+        message="A new OTP has been sent to your email address."
+    )
+
+
+# Login (Students only)
+@app.route("/login", methods=["GET", "POST"])
+def login():
+
+    if request.method == "GET":
+        return render_template("login.html")
+
+    # Only students use this route
+    identifier = request.form.get("identifier", "").strip()
+    password = request.form.get("password", "")
+
+    if not identifier or not password:
+        return render_template("login.html", error="Enter your email/phone and password.")
+
+    if "@" in identifier:
+        identifier_clean = identifier.lower()
+        user = users.find_one({"role": "student", "email": identifier_clean})
+        not_found_msg = "Email is not registered or not correct."
+    else:
+        digits = re.sub(r"[\s\-()]+", "", identifier)
+        if digits.startswith("+91") and len(digits) == 13:
+            digits = digits[3:]
+        elif digits.startswith("91") and len(digits) == 12:
+            digits = digits[2:]
+        elif digits.startswith("0") and len(digits) == 11:
+            digits = digits[1:]
+        user = users.find_one({
+            "role": "student",
+            "$or": [{"phone": digits}, {"phone": identifier}]
+        })
+        not_found_msg = "Mobile phone number is not registered or not correct."
+
+    if not user:
+        return render_template("login.html", error=not_found_msg)
+
+    if not user.get("email_verified", False):
+        return render_template("login.html", error="Email is not verified. Please complete OTP verification.")
+
+    if not check_password_hash(user["password_hash"], password):
+        return render_template("login.html", error="Password is wrong.")
+
+    session.clear()
+    session["user_id"] = str(user["_id"])
+    session["user_name"] = user["name"]
+    session["user_role"] = user["role"]
+    session["user_email"] = user.get("email", "")
+    session["user_phone"] = user.get("phone", "")
+    session["user_usn"] = user.get("usn", "")
+    session["user_department"] = user.get("department") or get_dept_from_usn(user.get("usn", ""))
+
+    return redirect(url_for("dashboard"))
+
+
+
+# Login with OTP - Request OTP (Student only)
+@app.route("/login-otp", methods=["GET", "POST"])
+def login_otp():
+
+    if request.method == "GET":
+        return render_template("login_otp.html")
+
+    email = request.form.get("email", "").strip().lower()
+
+    if not email or not re.fullmatch(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$", email):
+        return render_template("login_otp.html", error="Please enter a valid student email address.")
+
+    # Prevent coordinators, admins, and department representatives from using student OTP login
+    staff_user = users.find_one({"role": {"$in": ["coordinator", "admin", "dept_rep"]}, "email": email})
+    if staff_user:
+        return render_template(
+            "login_otp.html",
+            error="Staff accounts (Coordinators, Department Representatives & Administrators) must sign in at Staff Login."
+        )
+
+    user = users.find_one({"role": "student", "email": email})
+
+    if not user:
+        return render_template(
+            "login_otp.html",
+            error="No student account found with this email. Please register first or check your email."
+        )
+
+    otp = str(secrets.randbelow(900000) + 100000)
+
+    pending_data = {
+        "email": email,
+        "role": "student",
+        "otp": otp,
+        "otp_hash": hash_otp(otp),
+        "expires_at": time.time() + OTP_EXPIRY,
+        "last_sent_at": time.time(),
+        "attempts": 0
+    }
+
+    pending_logins.replace_one({"email": email}, pending_data, upsert=True)
+
+    try:
+        send_otp_email(email, otp, purpose="login")
+    except Exception as e:
+        print("Login OTP send error:", e)
+        return render_template("login_otp.html", error="Unable to send OTP. Please try again.")
+
+    session.clear()
+    session["pending_login_email"] = email
+    session["pending_login_role"] = "student"
+
+    return redirect(url_for("verify_login_otp"))
+
+
+# Verify Login OTP
+@app.route("/verify-login-otp", methods=["GET", "POST"])
+def verify_login_otp():
+
+    email = session.get("pending_login_email") or request.form.get("email", "").strip().lower()
+    role = session.get("pending_login_role")
+
+    if not email:
+        return redirect(url_for("login_otp"))
+
+    pending = pending_logins.find_one({"email": email})
+
+    if not pending:
+        return redirect(url_for("login_otp"))
+
+    if request.method == "GET":
+        return render_template("verify_login_otp.html", email=email)
+
+    raw_otp = request.form.get("otp", "")
+    entered_otp = re.sub(r"[^0-9]", "", raw_otp)
+
+    if len(entered_otp) != 6:
+        return render_template("verify_login_otp.html", email=email, error="Enter a valid six-digit OTP.")
+
+    if time.time() > pending["expires_at"]:
+        pending_logins.delete_one({"email": email})
+        return render_template("login_otp.html", error="OTP expired. Please request a new OTP.")
+
+    expected_otp = str(pending.get("otp", "")).strip()
+    expected_hash = str(pending.get("otp_hash", "")).strip()
+
+    is_valid = (
+        (entered_otp == expected_otp if expected_otp else False)
+        or (hmac.compare_digest(hash_otp(entered_otp), expected_hash) if expected_hash else False)
+    )
+
+    if not is_valid:
+        pending_logins.update_one({"email": email}, {"$inc": {"attempts": 1}})
+        return render_template("verify_login_otp.html", email=email, error="Incorrect OTP. Please try again.")
+
+    user = users.find_one({"email": email, "role": pending.get("role", "student")})
+    if not user:
+        return redirect(url_for("login_otp"))
+
+    pending_logins.delete_one({"email": email})
+    session.clear()
+    session["user_id"] = str(user["_id"])
+    session["user_name"] = user["name"]
+    session["user_role"] = user["role"]
+    session["user_email"] = user.get("email", "")
+    session["user_phone"] = user.get("phone", "")
+    session["user_usn"] = user.get("usn", "")
+    session["user_department"] = user.get("department") or get_dept_from_usn(user.get("usn", ""))
+
+    return redirect(url_for("dashboard"))
+
+
+# Resend Login OTP
+@app.route("/resend-login-otp", methods=["POST"])
+def resend_login_otp():
+    email = session.get("pending_login_email") or request.form.get("email", "").strip().lower()
+    if not email:
+        return redirect(url_for("login_otp"))
+
+    pending = pending_logins.find_one({"email": email})
+    if not pending:
+        return redirect(url_for("login_otp"))
+
+    if time.time() - pending["last_sent_at"] < OTP_RESEND_WAIT:
+        return render_template("verify_login_otp.html", email=email, error="Please wait 60 seconds before resending.")
+
+    otp = str(secrets.randbelow(900000) + 100000)
+    try:
+        send_otp_email(email, otp, purpose="login")
+    except Exception as e:
+        print("Resend login OTP error:", e)
+        return render_template("verify_login_otp.html", email=email, error="Unable to resend OTP.")
+
+    pending_logins.update_one(
+        {"email": email},
+        {"$set": {"otp": otp, "otp_hash": hash_otp(otp), "expires_at": time.time() + OTP_EXPIRY, "last_sent_at": time.time(), "attempts": 0}}
+    )
+
+    return render_template("verify_login_otp.html", email=email, message="A new OTP has been sent to your email.")
+
+
+# =========================================================
+# FORGOT PASSWORD & RESET PASSWORD WITH EMAIL OTP
+# =========================================================
+
+@app.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    if request.method == "GET":
+        return render_template("forgot_password.html")
+
+    email = request.form.get("email", "").strip().lower()
+
+    if not email or not re.fullmatch(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$", email):
+        return render_template("forgot_password.html", error="Please enter a valid email address.", email=email)
+
+    user = users.find_one({"email": email, "role": "student"})
+    if not user:
+        return render_template(
+            "forgot_password.html",
+            error="No verified student account found with this email. Please register or check the email entered.",
+            email=email
+        )
+
+    # Generate 6-digit OTP
+    otp = str(secrets.randbelow(900000) + 100000)
+
+    pending_data = {
+        "email": email,
+        "otp": otp,
+        "otp_hash": hash_otp(otp),
+        "expires_at": time.time() + OTP_EXPIRY,
+        "last_sent_at": time.time(),
+        "attempts": 0
+    }
+
+    pending_password_resets.replace_one({"email": email}, pending_data, upsert=True)
+
+    try:
+        send_otp_email(email, otp, purpose="password_reset")
+    except Exception as e:
+        print("Password reset OTP error:", e)
+        return render_template("forgot_password.html", error="Unable to send OTP email. Please try again.", email=email)
+
+    session["pending_reset_email"] = email
+    flash("A 6-digit password reset OTP has been sent to your email.", "info")
+    return redirect(url_for("reset_password"))
+
+
+@app.route("/reset-password", methods=["GET", "POST"])
+def reset_password():
+    email = session.get("pending_reset_email") or request.form.get("email", "").strip().lower()
+
+    if not email:
+        return redirect(url_for("forgot_password"))
+
+    pending = pending_password_resets.find_one({"email": email})
+    if not pending:
+        return redirect(url_for("forgot_password"))
+
+    if request.method == "GET":
+        return render_template("reset_password.html", email=email)
+
+    raw_otp = request.form.get("otp", "")
+    entered_otp = re.sub(r"[^0-9]", "", raw_otp)
+    new_password = request.form.get("new_password", "")
+    confirm_new_password = request.form.get("confirm_new_password", "")
+
+    if len(entered_otp) != 6:
+        return render_template("reset_password.html", email=email, error="Enter a valid 6-digit OTP.")
+
+    if len(new_password) < 6 or len(new_password) > 128:
+        return render_template("reset_password.html", email=email, error="New password must be at least 6 characters long.")
+
+    if new_password != confirm_new_password:
+        return render_template("reset_password.html", email=email, error="Passwords do not match.")
+
+    if time.time() > pending["expires_at"]:
+        pending_password_resets.delete_one({"email": email})
+        return render_template("forgot_password.html", error="OTP expired. Please request a new OTP to reset your password.", email=email)
+
+    if pending.get("attempts", 0) >= MAX_OTP_ATTEMPTS:
+        pending_password_resets.delete_one({"email": email})
+        return render_template("forgot_password.html", error="Maximum OTP attempts reached. Please request a new OTP.", email=email)
+
+    expected_otp = str(pending.get("otp", "")).strip()
+    expected_hash = str(pending.get("otp_hash", "")).strip()
+
+    is_valid = (
+        (entered_otp == expected_otp if expected_otp else False)
+        or (hmac.compare_digest(hash_otp(entered_otp), expected_hash) if expected_hash else False)
+    )
+
+    if not is_valid:
+        pending_password_resets.update_one({"email": email}, {"$inc": {"attempts": 1}})
+        remaining = MAX_OTP_ATTEMPTS - pending.get("attempts", 0) - 1
+        if remaining <= 0:
+            pending_password_resets.delete_one({"email": email})
+            return render_template("forgot_password.html", error="Maximum OTP attempts reached. Please request a new OTP.")
+        return render_template("reset_password.html", email=email, error=f"Incorrect OTP. You have {remaining} attempts remaining.")
+
+    # Update student's password in MongoDB
+    users.update_one(
+        {"email": email, "role": "student"},
+        {"$set": {"password_hash": generate_password_hash(new_password)}}
+    )
+
+    pending_password_resets.delete_one({"email": email})
+    session.pop("pending_reset_email", None)
+
+    flash("🎉 Password reset successfully! Please log in with your new password.", "success")
+    return redirect(url_for("login"))
+
+
+@app.route("/resend-reset-otp", methods=["POST"])
+def resend_reset_otp():
+    email = session.get("pending_reset_email") or request.form.get("email", "").strip().lower()
+    if not email:
+        return redirect(url_for("forgot_password"))
+
+    pending = pending_password_resets.find_one({"email": email})
+    if not pending:
+        return redirect(url_for("forgot_password"))
+
+    if time.time() - pending.get("last_sent_at", 0) < OTP_RESEND_WAIT:
+        return render_template("reset_password.html", email=email, error="Please wait 60 seconds before requesting another OTP.")
+
+    otp = str(secrets.randbelow(900000) + 100000)
+    try:
+        send_otp_email(email, otp, purpose="password_reset")
+    except Exception as e:
+        print("Resend reset OTP error:", e)
+        return render_template("reset_password.html", email=email, error="Unable to resend OTP. Please try again.")
+
+    pending_password_resets.update_one(
+        {"email": email},
+        {"$set": {
+            "otp": otp,
+            "otp_hash": hash_otp(otp),
+            "expires_at": time.time() + OTP_EXPIRY,
+            "last_sent_at": time.time(),
+            "attempts": 0
+        }}
+    )
+
+    return render_template("reset_password.html", email=email, message="A new OTP has been sent to your email address.")
+
+
+# Universal Dashboard Router
+@app.route("/dashboard")
+def dashboard():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    role = session.get("user_role")
+    if role == "admin":
+        return redirect(url_for("admin_dashboard"))
+    elif role == "dept_rep":
+        return redirect(url_for("dept_rep_dashboard"))
+    elif role == "coordinator":
+        return redirect(url_for("coordinator_dashboard"))
+    else:
+        return redirect(url_for("student_dashboard"))
+
+
+# =========================================================
+# STUDENT DASHBOARD & EVENT REGISTRATION
+# =========================================================
+
+@app.route("/student/dashboard")
+def student_dashboard():
+    if "user_id" not in session or session.get("user_role") != "student":
+        return redirect(url_for("login"))
+
+    # Student info
+    student_user = None
+    try:
+        student_user = users.find_one({"_id": ObjectId(session["user_id"])})
+    except Exception:
+        pass
+
+    student_dept = session.get("user_department") or (student_user.get("department") if student_user else "") or get_dept_from_usn(session.get("user_usn", ""))
+    if not student_dept:
+        student_dept = "CSE"
+
+    # All approved and completed events
+    all_events = list(events.find({"status": {"$in": ["approved", "completed"]}}).sort("created_at", -1))
+
+    # Run completion check
+    for ev in all_events:
+        check_and_update_event_completion(ev)
+
+    # Annotate eligibility
+    for ev in all_events:
+        ev["is_eligible"] = is_student_eligible_for_event(student_dept, ev)
+        is_completed = (ev.get("status") == "completed" or ev.get("event_status") == "completed")
+        ev["is_completed"] = is_completed
+        ev["registration_open"] = (not is_completed) and (ev.get("status") == "approved")
+
+    my_regs = list(event_registrations.find({"student_id": session["user_id"]}).sort("registered_at", -1))
+    registered_ids = [str(r.get("event_id")) for r in my_regs]
+    my_regs_by_event = {str(r.get("event_id")): r for r in my_regs}
+
+    # Completed events with published results:
+    # Only visible if published AND student is eligible under participation scope!
+    completed_events_with_results = []
+    for ev in all_events:
+        is_completed = (ev.get("status") == "completed" or ev.get("event_status") == "completed" or ev.get("results_announced"))
+        if is_completed and ev.get("results"):
+            res = ev.get("results", {})
+            if (res.get("status") == "published" or ev.get("results_announced")) and is_student_eligible_for_event(student_dept, ev):
+                completed_events_with_results.append(ev)
+
+    recent_notifications = list(notifications.find({"type": "result_announcement"}).sort("created_at", -1).limit(10))
+
+    return render_template(
+        "student_dashboard.html",
+        approved_events=[e for e in all_events if e.get("status") != "completed"],
+        all_events=all_events,
+        completed_events=completed_events_with_results,
+        my_registered_events=my_regs,
+        registered_ids=registered_ids,
+        my_regs_by_event=my_regs_by_event,
+        recent_notifications=recent_notifications,
+        student_department=student_dept,
+        standard_departments=STANDARD_DEPARTMENTS
+    )
+
+
+def _validate_and_collect_registration(event, reg_name, reg_usn, num_participants, team_names, team_usns, exclude_reg_id=None):
+    """Validate primary/team USNs, eligibility, and duplicates. Returns (team_members, error_msg)."""
+    usn_pattern = r'^4[A-Za-z]{2}\d{2}[A-Za-z]{2,3}\d{3}[A-Za-z]*$'
+
+    if not reg_name:
+        return None, "⚠️ Please enter the primary participant name."
+
+    if not re.fullmatch(usn_pattern, reg_usn, re.IGNORECASE):
+        return None, f"⚠️ Invalid USN format for Participant 1 ('{reg_usn}'). Must be in valid college USN format (e.g. 4HG24CS001)."
+
+    submitted_usns = {reg_usn: reg_name}
+    team_members = []
+
+    if num_participants > 1:
+        for idx in range(num_participants - 1):
+            t_name = team_names[idx].strip() if idx < len(team_names) else ""
+            t_usn = team_usns[idx].strip().upper() if idx < len(team_usns) else ""
+
+            p_num = idx + 2
+            if not t_name:
+                return None, f"⚠️ Please enter the full name for Participant {p_num}."
+
+            if not t_usn or not re.fullmatch(usn_pattern, t_usn, re.IGNORECASE):
+                return None, f"⚠️ Participant {p_num} USN ('{t_usn}') is not registered or not valid."
+
+            registered_member = users.find_one({"role": "student", "usn": t_usn})
+            if not registered_member:
+                return None, f"⚠️ Participant {p_num} USN ('{t_usn}') is not registered or not valid."
+
+            if t_usn in submitted_usns:
+                return None, f"⚠️ Duplicate USN entered: '{t_usn}'. Each participant in the registration must have a unique USN."
+
+            submitted_usns[t_usn] = t_name
+            team_members.append({"name": t_name, "usn": t_usn})
+
+    # Scope verification: Check that ALL submitted participant USNs belong to eligible departments
+    for u, n in submitted_usns.items():
+        u_dept = get_dept_from_usn(u)
+        if not is_student_eligible_for_event(u_dept, event):
+            org_dept = event.get("organizing_department", "CSE")
+            return None, f"⚠️ Registration restricted! Participant {n} ({u}) belongs to {u_dept}, which is not eligible for this event organized by {org_dept}."
+
+    # Check if ANY of the submitted USNs are already registered in ANY other registration for this event
+    existing_regs = list(event_registrations.find({"$or": [{"event_id": str(event["_id"])}, {"event_id": event["_id"]}]}))
+    for ereg in existing_regs:
+        if exclude_reg_id and str(ereg.get("_id")) == str(exclude_reg_id):
+            continue
+
+        main_usn = (ereg.get("participant_usn") or ereg.get("student_usn") or "").upper()
+        main_name = ereg.get("participant_name") or ereg.get("student_name") or "Registered Member"
+
+        if main_usn in submitted_usns:
+            return None, f"⚠️ User already registered with this student's name ({main_name}) and USN ({main_usn}) for this event!"
+
+        for tm in ereg.get("team_members", []):
+            tm_usn = (tm.get("usn") or "").upper()
+            tm_name = tm.get("name") or "Registered Member"
+            if tm_usn in submitted_usns:
+                return None, f"⚠️ User already registered with this student's name ({tm_name}) and USN ({tm_usn}) for this event!"
+
+    return team_members, None
+
+
+@app.route("/student/events/<event_id>/register", methods=["POST"])
+def register_for_event(event_id):
+    if "user_id" not in session or session.get("user_role") != "student":
+        return redirect(url_for("login"))
+
+    try:
+        event = events.find_one({"_id": ObjectId(event_id), "status": "approved"})
+    except Exception:
+        event = None
+
+    if not event:
+        flash("Event not found or not currently open for registration.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    # Completion check: Disable registrations once event has completed
+    if check_and_update_event_completion(event):
+        flash("⚠️ Registration closed. This event has already completed.", "warning")
+        return redirect(url_for("student_dashboard"))
+
+    # Extract primary registrant fields
+    reg_name = request.form.get("reg_name", "").strip() or session.get("user_name", "")
+    reg_usn = request.form.get("reg_usn", "").strip().upper() or session.get("user_usn", "")
+    reg_phone = request.form.get("reg_phone", "").strip() or session.get("user_phone", "")
+
+    # Primary registrant scope & eligibility check
+    student_dept = session.get("user_department") or get_dept_from_usn(reg_usn) or "CSE"
+    if not is_student_eligible_for_event(student_dept, event):
+        org_dept = event.get("organizing_department", "CSE")
+        scope = event.get("participation_scope", "entire_college").replace("_", " ").title()
+        flash(f"⚠️ Registration restricted! This event is organized by {org_dept} with scope '{scope}'. Students from {student_dept} are not eligible to register.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    try:
+        num_participants = int(request.form.get("num_participants", 1) or 1)
+    except (ValueError, TypeError):
+        num_participants = 1
+
+    if not (1 <= num_participants <= 10):
+        flash("Number of participants must be between 1 and 10.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    # 1. Check if logged-in student's account is already registered for this event
+    already_self = event_registrations.find_one({
+        "event_id": str(event["_id"]),
+        "student_id": session["user_id"]
+    })
+    if already_self:
+        already_name = already_self.get("participant_name") or session.get("user_name")
+        already_usn = already_self.get("participant_usn") or session.get("user_usn")
+        flash(f"⚠️ User already registered with this student's name ({already_name}) and USN ({already_usn}) for this event!", "warning")
+        return redirect(url_for("student_dashboard"))
+
+    team_names = request.form.getlist("team_name[]")
+    team_usns = request.form.getlist("team_usn[]")
+    team_members, err_msg = _validate_and_collect_registration(
+        event, reg_name, reg_usn, num_participants, team_names, team_usns
+    )
+    if err_msg:
+        flash(err_msg, "danger")
+        return redirect(url_for("student_dashboard"))
+
+    # Register student & team members
+    event_registrations.insert_one({
+        "event_id": str(event["_id"]),
+        "event_title": event.get("title", "Event"),
+        "event_date": event.get("date", ""),
+        "event_venue": event.get("venue", ""),
+        "student_id": session["user_id"],
+        "student_name": session.get("user_name"),
+        "student_email": session.get("user_email"),
+        "student_phone": reg_phone,
+        "participant_name": reg_name,
+        "participant_usn": reg_usn,
+        "num_participants": num_participants,
+        "team_members": team_members,
+        "registered_at": time.time()
+    })
+
+    # Increment registered count on the event
+    events.update_one(
+        {"_id": ObjectId(event_id)},
+        {"$inc": {"registered_count": 1}}
+    )
+
+    flash(f"🎉 Successfully registered for {event.get('title')}! Entry pass is generated for {reg_name} ({reg_usn}).", "success")
+    return redirect(url_for("student_dashboard"))
+
+
+@app.route("/student/events/<event_id>/modify", methods=["POST"])
+def student_modify_registration(event_id):
+    if "user_id" not in session or session.get("user_role") != "student":
+        return redirect(url_for("login"))
+
+    try:
+        event = events.find_one({"_id": ObjectId(event_id)})
+    except Exception:
+        event = None
+
+    if not event:
+        flash("Event not found.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    reg = event_registrations.find_one({
+        "event_id": str(event_id),
+        "student_id": session["user_id"]
+    })
+    if not reg:
+        flash("Registration not found.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    reg_name = request.form.get("reg_name", "").strip() or reg.get("participant_name", "")
+    reg_usn = request.form.get("reg_usn", "").strip().upper() or reg.get("participant_usn", "")
+    reg_phone = request.form.get("reg_phone", "").strip() or reg.get("student_phone", "")
+
+    try:
+        num_participants = int(request.form.get("num_participants", 1) or 1)
+    except (ValueError, TypeError):
+        num_participants = 1
+
+    if not (1 <= num_participants <= 10):
+        flash("Number of participants must be between 1 and 10.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    team_names = request.form.getlist("team_name[]")
+    team_usns = request.form.getlist("team_usn[]")
+    team_members, err_msg = _validate_and_collect_registration(
+        event, reg_name, reg_usn, num_participants, team_names, team_usns, exclude_reg_id=reg["_id"]
+    )
+    if err_msg:
+        flash(err_msg, "danger")
+        return redirect(url_for("student_dashboard"))
+
+    event_registrations.update_one(
+        {"_id": reg["_id"]},
+        {"$set": {
+            "participant_name": reg_name,
+            "participant_usn": reg_usn,
+            "student_phone": reg_phone,
+            "num_participants": num_participants,
+            "team_members": team_members,
+            "updated_at": time.time()
+        }}
+    )
+    flash(f"✏️ Registration details updated for {event.get('title')}.", "success")
+    return redirect(url_for("student_dashboard"))
+
+
+@app.route("/student/events/<event_id>/cancel", methods=["POST"])
+def cancel_event_registration(event_id):
+    if "user_id" not in session or session.get("user_role") != "student":
+        return redirect(url_for("login"))
+
+    flash("⚠️ Registration cancellation is not allowed. You can only modify your registration details.", "warning")
+    return redirect(url_for("student_dashboard"))
+
+
+# =========================================================
+# DEPARTMENT REPRESENTATIVE DASHBOARD & EVENT CREATION
+# =========================================================
+
+@app.route("/dept-rep/dashboard")
+def dept_rep_dashboard():
+    if "user_id" not in session or session.get("user_role") != "dept_rep":
+        flash("Please log in as a Department Representative.", "warning")
+        return redirect(url_for("staff_login"))
+
+    rep_dept = session.get("user_department", "CSE")
+
+    # Update completion for all departmental events
+    dept_events = list(events.find({"organizing_department": rep_dept}).sort("created_at", -1))
+    for ev in dept_events:
+        check_and_update_event_completion(ev)
+
+    active_events = [e for e in dept_events if e.get("status") != "completed"]
+    completed_events = [e for e in dept_events if e.get("status") == "completed"]
+
+    # Available coordinators
+    available_coords = list(users.find({"role": "coordinator"}).sort("name", 1))
+
+    return render_template(
+        "dept_rep_dashboard.html",
+        rep_department=rep_dept,
+        active_events=active_events,
+        completed_events=completed_events,
+        coordinators=available_coords,
+        standard_departments=STANDARD_DEPARTMENTS
+    )
+
+
+@app.route("/dept-rep/events/create", methods=["POST"])
+def dept_rep_create_event():
+    if "user_id" not in session or session.get("user_role") != "dept_rep":
+        flash("Unauthorized action.", "danger")
+        return redirect(url_for("staff_login"))
+
+    rep_dept = session.get("user_department", "CSE")
+
+    title = request.form.get("title", "").strip()
+    category = request.form.get("category", "Technical").strip()
+    date = request.form.get("date", "").strip()
+    time_val = request.form.get("time", "").strip()
+    venue = request.form.get("venue", "").strip()
+    deadline = request.form.get("deadline", "").strip()
+    try:
+        max_seats = int(request.form.get("max_seats", 100) or 100)
+    except (ValueError, TypeError):
+        max_seats = 100
+    description = request.form.get("description", "").strip()
+
+    # Scope
+    participation_scope = request.form.get("participation_scope", "entire_college")
+    if participation_scope not in ["own_department", "selected_departments", "entire_college"]:
+        participation_scope = "entire_college"
+
+    allowed_departments = []
+    if participation_scope == "selected_departments":
+        allowed_departments = request.form.getlist("allowed_departments[]")
+        if rep_dept not in allowed_departments:
+            allowed_departments.append(rep_dept)
+    elif participation_scope == "own_department":
+        allowed_departments = [rep_dept]
+    else:
+        allowed_departments = list(STANDARD_DEPARTMENTS)
+
+    # Assigned Coordinator Email & Name (supports coord_name[]/coord_email[] from form or single fallback)
+    coord_names_list = [n.strip() for n in request.form.getlist("coord_name[]") if n.strip()]
+    coord_emails_list = [e.strip().lower() for e in request.form.getlist("coord_email[]") if e.strip()]
+
+    coord_name = coord_names_list[0] if coord_names_list else request.form.get("coordinator_name", "").strip()
+    coord_email = coord_emails_list[0] if coord_emails_list else request.form.get("coordinator_email", "").strip().lower()
+
+    if not title or not date or not description or not coord_name or not coord_email:
+        flash("Please fill in all required fields (Title, Date, Description, Coordinator Name & Email).", "warning")
+        return redirect(url_for("dept_rep_dashboard"))
+
+    # Generate a random passcode for this student coordinator
+    student_coord_passcode = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
+
+    coord_user = users.find_one({"email": coord_email, "role": "coordinator"})
+    if not coord_user:
+        users.insert_one({
+            "name": coord_name,
+            "email": coord_email,
+            "role": "coordinator",
+            "department": rep_dept,
+            "password_hash": generate_password_hash(student_coord_passcode),
+            "email_verified": True,
+            "created_at": time.time()
+        })
+        coord_user = users.find_one({"email": coord_email})
+
+    # Extract dynamic custom fields
+    custom_labels = request.form.getlist("custom_label[]")
+    custom_values = request.form.getlist("custom_value[]")
+    custom_fields = []
+    for l, v in zip(custom_labels, custom_values):
+        lbl = l.strip()
+        val = v.strip()
+        if lbl and val:
+            custom_fields.append({"label": lbl, "value": val})
+
+    raw_security_key = generate_event_security_key()
+    key_hash = hash_security_key(raw_security_key)
+
+    event_doc = {
+        "title": title,
+        "category": category,
+        "date": date,
+        "time": time_val,
+        "venue": venue or "Campus Venue TBD",
+        "deadline": deadline,
+        "max_seats": max_seats,
+        "description": description,
+        "organizing_department": rep_dept,
+        "participation_scope": participation_scope,
+        "allowed_departments": allowed_departments,
+        "assigned_coordinator_id": str(coord_user["_id"]) if coord_user else "",
+        "coordinator_id": str(coord_user["_id"]) if coord_user else session["user_id"],
+        "coordinator_name": coord_user.get("name") if coord_user else coord_name,
+        "coordinator_email": coord_user.get("email") if coord_user else coord_email,
+        "student_coord_passcode": student_coord_passcode,
+        "coordinator_contact": coord_user.get("phone", "") if coord_user else "",
+        "custom_fields": custom_fields,
+        "security_key_hash": key_hash,
+        "security_key_raw": raw_security_key,
+        "security_key_display": raw_security_key[:4] + "****" + raw_security_key[-4:],
+        "status": "pending",
+        "event_status": "upcoming",
+        "created_by_rep_id": session["user_id"],
+        "created_at": time.time(),
+        "registered_count": 0,
+        "results_announced": False,
+        "activity_log": [{
+            "action": "event_created",
+            "by": session.get("user_name"),
+            "role": "dept_rep",
+            "timestamp": time.time(),
+            "details": f"Created event with scope {participation_scope}"
+        }]
+    }
+
+    insert_res = events.insert_one(event_doc)
+    event_id_str = str(insert_res.inserted_id)
+
+    # Email security key to assigned coordinator
+    if coord_user and coord_user.get("email"):
+        send_event_security_key_email(
+            coord_user["email"],
+            coord_user.get("name", "Coordinator"),
+            title,
+            event_id_str,
+            raw_security_key
+        )
+
+    flash(f"✨ Event '{title}' submitted for {rep_dept}! Unique security key dispatched to {coord_user.get('name') if coord_user else 'coordinator'}.", "success")
+    return redirect(url_for("dept_rep_dashboard"))
+
+
+@app.route("/dept-rep/events/<event_id>/regenerate-key", methods=["POST"])
+def dept_rep_regenerate_key(event_id):
+    if "user_id" not in session or session.get("user_role") != "dept_rep":
+        flash("Unauthorized action.", "danger")
+        return redirect(url_for("staff_login"))
+
+    rep_dept = session.get("user_department", "CSE")
+
+    try:
+        obj_id = ObjectId(event_id)
+        event = events.find_one({"_id": obj_id, "organizing_department": rep_dept})
+    except Exception:
+        event = None
+
+    if not event:
+        flash("Event not found or access denied.", "danger")
+        return redirect(url_for("dept_rep_dashboard"))
+
+    if check_and_update_event_completion(event):
+        flash("⚠️ Cannot regenerate security key for a completed event.", "warning")
+        return redirect(url_for("dept_rep_dashboard"))
+
+    new_raw_key = generate_event_security_key()
+    new_hash = hash_security_key(new_raw_key)
+
+    events.update_one(
+        {"_id": obj_id},
+        {
+            "$set": {
+                "security_key_hash": new_hash,
+                "security_key_raw": new_raw_key,
+                "security_key_display": new_raw_key[:4] + "****" + new_raw_key[-4:],
+                "key_regenerated_at": time.time()
+            },
+            "$push": {
+                "activity_log": {
+                    "action": "security_key_regenerated",
+                    "by": session.get("user_name"),
+                    "role": "dept_rep",
+                    "timestamp": time.time()
+                }
+            }
+        }
+    )
+
+    coord_email = event.get("coordinator_email")
+    coord_name = event.get("coordinator_name", "Coordinator")
+    if coord_email:
+        send_event_security_key_email(
+            coord_email,
+            coord_name,
+            event.get("title", "Campus Event"),
+            str(event_id),
+            new_raw_key
+        )
+
+    flash(f"🔑 Security key regenerated for '{event.get('title')}'. Previous key is immediately invalidated. New key dispatched to {coord_name}.", "success")
+    return redirect(url_for("dept_rep_dashboard"))
+
+
+# =========================================================
+# COORDINATOR DASHBOARD & ASSIGNED EVENTS MANAGEMENT
+# =========================================================
+
+@app.route("/coordinator/dashboard")
+def coordinator_dashboard():
+    if "user_id" not in session or session.get("user_role") not in ["coordinator", "admin"]:
+        return redirect(url_for("staff_login"))
+
+    # Only show events assigned to this coordinator (or all for admin)
+    query = {}
+    if session.get("user_role") == "coordinator":
+        query = {
+            "$or": [
+                {"assigned_coordinator_id": session["user_id"]},
+                {"coordinator_id": session["user_id"]},
+                {"coordinator_email": session.get("user_email")}
+            ]
+        }
+
+    all_coord_events = list(events.find(query).sort("created_at", -1))
+    for e in all_coord_events:
+        check_and_update_event_completion(e)
+
+    active_events = [e for e in all_coord_events if e.get("status") != "completed"]
+    completed_events = [e for e in all_coord_events if e.get("status") == "completed"]
+
+    pending_count = sum(1 for e in all_coord_events if e.get("status") == "pending")
+    approved_count = sum(1 for e in all_coord_events if e.get("status") == "approved")
+    total_registrations = sum(e.get("registered_count", 0) for e in all_coord_events)
+
+    unlocked_events = session.get("unlocked_events", [])
+
+    return render_template(
+        "coordinator_dashboard.html",
+        events=all_coord_events,
+        active_events=active_events,
+        completed_events=completed_events,
+        unlocked_events=unlocked_events,
+        pending_count=pending_count,
+        approved_count=approved_count,
+        total_registrations=total_registrations,
+        standard_departments=STANDARD_DEPARTMENTS
+    )
+
+
+@app.route("/coordinator/events/add", methods=["POST"])
+def coordinator_add_event():
+    if "user_id" not in session or session.get("user_role") not in ["coordinator", "admin"]:
+        return redirect(url_for("staff_login"))
+
+    title = request.form.get("title", "").strip()
+    category = request.form.get("category", "General").strip()
+    date = request.form.get("date", "").strip()
+    time_val = request.form.get("time", "").strip()
+    venue = request.form.get("venue", "").strip()
+    deadline = request.form.get("deadline", "").strip()
+    try:
+        max_seats = int(request.form.get("max_seats", 100) or 100)
+    except (ValueError, TypeError):
+        max_seats = 100
+    contact = request.form.get("coordinator_contact", "").strip() or session.get("user_phone", "")
+    description = request.form.get("description", "").strip()
+    org_dept = request.form.get("organizing_department", session.get("user_department", "CSE")).strip()
+    participation_scope = request.form.get("participation_scope", "entire_college").strip()
+    allowed_departments = request.form.getlist("allowed_departments[]") if participation_scope == "selected_departments" else [org_dept]
+
+    if not title or not date or not description:
+        flash("Please complete the required fields (Title, Date, Description).", "warning")
+        return redirect(url_for("coordinator_dashboard"))
+
+    custom_labels = request.form.getlist("custom_label[]")
+    custom_values = request.form.getlist("custom_value[]")
+    custom_fields = []
+    for l, v in zip(custom_labels, custom_values):
+        lbl = l.strip()
+        val = v.strip()
+        if lbl and val:
+            custom_fields.append({"label": lbl, "value": val})
+
+    raw_security_key = generate_event_security_key()
+    key_hash = hash_security_key(raw_security_key)
+
+    event_doc = {
+        "title": title,
+        "category": category,
+        "date": date,
+        "time": time_val,
+        "venue": venue or "Campus Venue TBD",
+        "deadline": deadline,
+        "max_seats": max_seats,
+        "coordinator_contact": contact,
+        "description": description,
+        "organizing_department": org_dept,
+        "participation_scope": participation_scope,
+        "allowed_departments": allowed_departments,
+        "custom_fields": custom_fields,
+        "assigned_coordinator_id": session["user_id"],
+        "coordinator_id": session["user_id"],
+        "coordinator_name": session.get("user_name"),
+        "coordinator_email": session.get("user_email"),
+        "security_key_hash": key_hash,
+        "security_key_raw": raw_security_key,
+        "security_key_display": raw_security_key[:4] + "****" + raw_security_key[-4:],
+        "status": "pending",
+        "event_status": "upcoming",
+        "created_at": time.time(),
+        "registered_count": 0,
+        "results_announced": False,
+        "activity_log": [{
+            "action": "event_created",
+            "by": session.get("user_name"),
+            "role": session.get("user_role"),
+            "timestamp": time.time()
+        }]
+    }
+
+    insert_res = events.insert_one(event_doc)
+
+    if session.get("user_email"):
+        send_event_security_key_email(
+            session.get("user_email"),
+            session.get("user_name", "Coordinator"),
+            title,
+            str(insert_res.inserted_id),
+            raw_security_key
+        )
+
+    flash(f"✨ Event '{title}' submitted! Sent to Administrator for approval.", "success")
+    return redirect(url_for("coordinator_dashboard"))
+
+
+@app.route("/coordinator/events/<event_id>/verify-key", methods=["POST"])
+def coordinator_verify_security_key(event_id):
+    if "user_id" not in session or session.get("user_role") not in ["coordinator", "admin"]:
+        return jsonify({"success": False, "message": "Unauthorized access."}), 403
+
+    try:
+        obj_id = ObjectId(event_id)
+        event = events.find_one({"_id": obj_id})
+    except Exception:
+        return jsonify({"success": False, "message": "Invalid event ID."}), 400
+
+    if not event:
+        return jsonify({"success": False, "message": "Event not found."}), 404
+
+    if check_and_update_event_completion(event):
+        return jsonify({"success": False, "message": "Event has ended and is marked completed. Management access is locked."}), 400
+
+    if event.get("status") != "approved":
+        return jsonify({"success": False, "message": "Event is not yet approved by Administrator."}), 400
+
+    # Verify coordinator assignment
+    if session.get("user_role") == "coordinator":
+        is_assigned = (
+            event.get("assigned_coordinator_id") == session["user_id"] or
+            event.get("coordinator_id") == session["user_id"] or
+            (event.get("coordinator_email") and event.get("coordinator_email").lower() == session.get("user_email", "").lower())
+        )
+        if not is_assigned:
+            return jsonify({"success": False, "message": "Access Denied: You are not assigned to manage this event."}), 403
+
+    entered_key = request.form.get("security_key", "").strip().upper()
+    if not entered_key:
+        return jsonify({"success": False, "message": "Please enter the event security key."}), 400
+
+    hashed_input = hash_security_key(entered_key)
+    actual_hash = event.get("security_key_hash")
+
+    if not actual_hash or not hmac.compare_digest(hashed_input, actual_hash):
+        return jsonify({"success": False, "message": "Invalid security key. Please check the key sent to your registered email."}), 401
+
+    if "unlocked_events" not in session or not isinstance(session["unlocked_events"], list):
+        session["unlocked_events"] = []
+
+    if str(event_id) not in session["unlocked_events"]:
+        session["unlocked_events"].append(str(event_id))
+        session.modified = True
+
+    return jsonify({"success": True, "message": "Security key verified successfully! Event management unlocked."})
+
+
+@app.route("/coordinator/events/<event_id>/results/save", methods=["POST"])
+def coordinator_save_results(event_id):
+    if "user_id" not in session or session.get("user_role") not in ["coordinator", "admin"]:
+        flash("Unauthorized access.", "danger")
+        return redirect(url_for("staff_login"))
+
+    try:
+        obj_id = ObjectId(event_id)
+        event = events.find_one({"_id": obj_id})
+    except Exception:
+        event = None
+
+    if not event:
+        flash("Event not found.", "danger")
+        return redirect(url_for("coordinator_dashboard"))
+
+    # Completion check
+    if check_and_update_event_completion(event):
+        flash("⚠️ Event has completed. Management access is locked.", "danger")
+        return redirect(url_for("coordinator_dashboard"))
+
+    # Assignment verification
+    if session.get("user_role") == "coordinator":
+        is_assigned = (
+            event.get("assigned_coordinator_id") == session["user_id"] or
+            event.get("coordinator_id") == session["user_id"] or
+            (event.get("coordinator_email") and event.get("coordinator_email").lower() == session.get("user_email", "").lower())
+        )
+        if not is_assigned:
+            flash("Access Denied: You are not assigned to manage this event.", "danger")
+            return redirect(url_for("coordinator_dashboard"))
+
+    action = request.form.get("action", "draft")  # draft or publish
+    winner = request.form.get("winner_name", "").strip()
+    winner_usn = request.form.get("winner_usn", "").strip().upper()
+    runner_up = request.form.get("runner_up_name", "").strip()
+    runner_up_usn = request.form.get("runner_up_usn", "").strip().upper()
+    third_place = request.form.get("third_place_name", "").strip()
+    third_place_usn = request.form.get("third_place_usn", "").strip().upper()
+    remarks = request.form.get("remarks", "").strip()
+    send_email = request.form.get("send_email", "true") == "true"
+
+    if action == "publish" and (not winner or not runner_up):
+        flash("To publish official results, please provide at least 1st Place (Winner) and 2nd Place (Runner-up).", "warning")
+        return redirect(url_for("coordinator_dashboard"))
+
+    results_data = {
+        "status": "published" if action == "publish" else "draft",
+        "winner": winner,
+        "winner_usn": winner_usn,
+        "runner_up": runner_up,
+        "runner_up_usn": runner_up_usn,
+        "third_place": third_place,
+        "third_place_usn": third_place_usn,
+        "remarks": remarks,
+        "last_updated_at": time.time(),
+        "last_updated_by": session.get("user_name"),
+        "last_updated_by_role": session.get("user_role")
+    }
+
+    update_fields = {"results": results_data}
+
+    if action == "publish":
+        results_data["published_at"] = time.time()
+        results_data["published_by"] = session.get("user_name")
+        update_fields["results_announced"] = True
+        update_fields["event_status"] = "completed"
+        update_fields["status"] = "completed"
+        update_fields["completed_at"] = time.time()
+        # Invalidate security key upon completion
+        update_fields["security_key_hash"] = None
+        update_fields["security_key_display"] = "EXPIRED"
+    else:
+        update_fields["results_announced"] = False
+
+    events.update_one(
+        {"_id": obj_id},
+        {
+            "$set": update_fields,
+            "$push": {
+                "activity_log": {
+                    "action": f"results_{action}",
+                    "by": session.get("user_name"),
+                    "role": session.get("user_role"),
+                    "timestamp": time.time(),
+                    "details": f"Results saved as {action}"
+                }
+            }
+        }
+    )
+
+    if action == "publish":
+        notifications.insert_one({
+            "event_id": str(event_id),
+            "event_title": event.get("title", "Event"),
+            "type": "result_announcement",
+            "title": f"🏆 Results Announced: {event.get('title')}",
+            "message": f"Official results for '{event.get('title')}' have been published! 1st Place: {winner}" + (f" ({winner_usn})" if winner_usn else ""),
+            "results": results_data,
+            "created_at": time.time()
+        })
+        if send_email:
+            send_bulk_result_notifications(event_id, event.get("title", "Campus Event"), results_data)
+        flash(f"🏆 Results for '{event.get('title')}' published and event marked completed!", "success")
+    else:
+        flash(f"📝 Draft results for '{event.get('title')}' saved. Results remain private until published.", "info")
+
+    return redirect(url_for("coordinator_dashboard"))
+
+
+@app.route("/coordinator/events/<event_id>/announce-results", methods=["POST"])
+def coordinator_announce_results(event_id):
+    # Delegate to coordinator_save_results with publish action
+    return coordinator_save_results(event_id)
+
+
+@app.route("/coordinator/events/<event_id>/delete", methods=["POST"])
+def coordinator_delete_event(event_id):
+    if "user_id" not in session or session.get("user_role") not in ["coordinator", "admin"]:
+        return redirect(url_for("staff_login"))
+
+    try:
+        obj_id = ObjectId(event_id)
+        event = events.find_one({"_id": obj_id})
+    except Exception:
+        event = None
+
+    if not event:
+        flash("Event not found.", "danger")
+        return redirect(url_for("coordinator_dashboard"))
+
+    if check_and_update_event_completion(event):
+        flash("⚠️ Cannot delete a completed event. Event records must be preserved.", "warning")
+        return redirect(url_for("coordinator_dashboard"))
+
+    events.delete_one({"_id": obj_id})
+    event_registrations.delete_many({"event_id": str(event_id)})
+    flash("Event removed successfully.", "info")
+    return redirect(url_for("coordinator_dashboard"))
+
+
+@app.route("/coordinator/events/<event_id>/edit", methods=["POST"])
+def coordinator_edit_event(event_id):
+    if "user_id" not in session or session.get("user_role") not in ["coordinator", "admin"]:
+        return redirect(url_for("staff_login"))
+
+    try:
+        obj_id = ObjectId(event_id)
+        event = events.find_one({"_id": obj_id})
+    except Exception:
+        event = None
+
+    if not event:
+        flash("Event not found.", "danger")
+        return redirect(url_for("coordinator_dashboard"))
+
+    if check_and_update_event_completion(event):
+        flash("⚠️ Cannot edit a completed event. Completed events are read-only.", "warning")
+        return redirect(url_for("coordinator_dashboard"))
+
+    title = request.form.get("title", "").strip()
+    category = request.form.get("category", "General").strip()
+    date = request.form.get("date", "").strip()
+    time_val = request.form.get("time", "").strip()
+    venue = request.form.get("venue", "").strip()
+    deadline = request.form.get("deadline", "").strip()
+    try:
+        max_seats = int(request.form.get("max_seats", 100) or 100)
+    except (ValueError, TypeError):
+        max_seats = 100
+    contact = request.form.get("coordinator_contact", "").strip()
+    description = request.form.get("description", "").strip()
+
+    if not title or not date or not description:
+        flash("Please fill all required fields.", "warning")
+        return redirect(url_for("coordinator_dashboard"))
+
+    custom_labels = request.form.getlist("custom_label[]")
+    custom_values = request.form.getlist("custom_value[]")
+    custom_fields = []
+    for l, v in zip(custom_labels, custom_values):
+        lbl = l.strip()
+        val = v.strip()
+        if lbl and val:
+            custom_fields.append({"label": lbl, "value": val})
+
+    events.update_one(
+        {"_id": obj_id},
+        {"$set": {
+            "title": title, "category": category, "date": date,
+            "time": time_val, "venue": venue or "Campus Venue TBD", "deadline": deadline,
+            "max_seats": max_seats, "coordinator_contact": contact,
+            "description": description,
+            "custom_fields": custom_fields,
+            "status": "pending",
+            "edited_at": time.time()
+        },
+        "$push": {
+            "activity_log": {
+                "action": "event_edited",
+                "by": session.get("user_name"),
+                "role": session.get("user_role"),
+                "timestamp": time.time()
+            }
+        }}
+    )
+    flash(f"Event '{title}' updated and re-submitted for admin approval.", "success")
+    return redirect(url_for("coordinator_dashboard"))
+
+
+# Change Secret Passcode for Coordinator
+@app.route("/coordinator/change-secret-code", methods=["POST"])
+def coordinator_change_secret_code():
+    if "user_id" not in session or session.get("user_role") != "coordinator":
+        flash("Unauthorized access.", "danger")
+        return redirect(url_for("staff_login"))
+
+    current_code = request.form.get("current_code", "").strip()
+    new_code = request.form.get("new_code", "").strip()
+    confirm_code = request.form.get("confirm_code", "").strip()
+
+    actual_current = get_staff_secret_code("coordinator")
+
+    if not current_code or not hmac.compare_digest(current_code, actual_current):
+        flash("⚠️ Current coordinator secret access code is incorrect.", "danger")
+        return redirect(url_for("coordinator_dashboard"))
+
+    if len(new_code) < 6:
+        flash("⚠️ New secret passcode must be at least 6 characters long.", "danger")
+        return redirect(url_for("coordinator_dashboard"))
+
+    if new_code != confirm_code:
+        flash("⚠️ New passcode and confirmation passcode do not match.", "danger")
+        return redirect(url_for("coordinator_dashboard"))
+
+    set_staff_secret_code("coordinator", new_code)
+    flash("🎉 Coordinator secret passcode changed successfully! Remember this passcode for your next login.", "success")
+    return redirect(url_for("coordinator_dashboard"))
+
+
+# Change Secret Passcode for Administrator
+@app.route("/admin/change-secret-code", methods=["POST"])
+def admin_change_secret_code():
+    if "user_id" not in session or session.get("user_role") != "admin":
+        flash("Unauthorized access.", "danger")
+        return redirect(url_for("staff_login"))
+
+    current_code = request.form.get("current_code", "").strip()
+    new_code = request.form.get("new_code", "").strip()
+    confirm_code = request.form.get("confirm_code", "").strip()
+
+    actual_current = get_staff_secret_code("admin")
+
+    if not current_code or not hmac.compare_digest(current_code, actual_current):
+        flash("⚠️ Current administrator secret access code is incorrect.", "danger")
+        return redirect(url_for("admin_dashboard"))
+
+    if len(new_code) < 6:
+        flash("⚠️ New secret passcode must be at least 6 characters long.", "danger")
+        return redirect(url_for("admin_dashboard"))
+
+    if new_code != confirm_code:
+        flash("⚠️ New passcode and confirmation passcode do not match.", "danger")
+        return redirect(url_for("admin_dashboard"))
+
+    set_staff_secret_code("admin", new_code)
+    flash("🎉 Administrator secret passcode changed successfully! Remember this passcode for your next login.", "success")
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/coordinator/events/<event_id>/registrations")
+def coordinator_event_registrations(event_id):
+    if "user_id" not in session or session.get("user_role") not in ["coordinator", "admin", "dept_rep"]:
+        flash("Please log in as Coordinator, Department Representative, or Administrator to view registrations.", "warning")
+        return redirect(url_for("staff_login"))
+
+    try:
+        obj_id = ObjectId(event_id)
+    except Exception:
+        flash("Invalid event ID.", "danger")
+        return redirect(url_for("dashboard"))
+
+    event = events.find_one({"_id": obj_id})
+    if not event:
+        flash("Event not found.", "danger")
+        return redirect(url_for("dashboard"))
+
+    # Find all student registrations for this event
+    regs = list(event_registrations.find({"$or": [{"event_id": str(event_id)}, {"event_id": obj_id}]}).sort("registered_at", -1))
+
+    # Auto-resolve USN if missing from older registrations
+    for r in regs:
+        if not r.get("participant_usn") and r.get("student_id"):
+            try:
+                stu = users.find_one({"_id": ObjectId(r["student_id"])})
+                if stu and stu.get("usn"):
+                    r["participant_usn"] = stu["usn"]
+            except Exception:
+                pass
+
+    return render_template("event_registrations.html", event=event, registrations=regs)
+
+
+@app.route("/staff/events/<event_id>/registrations/<reg_id>/modify", methods=["POST"])
+def staff_modify_registration(event_id, reg_id):
+    if "user_id" not in session or session.get("user_role") not in ["admin", "dept_rep"]:
+        flash("Only Administrators and Department Representatives can modify student registration details.", "danger")
+        return redirect(url_for("staff_login"))
+
+    try:
+        event = events.find_one({"_id": ObjectId(event_id)})
+        reg = event_registrations.find_one({"_id": ObjectId(reg_id)})
+    except Exception:
+        event = None
+        reg = None
+
+    if not event or not reg:
+        flash("Event or registration record not found.", "danger")
+        return redirect(url_for("dashboard"))
+
+    reg_name = request.form.get("reg_name", "").strip()
+    reg_usn = request.form.get("reg_usn", "").strip().upper()
+    reg_phone = request.form.get("reg_phone", "").strip()
+    reg_email = request.form.get("reg_email", "").strip().lower()
+
+    try:
+        num_participants = int(request.form.get("num_participants", reg.get("num_participants", 1)) or 1)
+    except (ValueError, TypeError):
+        num_participants = int(reg.get("num_participants", 1) or 1)
+
+    team_names = request.form.getlist("team_name[]")
+    team_usns = request.form.getlist("team_usn[]")
+    team_members, err_msg = _validate_and_collect_registration(
+        event, reg_name, reg_usn, num_participants, team_names, team_usns, exclude_reg_id=reg["_id"]
+    )
+    if err_msg:
+        flash(err_msg, "danger")
+        return redirect(url_for("coordinator_event_registrations", event_id=event_id))
+
+    update_fields = {
+        "participant_name": reg_name,
+        "participant_usn": reg_usn,
+        "student_phone": reg_phone,
+        "num_participants": num_participants,
+        "team_members": team_members,
+        "updated_at": time.time(),
+        "updated_by": session.get("user_role")
+    }
+    if reg_email:
+        update_fields["student_email"] = reg_email
+
+    event_registrations.update_one({"_id": reg["_id"]}, {"$set": update_fields})
+    flash(f"✏️ Registration details updated for {reg_name} ({reg_usn}).", "success")
+    return redirect(url_for("coordinator_event_registrations", event_id=event_id))
+
+
+@app.route("/coordinator/events/<event_id>/download/<fmt>")
+def coordinator_download_registrations(event_id, fmt):
+    if "user_id" not in session or session.get("user_role") not in ["coordinator", "admin", "dept_rep"]:
+        flash("Please log in as Coordinator, Department Representative, or Administrator to download registrations.", "warning")
+        return redirect(url_for("staff_login"))
+
+    try:
+        obj_id = ObjectId(event_id)
+    except Exception:
+        flash("Invalid event ID.", "danger")
+        return redirect(url_for("dashboard"))
+
+    event = events.find_one({"_id": obj_id})
+    if not event:
+        flash("Event not found.", "danger")
+        return redirect(url_for("dashboard"))
+
+    regs = list(event_registrations.find({"$or": [{"event_id": str(event_id)}, {"event_id": obj_id}]}).sort("registered_at", -1))
+
+    rows = []
+    for i, r in enumerate(regs, 1):
+        usn_val = r.get("participant_usn") or r.get("student_usn")
+        if not usn_val and r.get("student_id"):
+            try:
+                stu = users.find_one({"_id": ObjectId(r["student_id"])})
+                if stu and stu.get("usn"):
+                    usn_val = stu["usn"]
+            except Exception:
+                pass
+
+        reg_time_str = ""
+        if r.get("registered_at"):
+            try:
+                reg_time_str = datetime.fromtimestamp(float(r["registered_at"])).strftime("%Y-%m-%d %I:%M %p")
+            except Exception:
+                reg_time_str = str(r["registered_at"])
+
+        team = r.get("team_members", [])
+        team_str = ", ".join([f"{m.get('name')} ({m.get('usn')})" for m in team]) if team else "Single Participant"
+
+        rows.append({
+            "S.No": i,
+            "Participant Name": r.get("participant_name") or r.get("student_name", "—"),
+            "USN": usn_val or "—",
+            "Phone": r.get("student_phone", "—"),
+            "Email": r.get("student_email", "—"),
+            "No. of Participants": r.get("num_participants", 1),
+            "Team Members": team_str,
+            "Registered At": reg_time_str
+        })
+
+    from flask import Response
+
+    clean_title = re.sub(r'[^a-zA-Z0-9_-]', '_', event.get('title', 'event'))
+
+    if fmt == "json":
+        output = json.dumps(rows, indent=2)
+        return Response(
+            output,
+            mimetype="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{clean_title}_registrations.json"'}
+        )
+    elif fmt in ["excel", "csv"]:
+        import io
+        import csv
+        si = io.StringIO()
+        # Add UTF-8 BOM so Microsoft Excel renders characters cleanly
+        si.write('\ufeff')
+        fieldnames = ["S.No", "Participant Name", "USN", "Phone", "Email", "No. of Participants", "Team Members", "Registered At"]
+        writer = csv.DictWriter(si, fieldnames=fieldnames)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow(row)
+        output = si.getvalue()
+        return Response(
+            output,
+            mimetype="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{clean_title}_registrations.csv"'}
+        )
+    else:
+        flash("Invalid download format requested.", "danger")
+        return redirect(url_for("coordinator_event_registrations", event_id=event_id))
+
+
+# =========================================================
+# ADMINISTRATOR DASHBOARD & ACCEPTING/REJECTING EVENTS
+# =========================================================
+
+@app.route("/admin/dashboard")
+def admin_dashboard():
+    if "user_id" not in session or session.get("user_role") != "admin":
+        return redirect(url_for("login"))
+
+    all_events = list(events.find().sort("created_at", -1))
+    for e in all_events:
+        check_and_update_event_completion(e)
+
+    pending_events = [e for e in all_events if e.get("status") == "pending"]
+    approved_events = [e for e in all_events if e.get("status") == "approved"]
+    completed_events = [e for e in all_events if e.get("status") == "completed"]
+    rejected_events = [e for e in all_events if e.get("status") == "rejected"]
+    students = list(users.find({"role": "student"}).sort("created_at", -1))
+    staff_members = list(users.find({"role": {"$in": ["admin", "dept_rep", "coordinator"]}}).sort("role", 1))
+    total_registrations = event_registrations.count_documents({})
+
+    return render_template(
+        "admin_dashboard.html",
+        all_events=all_events,
+        pending_events=pending_events,
+        approved_events=approved_events,
+        completed_events=completed_events,
+        rejected_events=rejected_events,
+        students=students,
+        staff_members=staff_members,
+        total_students=len(students),
+        total_registrations=total_registrations,
+        standard_departments=STANDARD_DEPARTMENTS
+    )
+
+
+@app.route("/admin/events/<event_id>/approve", methods=["POST"])
+def admin_approve_event(event_id):
+    if "user_id" not in session or session.get("user_role") != "admin":
+        return redirect(url_for("login"))
+
+    res = events.update_one(
+        {"_id": ObjectId(event_id)},
+        {"$set": {"status": "approved", "approved_at": time.time()}}
+    )
+
+    if res.modified_count > 0:
+        event = events.find_one({"_id": ObjectId(event_id)})
+        flash(f"✓ Event '{event.get('title')}' ACCEPTED and published! It is now live for student registrations.", "success")
+
+        # Notify registered students of approval
+        regs = list(event_registrations.find({"event_id": str(event["_id"])}))
+        for r in regs:
+            student_email = r.get("student_email")
+            if student_email:
+                try:
+                    # Generic notification sending (reusing existing email function logic or simple email sending)
+                    message = EmailMessage()
+                    message["Subject"] = f"Event Approved: {event.get('title')}"
+                    message["From"] = MAIL_USERNAME
+                    message["To"] = student_email
+                    message.set_content(f"The event '{event.get('title')}' you registered for has been approved and is now live!")
+                    with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
+                        server.starttls()
+                        server.login(MAIL_USERNAME, MAIL_PASSWORD)
+                        server.send_message(message)
+                except Exception as e:
+                    print(f"Failed to notify {student_email}: {e}")
+
+    else:
+        flash("Event not found or already approved.", "warning")
+
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/events/<event_id>/reject", methods=["POST"])
+def admin_reject_event(event_id):
+    if "user_id" not in session or session.get("user_role") != "admin":
+        return redirect(url_for("login"))
+
+    events.update_one(
+        {"_id": ObjectId(event_id)},
+        {"$set": {"status": "rejected", "rejected_at": time.time()}}
+    )
+
+    flash("Event rejected.", "info")
+    return redirect(url_for("admin_dashboard"))
+
+
+# Secret Code & Individual Credentials Login for Staff (Admin, Dept Rep, Coordinator)
+@app.route("/staff-login", methods=["GET", "POST"])
+def staff_login():
+    if request.method == "GET":
+        return render_template("staff_login.html", active_tab="individual")
+
+    auth_type = request.form.get("auth_type", "individual")
+
+    if auth_type == "individual":
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        if not email or not password:
+            return render_template("staff_login.html", error="Please enter your email and password.", active_tab="individual")
+
+        user = users.find_one({"email": email, "role": {"$in": ["dept_rep", "coordinator", "admin"]}})
+        if not user or not check_password_hash(user.get("password_hash", ""), password):
+            return render_template("staff_login.html", error="Invalid credentials. Please verify your staff email and password.", active_tab="individual")
+
+        session.clear()
+        session["user_id"] = str(user["_id"])
+        session["user_name"] = user.get("name", "Staff Member")
+        session["user_role"] = user.get("role")
+        session["user_email"] = user.get("email", "")
+        session["user_phone"] = user.get("phone", "")
+        session["user_department"] = user.get("department", "CSE")
+
+        return redirect(url_for("dashboard"))
+
+    else:
+        secret_code = request.form.get("secret_code", "").strip()
+
+        if not secret_code:
+            return render_template("staff_login.html", error="Enter your event secret passcode.", active_tab="secret")
+
+        # Only event-generated security keys (created by Dept Rep for assigned coordinators) are valid
+        event = events.find_one({"security_key_raw": secret_code})
+        if not event:
+            return render_template("staff_login.html", error="Invalid event secret passcode. Only assigned event coordinators can sign in with an event key.", active_tab="secret")
+
+        role = "coordinator"
+        user = users.find_one({"_id": ObjectId(event["coordinator_id"])}) if event.get("coordinator_id") else None
+        if not user and event.get("coordinator_email"):
+            user = users.find_one({"email": event.get("coordinator_email").lower(), "role": "coordinator"})
+
+        if not user:
+            return render_template("staff_login.html", error="Assigned coordinator account not found for this event.", active_tab="secret")
+
+        session.clear()
+        session["user_id"] = str(user["_id"])
+        session["user_name"] = user.get("name", event.get("coordinator_name", "Coordinator"))
+        session["user_role"] = user.get("role", "coordinator")
+        session["user_email"] = user.get("email", "")
+        session["user_phone"] = user.get("phone", "")
+        session["user_department"] = user.get("department", event.get("organizing_department", "CSE"))
+
+        return redirect(url_for("dashboard"))
+
+
+# Logout
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000, debug=True)

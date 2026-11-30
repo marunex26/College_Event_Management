@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampVerse | Event Registrations – {{ event.title }}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        body {
+            background: radial-gradient(ellipse at 15% 20%, rgba(132, 35, 190, 0.22), transparent 45%),
+                        radial-gradient(ellipse at 85% 80%, rgba(91, 20, 160, 0.25), transparent 50%),
+                        linear-gradient(135deg, #0a0314, #150624, #080012);
+            min-height: 100vh;
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+        }
+        .dash-card {
+            background: linear-gradient(145deg, #1b0a2e, #10061d);
+            border: 1px solid rgba(192, 115, 255, 0.35);
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 0 20px rgba(150, 45, 240, 0.18);
+        }
+        .table-dark {
+            --bs-table-bg: transparent;
+            --bs-table-hover-bg: rgba(163, 60, 255, 0.1);
+        }
+        .btn-dl {
+            background: linear-gradient(120deg, #a33cff, #8e48dc);
+            border: none;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 8px 20px;
+            border-radius: 25px;
+            transition: 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-dl:hover {
+            box-shadow: 0 0 18px #b753ff;
+            color: white;
+            transform: translateY(-1px);
+        }
+        .stat-box {
+            background: rgba(140, 40, 230, 0.15);
+            border: 1px solid rgba(190, 110, 255, 0.3);
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+        }
+        .stat-number {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+            color: #f1c2ff;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark custom-navbar sticky-top">
+        <div class="container-fluid px-lg-5">
+            <a class="navbar-brand brand-name" href="{{ url_for('coordinator_dashboard') }}">
+                <svg class="campverse-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="planetGradient" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#f1c2ff"/>
+                            <stop offset="50%" stop-color="#bd5cff"/>
+                            <stop offset="100%" stop-color="#6814d8"/>
+                        </linearGradient>
+                    </defs>
+                    <circle cx="32" cy="32" r="15" fill="url(#planetGradient)"/>
+                    <ellipse cx="32" cy="32" rx="29" ry="11" fill="none" stroke="#dba0ff" stroke-width="3" transform="rotate(-25 32 32)"/>
+                    <circle cx="32" cy="32" r="8" fill="#e9c7ff" opacity=".35"/>
+                    <path d="M48 10 L51 17 L58 20 L51 23 L48 30 L45 23 L38 20 L45 17 Z" fill="#ffffff"/>
+                </svg>
+                <span>CampVerse</span>
+            </a>
+
+            <div class="d-flex align-items-center gap-3 ms-auto">
+                <span class="badge rounded-pill px-3 py-2"
+                      style="background: rgba(255, 193, 7, 0.2); border: 1px solid #ffc107; color: #ffe699; font-family: 'Orbitron', sans-serif;">
+                    {% if session.get('user_role') == 'admin' %}🛡️ Administrator{% elif session.get('user_role') == 'dept_rep' %}🏛️ Dept Rep{% else %}📋 Coordinator{% endif %}: {{ session.get('user_name') }}
+                </span>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm"
+                   style="border-radius: 20px; font-family: 'Orbitron', sans-serif;">
+                    Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, msg in messages %}
+                <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show mb-4" role="alert" style="border-radius: 12px;">
+                    {{ msg }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Page Header -->
+        <div class="row align-items-center mb-4">
+            <div class="col-lg-7">
+                <h1 style="font-family: 'Orbitron', sans-serif; font-size: 26px; font-weight: 800; color: #fff;">
+                    📋 Registered Students:
+                    <span style="color: #e5b3ff;">{{ event.title }}</span>
+                </h1>
+                <p style="color: #d2bde4; font-size: 16px; margin-bottom: 0;">
+                    📅 {{ event.date }} {% if event.time %}at {{ event.time }}{% endif %} &nbsp;|&nbsp;
+                    📍 {{ event.venue }} &nbsp;|&nbsp;
+                    📁 Category: <span class="badge bg-primary" style="font-family: 'Orbitron', sans-serif;">{{ event.category }}</span>
+                </p>
+            </div>
+            <div class="col-lg-5 mt-3 mt-lg-0 text-lg-end d-flex gap-2 justify-content-lg-end flex-wrap">
+                <a href="{{ url_for('coordinator_download_registrations', event_id=event._id, fmt='excel') }}"
+                   class="btn-dl" style="background: linear-gradient(120deg, #107c41, #1e9952);">
+                    📊 Download Excel (CSV)
+                </a>
+                <a href="{{ url_for('coordinator_download_registrations', event_id=event._id, fmt='json') }}"
+                   class="btn-dl" style="background: linear-gradient(120deg, #1a73e8, #0d59c0);">
+                    📥 Download JSON
+                </a>
+            </div>
+        </div>
+
+        <!-- Summary Stats -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="stat-box">
+                    <div class="stat-number">{{ registrations|length }}</div>
+                    <small class="text-light">Total Registrations</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-box" style="border-color: #17a2b8;">
+                    <div class="stat-number" style="color: #6edff6;">
+                        {% set total_p = namespace(val=0) %}
+                        {% for r in registrations %}{% set total_p.val = total_p.val + (r.num_participants | default(1) | int) %}{% endfor %}
+                        {{ total_p.val }}
+                    </div>
+                    <small class="text-info">Total Participants</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-box" style="border-color: #28a745;">
+                    <div class="stat-number" style="color: #75f096;">{{ event.max_seats|default('—') }}</div>
+                    <small class="text-success">Max Seats</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-box" style="border-color: #ffc107;">
+                    <div class="stat-number" style="color: #ffe066;">
+                        {% if event.max_seats %}
+                            {{ event.max_seats - registrations|length }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </div>
+                    <small class="text-warning">Seats Remaining</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Registrations Table -->
+        <div class="dash-card">
+            <h4 style="font-family: 'Orbitron', sans-serif; font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 20px;">
+                👥 Registered Students
+            </h4>
+
+            {% if registrations %}
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid rgba(190, 100, 255, 0.3); color: #d6beeb; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                            <th>#</th>
+                            <th>PARTICIPANT NAME</th>
+                            <th>USN</th>
+                            <th>PHONE</th>
+                            <th>EMAIL</th>
+                            <th>NO. OF PARTICIPANTS</th>
+                            <th>REGISTERED AT</th>
+                            {% if session.get('user_role') in ['admin', 'dept_rep'] %}
+                            <th>ACTIONS</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for reg in registrations %}
+                        <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.07);">
+                            <td style="color: #b89ec9;">{{ loop.index }}</td>
+                            <td>
+                                <strong style="color: #fff;">{{ reg.participant_name or reg.student_name or '—' }}</strong>
+                                {% if reg.team_members %}
+                                <div class="mt-1 p-1 rounded" style="background: rgba(163, 60, 255, 0.15); font-size: 11px;">
+                                    <span style="color: #f1c2ff; font-weight: 600;">👥 Team Members:</span>
+                                    {% for tm in reg.team_members %}
+                                    <div style="color: #e5b3ff;">• {{ tm.name }} ({{ tm.usn }})</div>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span style="font-family: 'Orbitron', sans-serif; font-size: 13px; color: #e5b3ff;">
+                                    {{ reg.participant_usn or reg.student_usn or '—' }}
+                                </span>
+                            </td>
+                            <td style="color: #d6c3e8;">{{ reg.student_phone or '—' }}</td>
+                            <td style="color: #d6c3e8;">{{ reg.student_email or '—' }}</td>
+                            <td>
+                                <span class="badge bg-info text-dark" style="font-size: 13px; font-weight: 700;">
+                                    {{ reg.num_participants | default(1) }}
+                                </span>
+                            </td>
+                            <td style="color: #b89ec9; font-size: 13px;">
+                                {% if reg.registered_at %}{{ reg.registered_at | fmt_ts }}{% else %}—{% endif %}
+                            </td>
+                            {% if session.get('user_role') in ['admin', 'dept_rep'] %}
+                            <td>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-warning"
+                                        style="border-radius: 8px; font-size: 12px;"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#staffEditRegModal{{ reg._id }}">
+                                    ✏️ Modify
+                                </button>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if session.get('user_role') in ['admin', 'dept_rep'] %}
+                {% for reg in registrations %}
+                <div class="modal fade" id="staffEditRegModal{{ reg._id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content" style="background: #18082b; border: 1px solid #b753ff; color: #fff; border-radius: 18px;">
+                            <div class="modal-header border-0">
+                                <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">
+                                    ✏️ Modify Student Registration
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <form method="POST" action="{{ url_for('staff_modify_registration', event_id=event._id, reg_id=reg._id) }}">
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label class="form-label" style="font-size: 13px; color: #d2bde4;">Participant 1 Name</label>
+                                        <input type="text" name="reg_name" class="form-control bg-dark text-white border-secondary"
+                                               value="{{ reg.participant_name or reg.student_name or '' }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label" style="font-size: 13px; color: #d2bde4;">Participant 1 USN</label>
+                                        <input type="text" name="reg_usn" class="form-control bg-dark text-white border-secondary"
+                                               value="{{ reg.participant_usn or reg.student_usn or '' }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label" style="font-size: 13px; color: #d2bde4;">Phone</label>
+                                        <input type="text" name="reg_phone" class="form-control bg-dark text-white border-secondary"
+                                               value="{{ reg.student_phone or '' }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label" style="font-size: 13px; color: #d2bde4;">Email</label>
+                                        <input type="email" name="reg_email" class="form-control bg-dark text-white border-secondary"
+                                               value="{{ reg.student_email or '' }}" required>
+                                    </div>
+                                    <input type="hidden" name="num_participants" value="{{ reg.num_participants | default(1) }}">
+                                    {% if reg.team_members %}
+                                        <hr style="border-color: rgba(183,83,255,0.3);">
+                                        <div class="mb-2" style="font-size: 13px; color: #a3e635; font-weight: 600;">Team Members</div>
+                                        {% for tm in reg.team_members %}
+                                        <div class="row g-2 mb-2">
+                                            <div class="col-6">
+                                                <input type="text" name="team_name[]" class="form-control form-control-sm bg-dark text-white border-secondary"
+                                                       value="{{ tm.name }}" placeholder="Participant {{ loop.index + 1 }} Name" required>
+                                            </div>
+                                            <div class="col-6">
+                                                <input type="text" name="team_usn[]" class="form-control form-control-sm bg-dark text-white border-secondary"
+                                                       value="{{ tm.usn }}" placeholder="Participant {{ loop.index + 1 }} USN" required>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+                                <div class="modal-footer border-0">
+                                    <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">Close</button>
+                                    <button type="submit" class="btn btn-primary btn-sm" style="background: linear-gradient(120deg,#a33cff,#7a1fe8); border: none;">
+                                        Save Changes
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% endif %}
+            {% else %}
+            <div class="text-center py-5">
+                <div style="font-size: 48px; margin-bottom: 12px;">👤</div>
+                <h4 style="font-family: 'Orbitron', sans-serif; color: #fff;">No Registrations Yet</h4>
+                <p style="color: #c9b4db; font-size: 16px;">
+                    No students have registered for this event yet.
+                </p>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="text-center mt-4 mb-2">
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-light px-4 py-2"
+               style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 13px;">
+                ← Back to Dashboard
+            </a>
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

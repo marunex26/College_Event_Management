@@ -1,0 +1,138 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampVerse | Student Login</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+</head>
+
+<body class="auth-page">
+
+    <div class="auth-container">
+        <div class="auth-card">
+
+            <div class="text-center mb-2">
+                <span class="badge rounded-pill px-3 py-2"
+                      style="background: rgba(163, 60, 255, 0.2); border: 1px solid #b753ff; color: #f1c2ff; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 1px;">
+                    STUDENT PORTAL
+                </span>
+            </div>
+
+            <h2 class="auth-title">CampVerse</h2>
+            <p class="auth-subtitle">Student Login</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, msg in messages %}
+                    <div class="alert alert-{{ category if category != 'error' else 'danger' }} py-2 px-3 mb-3" style="font-size: 15px; border-radius: 10px;">
+                        {{ msg }}
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+            {% endif %}
+
+            {% if message %}
+            <div class="alert alert-success">{{ message }}</div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('login') }}">
+                <input type="hidden" name="role" value="student">
+
+                <label class="auth-label">Email or Phone Number</label>
+                <input type="text"
+                       class="form-control auth-input mb-3"
+                       name="identifier"
+                       placeholder="Enter your email or phone"
+                       autocomplete="username"
+                       required>
+
+                <label class="auth-label">Password</label>
+                <div class="password-wrapper position-relative mb-2">
+                    <input type="password"
+                           id="login_password"
+                           class="form-control auth-input pe-5"
+                           name="password"
+                           placeholder="Enter your password"
+                           autocomplete="current-password"
+                           required>
+                    <button type="button"
+                            class="password-toggle-btn"
+                            onclick="togglePassword()"
+                            title="Show password"
+                            aria-label="Toggle password visibility">
+                        <svg class="eye-open-icon" viewBox="0 0 24 24">
+                            <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                        </svg>
+                        <svg class="eye-slash-icon d-none" viewBox="0 0 24 24">
+                            <path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.44-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="d-flex justify-content-end mb-3">
+                    <a href="{{ url_for('forgot_password') }}" style="color: #e5b3ff; font-size: 14px; text-decoration: none;">
+                        Forgot Password?
+                    </a>
+                </div>
+
+                <button type="submit" class="auth-button">Login</button>
+            </form>
+
+            <div class="text-center mt-3">
+                <a href="{{ url_for('login_otp') }}" class="btn btn-outline-light w-100"
+                   style="border-radius: 30px; font-family: 'Rajdhani', sans-serif; font-size: 16px; border-color: rgba(190, 120, 255, 0.5);">
+                    Sign in with Email OTP
+                </a>
+            </div>
+
+            <div class="p-2 mt-3 mb-1 rounded text-center"
+                 style="background: rgba(140, 45, 230, 0.15); border: 1px dashed rgba(183, 83, 255, 0.4); font-size: 13px; color: #e5b3ff;">
+                Admin / Coordinator?
+                <a href="{{ url_for('staff_login') }}" style="color: #d49cff; text-decoration: underline; font-weight: bold;">
+                    Staff Access Login
+                </a>
+            </div>
+
+            <p class="auth-footer">
+                New Student?
+                <a href="{{ url_for('register') }}">Register here</a>
+            </p>
+
+            <p class="auth-home">
+                <a href="{{ url_for('home') }}">Back to Home</a>
+            </p>
+
+        </div>
+    </div>
+
+    <script>
+    function togglePassword() {
+        const input = document.getElementById('login_password');
+        const btn = input.nextElementSibling;
+        const eyeOpen = btn.querySelector('.eye-open-icon');
+        const eyeSlash = btn.querySelector('.eye-slash-icon');
+        if (input.type === 'password') {
+            input.type = 'text';
+            eyeOpen.classList.add('d-none');
+            eyeSlash.classList.remove('d-none');
+        } else {
+            input.type = 'password';
+            eyeOpen.classList.remove('d-none');
+            eyeSlash.classList.add('d-none');
+        }
+    }
+    </script>
+
+</body>
+</html>

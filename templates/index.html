@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CampVerse | College Events Management System</title>
+
+    <!-- Futuristic Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark custom-navbar">
+        <div class="container-fluid px-lg-5">
+
+
+            <a class="navbar-brand brand-name" href="/">
+                <svg class="campverse-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+
+                    <defs>
+                        <linearGradient id="planetGradient" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#f1c2ff" />
+                            <stop offset="50%" stop-color="#bd5cff" />
+                            <stop offset="100%" stop-color="#6814d8" />
+                        </linearGradient>
+                    </defs>
+
+                    <circle cx="32" cy="32" r="15" fill="url(#planetGradient)" />
+
+                    <ellipse cx="32" cy="32" rx="29" ry="11" fill="none" stroke="#dba0ff" stroke-width="3"
+                        transform="rotate(-25 32 32)" />
+
+                    <circle cx="32" cy="32" r="8" fill="#e9c7ff" opacity=".35" />
+
+                    <path d="M48 10 L51 17 L58 20 L51 23 L48 30 L45 23 L38 20 L45 17 Z" fill="#ffffff" />
+
+                    <circle cx="13" cy="49" r="2.5" fill="#e8baff" />
+                    <circle cx="52" cy="47" r="2" fill="#ffffff" />
+
+                </svg>
+
+                <span>CampVerse</span>
+            </a>
+
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarMenu">
+
+                <ul class="navbar-nav mx-auto gap-lg-4">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#features">Features</a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="#events">Events</a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="#testimonials">Testimonials</a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="#faq">FAQ</a>
+                    </li>
+                </ul>
+
+                <div class="nav-buttons">
+                    <a href="{{ url_for('login') }}" class="login-link">Log In</a>
+                    <a href="{{ url_for('register') }}" class="signup-link">Sign Up</a>
+                    <a href="{{ url_for('staff_login') }}" class="login-link"
+                        style="background: rgba(140, 45, 230, 0.2); border: 1px solid rgba(190, 100, 255, 0.5); color: #f1c2ff; box-shadow: 0 0 15px rgba(163, 60, 255, 0.25);">🔑
+                        Staff Login</a>
+                </div>
+
+            </div>
+        </div>
+    </nav>
+
+
+    <!-- Hero Section -->
+    <section class="hero-section">
+
+        <div class="stars"></div>
+
+        <div class="container-fluid px-lg-5">
+            <div class="row align-items-center">
+
+                <!-- Left Content -->
+                <div class="col-lg-6 hero-content">
+
+                    <span class="hero-tag">
+                        ✦ THE FUTURE OF CAMPUS EVENTS
+                    </span>
+
+                    <h1 class="hero-title">
+                        Uniting Campuses.
+                        <span>Empowering Talent.</span>
+                    </h1>
+
+                    <p class="hero-description">
+                        Discover, register, and participate in cultural,
+                        technical, and academic events across colleges
+                        with just a few clicks.
+                    </p>
+
+                    <div class="hero-buttons">
+                        <a href="{{ url_for('login') }}" class="login-link hero-btn">
+                            Log In
+                        </a>
+
+                        <a href="{{ url_for('register') }}" class="signup-link hero-btn">
+                            Sign Up
+                        </a>
+
+
+
+                        <a href="#events" class="outline-btn hero-btn">
+                            Explore Events
+                        </a>
+                    </div>
+
+                    <div class="hero-stats">
+                        <div>
+                            <h3>01</h3>
+                            <p>One Platform</p>
+                        </div>
+
+                        <div>
+                            <h3>∞</h3>
+                            <p>Opportunities</p>
+                        </div>
+
+                        <div>
+                            <h3>24/7</h3>
+                            <p>Event Access</p>
+                        </div>
+                    </div>
+
+                </div>
+
+
+                <!-- Right Dashboard Visual -->
+                <div class="col-lg-6 hero-visual">
+
+                    <div class="dashboard-glow"></div>
+
+                    <div class="dashboard-card">
+
+                        <div class="dashboard-top">
+                            <div>
+                                <span class="online-dot"></span>
+                                CAMPVERSE LIVE
+                            </div>
+                            <span>✦ DASHBOARD</span>
+                        </div>
+
+                        <h3 class="dashboard-heading">Discover Events</h3>
+                        <p class="dashboard-subtitle">
+                            Explore what's happening on campus
+                        </p>
+
+                        <div class="dashboard-grid">
+
+                            <div class="mini-event featured-event">
+                                <span class="mini-label">FEATURED</span>
+                                <div class="mini-icon">🎭</div>
+                                <h4>Cultural Fest</h4>
+                                <p>Music • Dance • Art</p>
+                                <span class="event-status">Explore Event →</span>
+                            </div>
+
+                            <div class="mini-event">
+                                <span class="mini-label">TECH</span>
+                                <div class="mini-icon">💻</div>
+                                <h4>Tech Fest</h4>
+                                <p>Code • Create</p>
+                                <span class="event-status">Explore →</span>
+                            </div>
+
+                            <div class="mini-event">
+                                <span class="mini-label">SPORTS</span>
+                                <div class="mini-icon">🏆</div>
+                                <h4>Sports Meet</h4>
+                                <p>Play • Compete</p>
+                                <span class="event-status">Explore →</span>
+                            </div>
+
+                            <div class="mini-event">
+                                <span class="mini-label">ACADEMIC</span>
+                                <div class="mini-icon">🧠</div>
+                                <h4>Quiz Arena</h4>
+                                <p>Think • Win</p>
+                                <span class="event-status">Explore →</span>
+                            </div>
+
+                        </div>
+
+                        <div class="dashboard-bottom">
+                            <span>✦ Discover</span>
+                            <span>✦ Participate</span>
+                            <span>✦ Celebrate</span>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+    </section>
+
+
+    <!-- Features -->
+    <section class="content-section" id="features">
+
+        <div class="container">
+
+            <div class="section-heading">
+                <span>WHAT WE OFFER</span>
+                <h2>Everything in One Universe</h2>
+                <p>One platform to manage every college event.</p>
+            </div>
+
+            <div class="row g-4">
+
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">📅</div>
+                        <h4>Event Management</h4>
+                        <p>Create, schedule and manage college events easily.</p>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">📝</div>
+                        <h4>Easy Registration</h4>
+                        <p>Register for events through a simple online process.</p>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">🏆</div>
+                        <h4>Results & Reports</h4>
+                        <p>Manage attendance, winners and event reports.</p>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Events -->
+    <section class="content-section events-section" id="events">
+
+        <div class="container">
+
+            <div class="section-heading">
+                <span>EXPLORE YOUR INTERESTS</span>
+                <h2>Events Across Every Galaxy</h2>
+                <p>Find your passion and showcase your talent.</p>
+            </div>
+
+            <div class="row g-4">
+
+                <div class="col-md-3 col-6">
+                    <div class="event-category-card">
+                        <span>⚽</span>
+                        <h4>Sports</h4>
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-6">
+                    <div class="event-category-card">
+                        <span>🎭</span>
+                        <h4>Cultural</h4>
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-6">
+                    <div class="event-category-card">
+                        <span>💻</span>
+                        <h4>Technical</h4>
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-6">
+                    <div class="event-category-card">
+                        <span>📝</span>
+                        <h4>Literary</h4>
+                    </div>
+                </div>
+
+            </div>
+
+            {% if approved_events %}
+            <div class="mt-5">
+                <div class="text-center mb-4">
+                    <span class="hero-tag">✦ LIVE ACCEPTED EVENTS</span>
+                    <h3 style="font-family: 'Orbitron', sans-serif; font-size: 26px; color: #fff; margin-top: 10px;">
+                        Upcoming Campus Events Open for Registration
+                    </h3>
+                </div>
+
+                <div class="row g-4 justify-content-center">
+                    {% for event in approved_events %}
+                    <div class="col-md-4">
+                        <div class="mini-event featured-event h-100 p-4"
+                            style="background: rgba(30, 10, 50, 0.7); border: 1px solid #b753ff; border-radius: 18px;">
+                            <span class="mini-label">{{ event.category|upper }}</span>
+                            <h4 style="font-size: 20px; color: #fff; margin-top: 12px; margin-bottom: 8px;">{{
+                                event.title }}</h4>
+                            <p style="color: #d8c3e8; font-size: 14px; margin-bottom: 12px;">{{
+                                event.description|truncate(90) }}</p>
+                            <div class="text-light" style="font-size: 13px; margin-bottom: 15px;">
+                                📅 {{ event.date }} &bull; 📍 {{ event.venue }}
+                            </div>
+                            <a href="{{ url_for('login') }}" class="btn btn-sm btn-primary w-100"
+                                style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px; background: linear-gradient(120deg, #a33cff, #8e48dc);">
+                                View & Register →
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+
+    </section>
+
+
+    <!-- Testimonials -->
+    <section class="content-section" id="testimonials">
+
+        <div class="container text-center">
+
+            <div class="section-heading">
+                <span>CAMPUS COMMUNITY</span>
+                <h2>Made for Every Student</h2>
+                <p>
+                    A centralized space for students, coordinators
+                    and administrators to connect through events.
+                </p>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- FAQ -->
+    <section class="content-section faq-section" id="faq">
+
+        <div class="container">
+
+            <div class="section-heading">
+                <span>NEED TO KNOW?</span>
+                <h2>Frequently Asked Questions</h2>
+            </div>
+
+            <div class="faq-item">
+                <h4>What is CampVerse?</h4>
+                <p>
+                    CampVerse is a College Events Management System
+                    for organizing and participating in college events.
+                </p>
+            </div>
+
+            <div class="faq-item">
+                <h4>Who can use CampVerse?</h4>
+                <p>
+                    Students, event coordinators and administrators
+                    can use the platform according to their roles.
+                </p>
+            </div>
+
+            <div class="faq-item">
+                <h4>How can I register for an event?</h4>
+                <p>
+                    Create an account, log in and choose an event
+                    to participate in.
+                </p>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Footer -->
+    <footer class="footer text-center">
+
+        <h2 class="footer-brand">CampVerse</h2>
+
+        <p>Discover. Participate. Celebrate.</p>
+
+        <p class="college-name">
+            GOVERNMENT ENGINEERING COLLEGE MOSALEHOSAHALLI
+        </p>
+
+        <small>© 2026 CampVerse | College Events Management System</small>
+
+    </footer>
+
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+</body>
+
+</html>

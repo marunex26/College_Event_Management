@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampVerse | Student Dashboard</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .dashboard-body {
+            background: radial-gradient(ellipse at 15% 20%, rgba(132, 35, 190, 0.22), transparent 45%),
+                        radial-gradient(ellipse at 85% 80%, rgba(91, 20, 160, 0.25), transparent 50%),
+                        linear-gradient(135deg, #0a0314, #150624, #080012);
+            min-height: 100vh;
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+        }
+        .dash-card {
+            background: linear-gradient(145deg, #1b0a2e, #10061d);
+            border: 1px solid rgba(192, 115, 255, 0.35);
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 0 20px rgba(150, 45, 240, 0.18);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .dash-card:hover {
+            box-shadow: 0 0 28px rgba(180, 75, 255, 0.3);
+        }
+        .event-poster-banner {
+            height: 110px;
+            background: linear-gradient(135deg, #370c57, #130323);
+            border-top-left-radius: 16px;
+            border-top-right-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            position: relative;
+            overflow: hidden;
+            border-bottom: 1px solid rgba(190, 100, 255, 0.3);
+        }
+        .event-poster-banner::after {
+            content: "🎪";
+            position: absolute;
+            right: 15px;
+            bottom: -10px;
+            font-size: 70px;
+            opacity: 0.18;
+            pointer-events: none;
+        }
+        .stat-box {
+            background: rgba(140, 40, 230, 0.15);
+            border: 1px solid rgba(190, 110, 255, 0.3);
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+        }
+        .stat-number {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+            color: #f1c2ff;
+        }
+        .badge-cat {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            letter-spacing: 1px;
+            padding: 6px 12px;
+            border-radius: 20px;
+        }
+        .btn-register-event {
+            background: linear-gradient(120deg, #a33cff, #8e48dc);
+            border: none;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 10px 20px;
+            border-radius: 25px;
+            transition: 0.3s ease;
+        }
+        .btn-register-event:hover {
+            box-shadow: 0 0 20px #b753ff;
+            transform: translateY(-2px);
+            color: white;
+        }
+        .form-control, .form-select {
+            background: rgba(255, 255, 255, 0.08) !important;
+            border: 1px solid rgba(190, 120, 255, 0.45) !important;
+            color: white !important;
+            border-radius: 10px;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #c46aff !important;
+            box-shadow: 0 0 12px rgba(174, 70, 255, 0.45) !important;
+        }
+        .form-select option {
+            background: #1b0b2b;
+            color: white;
+        }
+        .nav-pills .nav-link {
+            color: #d8b4fe;
+            border-radius: 25px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            letter-spacing: 1px;
+            border: 1px solid rgba(190, 100, 255, 0.3);
+            background: rgba(255, 255, 255, 0.04);
+            transition: 0.25s;
+        }
+        .nav-pills .nav-link.active {
+            background: linear-gradient(135deg, #a838ff, #7011d0);
+            color: #ffffff;
+            border-color: #b753ff;
+            box-shadow: 0 0 16px rgba(168, 56, 255, 0.45);
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark custom-navbar sticky-top">
+        <div class="container-fluid px-lg-5">
+            <a class="navbar-brand brand-name" href="{{ url_for('student_dashboard') }}">
+                <svg class="campverse-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="planetGradient" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#f1c2ff"/>
+                            <stop offset="50%" stop-color="#bd5cff"/>
+                            <stop offset="100%" stop-color="#6814d8"/>
+                        </linearGradient>
+                    </defs>
+                    <circle cx="32" cy="32" r="15" fill="url(#planetGradient)"/>
+                    <ellipse cx="32" cy="32" rx="29" ry="11" fill="none" stroke="#dba0ff" stroke-width="3" transform="rotate(-25 32 32)"/>
+                    <circle cx="32" cy="32" r="8" fill="#e9c7ff" opacity=".35"/>
+                    <path d="M48 10 L51 17 L58 20 L51 23 L48 30 L45 23 L38 20 L45 17 Z" fill="#ffffff"/>
+                </svg>
+                <span>CampVerse</span>
+            </a>
+
+            <div class="d-flex align-items-center gap-3 ms-auto flex-wrap">
+                <span class="badge rounded-pill px-3 py-2"
+                      style="background: rgba(163, 60, 255, 0.25); border: 1px solid #c269ff; color: #f1c2ff; font-family: 'Orbitron', sans-serif;">
+                    🎓 Student: {{ session.get('user_name') }}
+                </span>
+                <span class="badge rounded-pill px-3 py-2"
+                      style="background: rgba(0, 210, 255, 0.2); border: 1px solid #00d2ff; color: #7fe6ff; font-family: 'Orbitron', sans-serif;">
+                    🏛️ Dept: {{ student_department }}
+                </span>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm"
+                   style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                    Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container-fluid px-lg-5 py-4">
+
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, msg in messages %}
+                <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show mb-4" role="alert"
+                     style="border-radius: 14px; background: rgba(30, 10, 50, 0.9); border-color: #b753ff; color: #fff;">
+                    {{ msg }}
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Welcome Banner & Quick Stats -->
+        <div class="row align-items-center mb-4">
+            <div class="col-lg-8">
+                <h1 style="font-family: 'Orbitron', sans-serif; font-size: 32px; font-weight: 800; color: #fff;">
+                    Welcome, <span style="color: #e5b3ff;">{{ session.get('user_name') }}</span>!
+                </h1>
+                <p style="color: #d2bde4; font-size: 18px; margin-bottom: 0;">
+                    Your Department: <span class="badge bg-primary px-2 py-1">{{ student_department }}</span> • Explore college events, filter by department, search, and register.
+                </p>
+            </div>
+            <div class="col-lg-4 mt-3 mt-lg-0">
+                <div class="row g-2">
+                    <div class="col-4">
+                        <div class="stat-box">
+                            <div class="stat-number">{{ approved_events|length }}</div>
+                            <small class="text-light" style="font-size: 12px;">Active Events</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="stat-box">
+                            <div class="stat-number" style="color: #75f096;">{{ my_registered_events|length }}</div>
+                            <small class="text-light" style="font-size: 12px;">Registered</small>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="stat-box">
+                            <div class="stat-number" style="color: #ffd700;">{{ completed_events|length }}</div>
+                            <small class="text-light" style="font-size: 12px;">Results Out</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Pills -->
+        <ul class="nav nav-pills mb-4 gap-2" id="studentTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active px-4 py-2" id="explore-tab" data-bs-toggle="pill" data-bs-target="#explore-events-view" type="button" role="tab">
+                    🔍 Explore Events ({{ approved_events|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link px-4 py-2" id="registered-tab" data-bs-toggle="pill" data-bs-target="#registered-view" type="button" role="tab">
+                    🎫 My Registered Events ({{ my_registered_events|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link px-4 py-2" id="results-tab" data-bs-toggle="pill" data-bs-target="#results-view" type="button" role="tab">
+                    🏆 Results &amp; History ({{ completed_events|length }})
+                </button>
+            </li>
+        </ul>
+
+        <!-- Tab Content -->
+        <div class="tab-content" id="studentTabContent">
+
+            <!-- TAB 1: EXPLORE EVENTS WITH SEARCH & COMPREHENSIVE FILTERS -->
+            <div class="tab-pane fade show active" id="explore-events-view" role="tabpanel">
+
+                <!-- SEARCH & FILTER TOOLBAR (Specs 4, 5, 6, 7, 8) -->
+                <div class="dash-card mb-4">
+                    <div class="row g-2 align-items-center">
+                        <!-- Search Bar -->
+                        <div class="col-lg-4 col-md-6">
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent text-white border-0" style="color: #b753ff !important;">🔍</span>
+                                <input type="text" id="eventSearchInput" class="form-control"
+                                       placeholder="Search by event name, ID, dept, category, venue..."
+                                       onkeyup="filterStudentEvents()">
+                            </div>
+                        </div>
+
+                        <!-- Department Filter (Spec 4) -->
+                        <div class="col-lg-2 col-md-3 col-6">
+                            <select id="departmentFilter" class="form-select" onchange="filterStudentEvents()">
+                                <option value="">All Departments</option>
+                                {% for dept in standard_departments %}
+                                <option value="{{ dept }}">{{ dept }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Event Status Filter (Spec 6) -->
+                        <div class="col-lg-2 col-md-3 col-6">
+                            <select id="statusFilter" class="form-select" onchange="filterStudentEvents()">
+                                <option value="">All Event Statuses</option>
+                                <option value="upcoming">Upcoming Events</option>
+                                <option value="reg_open">Registration Open</option>
+                                <option value="reg_closed">Registration Closed</option>
+                            </select>
+                        </div>
+
+                        <!-- Sorting Options (Spec 6) -->
+                        <div class="col-lg-2 col-md-6 col-6">
+                            <select id="sortFilter" class="form-select" onchange="sortStudentEvents()">
+                                <option value="upcoming_first">Sort: Upcoming First</option>
+                                <option value="latest">Sort: Latest Events</option>
+                                <option value="name_az">Sort: Event Name A–Z</option>
+                            </select>
+                        </div>
+
+                        <!-- Clear Filters Button (Spec 8) -->
+                        <div class="col-lg-2 col-md-6 col-6">
+                            <button class="btn btn-outline-light w-100" onclick="clearStudentFilters()" style="border-radius: 10px; font-size: 14px;">
+                                ✖ Clear Filters
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- EVENT CARDS CONTAINER -->
+                <div class="row g-4" id="exploreEventsGrid">
+                    {% for event in approved_events %}
+                    <div class="col-md-6 col-lg-4 event-explore-card"
+                         data-name="{{ event.title|lower }}"
+                         data-id="{{ event._id|string|lower }}"
+                         data-dept="{{ event.organizing_department or 'CSE' }}"
+                         data-category="{{ event.category|lower }}"
+                         data-venue="{{ event.venue|lower }}"
+                         data-date="{{ event.date }}"
+                         data-created="{{ event.created_at|default(0) }}"
+                         data-scope="{{ event.participation_scope }}"
+                         data-reg-open="{{ 'true' if event.registration_open else 'false' }}">
+
+                        <div class="dash-card h-100 p-0 d-flex flex-column justify-content-between overflow-hidden">
+                            <!-- Visual Poster Banner (Spec 3) -->
+                            <div class="event-poster-banner">
+                                <div>
+                                    <span class="badge bg-primary badge-cat">{{ event.category|upper }}</span>
+                                    <span class="badge bg-dark border border-secondary text-light ms-1" style="font-size: 11px;">
+                                        🏛️ {{ event.organizing_department or 'CSE' }}
+                                    </span>
+                                </div>
+                                <div>
+                                    {% if event._id|string in registered_ids %}
+                                    <span class="badge bg-success" style="font-family: 'Orbitron', sans-serif; font-size: 10px;">
+                                        REGISTERED ✓
+                                    </span>
+                                    {% elif not event.is_eligible %}
+                                    <span class="badge bg-danger" style="font-family: 'Orbitron', sans-serif; font-size: 10px;" title="Restricted by participation scope">
+                                        RESTRICTED 🚫
+                                    </span>
+                                    {% elif event.registration_open %}
+                                    <span class="badge bg-success" style="font-family: 'Orbitron', sans-serif; font-size: 10px;">
+                                        OPEN 🟢
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary" style="font-family: 'Orbitron', sans-serif; font-size: 10px;">
+                                        CLOSED 🔴
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="p-4 d-flex flex-column flex-grow-1 justify-content-between">
+                                <div>
+                                    <h4 style="font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 6px;">
+                                        {{ event.title }}
+                                    </h4>
+                                    <div style="font-size: 11px; color: #a491ba; font-family: 'Orbitron', monospace; margin-bottom: 10px;">
+                                        ID: {{ event._id }}
+                                    </div>
+
+                                    <p style="color: #d1bddf; font-size: 14px; min-height: 42px; line-height: 1.4;">
+                                        {{ event.description|truncate(110) }}
+                                    </p>
+
+                                    <!-- Key Event Details (Spec 3) -->
+                                    <div class="p-3 mb-3 rounded" style="background: rgba(255, 255, 255, 0.04); font-size: 13px;">
+                                        <div class="text-light mb-1">
+                                            📅 <strong>Date & Time:</strong> {{ event.date }} {% if event.time %}at {{ event.time }}{% endif %}
+                                        </div>
+                                        <div class="text-light mb-1">
+                                            📍 <strong>Venue:</strong> {{ event.venue }}
+                                        </div>
+                                        {% if event.deadline %}
+                                        <div class="text-warning mb-1">
+                                            ⏳ <strong>Registration Deadline:</strong> {{ event.deadline }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="mb-1">
+                                            🌐 <strong>Scope:</strong>
+                                            {% if event.participation_scope == 'own_department' %}
+                                            <span class="badge bg-danger">Own Dept Only ({{ event.organizing_department }})</span>
+                                            {% elif event.participation_scope == 'selected_departments' %}
+                                            <span class="badge bg-info text-dark">Selected Depts: {{ (event.allowed_departments or [])|join(', ') }}</span>
+                                            {% else %}
+                                            <span class="badge bg-success">Entire College (All Students)</span>
+                                            {% endif %}
+                                        </div>
+
+                                        <!-- Eligibility Indicator (Spec 3, 9) -->
+                                        <div class="mt-2 pt-2 border-top border-secondary">
+                                            {% if event.is_eligible %}
+                                            <span style="color: #75f096; font-weight: bold; font-size: 12px;">
+                                                ✓ You are eligible to participate in this event
+                                            </span>
+                                            {% else %}
+                                            <span style="color: #ff6b6b; font-weight: bold; font-size: 12px;">
+                                                ⚠️ Restricted: Only open to {{ event.organizing_department if event.participation_scope == 'own_department' else ((event.allowed_departments or [])|join(', ')) }}
+                                            </span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Action Buttons (Spec 3) -->
+                                <div>
+                                    <div class="d-flex gap-2">
+                                        <!-- View Details Button -->
+                                        <button type="button" class="btn btn-outline-info w-50" data-bs-toggle="modal" data-bs-target="#eventDetailsModal-{{ event._id }}" style="border-radius: 25px; font-size: 13px;">
+                                            ℹ️ View Details
+                                        </button>
+
+                                        <!-- Register / Registered Button -->
+                                        {% if event._id|string in registered_ids %}
+                                        <button class="btn btn-success w-50 disabled" style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                                            Registered ✓
+                                        </button>
+                                        {% elif not event.is_eligible %}
+                                        <button class="btn btn-outline-danger w-50 disabled" style="border-radius: 25px; font-size: 12px;" title="Your department is not eligible for this event">
+                                            Ineligible 🚫
+                                        </button>
+                                        {% elif event.registration_open %}
+                                        <button type="button" class="btn-register-event w-50" data-bs-toggle="modal" data-bs-target="#regModal-{{ event._id }}">
+                                            Register →
+                                        </button>
+                                        {% else %}
+                                        <button class="btn btn-secondary w-50 disabled" style="border-radius: 25px; font-size: 12px;">
+                                            Closed
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- VIEW DETAILS MODAL -->
+                    <div class="modal fade" id="eventDetailsModal-{{ event._id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered modal-lg">
+                            <div class="modal-content" style="background: linear-gradient(145deg, #1d0933, #0f031b); border: 1px solid #b753ff; color: white; border-radius: 20px;">
+                                <div class="modal-header border-bottom border-secondary">
+                                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">
+                                        🎪 {{ event.title }}
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body p-4">
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-md-6">
+                                            <strong style="color: #e5b3ff;">Event ID:</strong> <code>{{ event._id }}</code><br>
+                                            <strong style="color: #e5b3ff;">Organizing Department:</strong> {{ event.organizing_department or 'CSE' }}<br>
+                                            <strong style="color: #e5b3ff;">Category:</strong> {{ event.category }}<br>
+                                            <strong style="color: #e5b3ff;">Date & Time:</strong> {{ event.date }} {{ event.time }}<br>
+                                            <strong style="color: #e5b3ff;">Venue:</strong> {{ event.venue }}
+                                        </div>
+                                        <div class="col-md-6">
+                                            <strong style="color: #e5b3ff;">Participation Scope:</strong> {{ event.participation_scope|replace('_', ' ')|title }}<br>
+                                            <strong style="color: #e5b3ff;">Eligible Departments:</strong>
+                                            {% if event.participation_scope == 'own_department' %}
+                                            {{ event.organizing_department }} only
+                                            {% elif event.participation_scope == 'selected_departments' %}
+                                            {{ (event.allowed_departments or [])|join(', ') }}
+                                            {% else %}
+                                            Entire College (All Departments)
+                                            {% endif %}<br>
+                                            <strong style="color: #e5b3ff;">Coordinator:</strong> {{ event.coordinator_name }} ({{ event.coordinator_contact or '' }})<br>
+                                            <strong style="color: #e5b3ff;">Registration Deadline:</strong> {{ event.deadline or 'Until Seats Filled' }}
+                                        </div>
+                                    </div>
+
+                                    <h6 style="font-family: 'Orbitron', sans-serif; color: #ffd700; margin-top: 16px;">Description & Rules</h6>
+                                    <p style="color: #d1bddf; line-height: 1.6; white-space: pre-line;">{{ event.description }}</p>
+
+                                    {% if event.custom_fields %}
+                                    <h6 style="font-family: 'Orbitron', sans-serif; color: #ffd700; margin-top: 16px;">Additional Event Details</h6>
+                                    <div class="p-3 rounded" style="background: rgba(255, 255, 255, 0.05);">
+                                        {% for cf in event.custom_fields %}
+                                        <div class="mb-1"><strong>{{ cf.label }}:</strong> {{ cf.value }}</div>
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div class="modal-footer border-top border-secondary">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    {% if event.is_eligible and (event._id|string not in registered_ids) and event.registration_open %}
+                                    <button type="button" class="btn-register-event" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#regModal-{{ event._id }}">
+                                        Register for this Event →
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- REGISTRATION MODAL -->
+                    {% if event._id|string not in registered_ids and event.is_eligible %}
+                    <div class="modal fade" id="regModal-{{ event._id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered modal-lg">
+                            <div class="modal-content" style="background: linear-gradient(145deg, #1d0933, #0f031b); border: 1px solid #b753ff; color: white; border-radius: 20px;">
+                                <div class="modal-header border-bottom border-secondary">
+                                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 16px;">
+                                        🎟️ Register for {{ event.title }}
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <form method="POST" action="{{ url_for('register_for_event', event_id=event._id) }}">
+                                    <div class="modal-body p-4">
+
+                                        <div class="mb-3">
+                                            <label class="form-label" style="color: #f1ddff;">Number of Participants (1 to 10) *</label>
+                                            <input type="number" name="num_participants" id="num_part_{{ event._id }}" class="form-control"
+                                                   value="1" min="1" max="10"
+                                                   oninput="handleParticipantCountChange('{{ event._id }}', this.value)"
+                                                   required>
+                                            <small style="color: rgba(255,255,255,0.6);">Select 1 for solo or > 1 for team participation. Each participant must have a valid college USN.</small>
+                                        </div>
+
+                                        <!-- Participant 1 (Team Leader / Self) -->
+                                        <div class="p-3 mb-3 rounded" style="background: rgba(140, 45, 230, 0.15); border: 1px solid rgba(190, 100, 255, 0.35);">
+                                            <h6 style="font-family: 'Orbitron', sans-serif; font-size: 13px; color: #f1c2ff; font-weight: bold; margin-bottom: 12px;">
+                                                👤 Participant 1 (Team Leader / Main Registrant)
+                                            </h6>
+                                            <div class="row g-2">
+                                                <div class="col-md-6">
+                                                    <label class="form-label" style="color: #f1ddff; font-size: 13px;">Full Name *</label>
+                                                    <input type="text" name="reg_name" class="form-control"
+                                                           value="{{ session.get('user_name', '') }}"
+                                                           placeholder="Your full name" required>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label" style="color: #f1ddff; font-size: 13px;">USN (Valid College USN) *</label>
+                                                    <input type="text" name="reg_usn" class="form-control"
+                                                           value="{{ session.get('user_usn', '') }}"
+                                                           placeholder="e.g. 4HG24CS001" maxlength="15"
+                                                           pattern="^4[A-Za-z]{2}\d{2}[A-Za-z]{2,3}\d{3}[A-Za-z]*$"
+                                                           title="Must be a valid USN like 4HG24CS001"
+                                                           style="text-transform: uppercase;"
+                                                           required>
+                                                </div>
+                                                <div class="col-12 mt-2">
+                                                    <label class="form-label" style="color: #f1ddff; font-size: 13px;">Phone Number *</label>
+                                                    <input type="tel" name="reg_phone" class="form-control"
+                                                           value="{{ session.get('user_phone', '') }}"
+                                                           placeholder="10-digit mobile number"
+                                                           required>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Container for Additional Team Members (Participants 2..N) -->
+                                        <div id="team_container_{{ event._id }}"></div>
+
+                                    </div>
+                                    <div class="modal-footer border-top border-secondary">
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn-register-event px-4">
+                                            Confirm Registration →
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% else %}
+                    <div class="col-12" id="noEventsInitialFallback">
+                        <div class="dash-card text-center py-5">
+                            <div style="font-size: 48px; margin-bottom: 12px;">🎪</div>
+                            <h3 style="font-family: 'Orbitron', sans-serif; color: #fff;">No Events Active Right Now</h3>
+                            <p style="color: #c9b4db; font-size: 17px;">
+                                New events organized by college departments will appear here once approved by administrator.
+                            </p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- No Matching Events Notification (Spec 8) -->
+                <div id="noEventsMatchMessage" class="dash-card text-center py-5 d-none mt-4">
+                    <div style="font-size: 40px; margin-bottom: 8px;">🔍</div>
+                    <h4 style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">No events found matching your search</h4>
+                    <p style="color: #cbb4de; font-size: 15px; margin-bottom: 14px;">
+                        Try adjusting your keywords, department selection, or status filters.
+                    </p>
+                    <button class="btn btn-outline-light btn-sm" onclick="clearStudentFilters()" style="border-radius: 20px;">
+                        Reset All Filters
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- TAB 2: MY REGISTERED EVENTS -->
+            <div class="tab-pane fade" id="registered-view" role="tabpanel">
+
+                {% if my_registered_events %}
+                <div class="row g-4">
+                    {% for reg in my_registered_events %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="dash-card" style="border-color: #28a745;">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge bg-success" style="font-family: 'Orbitron', sans-serif; font-size: 11px;">
+                                    OFFICIAL ENTRY PASS
+                                </span>
+                                <small style="color: #9cd4a7;">Registered ✓</small>
+                            </div>
+
+                            <h4 style="font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 700; color: #fff;">
+                                {{ reg.event_title }}
+                            </h4>
+
+                            <div class="p-3 my-3 rounded" style="background: rgba(40, 167, 69, 0.12); border: 1px dashed rgba(40, 167, 69, 0.4); font-size: 15px;">
+                                <div>📅 <strong>Date:</strong> {{ reg.event_date }}</div>
+                                <div>📍 <strong>Venue:</strong> {{ reg.event_venue }}</div>
+                                <div>👤 <strong>Main Participant:</strong> {{ reg.participant_name or reg.student_name }}</div>
+                                <div>🆔 <strong>USN:</strong> <span style="font-family: 'Orbitron', sans-serif; color: #a3e635;">{{ reg.participant_usn or session.get('user_usn', '—') }}</span></div>
+                                <div>👥 <strong>Total Participants:</strong> {{ reg.num_participants|default(1) }}</div>
+                                <div>✉️ <strong>Email:</strong> {{ reg.student_email }}</div>
+
+                                {% if reg.team_members %}
+                                <div class="mt-2 pt-2 border-top border-success">
+                                    <strong style="color: #a3e635; font-size: 13px;">Team Members:</strong>
+                                    {% for tm in reg.team_members %}
+                                    <div style="font-size: 13px; color: #e5ffe7;">
+                                        • {{ tm.name }} (<span style="font-family: 'Orbitron', sans-serif;">{{ tm.usn }}</span>)
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <button type="button"
+                                    class="btn btn-outline-info w-100"
+                                    style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 12px;"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#modifyRegModal{{ reg._id }}">
+                                ✏️ Modify Registration
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Modify Registration Modal -->
+                    <div class="modal fade" id="modifyRegModal{{ reg._id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content" style="background: #18082b; border: 1px solid #b753ff; color: #fff; border-radius: 18px;">
+                                <div class="modal-header border-0">
+                                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">
+                                        ✏️ Modify Registration: {{ reg.event_title }}
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <form method="POST" action="{{ url_for('student_modify_registration', event_id=reg.event_id) }}">
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label" style="font-size: 13px; color: #d2bde4;">Participant 1 Name</label>
+                                            <input type="text" name="reg_name" class="form-control bg-dark text-white border-secondary"
+                                                   value="{{ reg.participant_name or reg.student_name }}" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label" style="font-size: 13px; color: #d2bde4;">Participant 1 USN</label>
+                                            <input type="text" name="reg_usn" class="form-control bg-dark text-white border-secondary"
+                                                   value="{{ reg.participant_usn or session.get('user_usn', '') }}" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label" style="font-size: 13px; color: #d2bde4;">Phone Number</label>
+                                            <input type="text" name="reg_phone" class="form-control bg-dark text-white border-secondary"
+                                                   value="{{ reg.student_phone or session.get('user_phone', '') }}" required>
+                                        </div>
+                                        <input type="hidden" name="num_participants" value="{{ reg.num_participants|default(1) }}">
+                                        {% if reg.team_members %}
+                                            <hr style="border-color: rgba(183,83,255,0.3);">
+                                            <div class="mb-2" style="font-size: 13px; color: #a3e635; font-weight: 600;">Team Members</div>
+                                            {% for tm in reg.team_members %}
+                                            <div class="row g-2 mb-2">
+                                                <div class="col-6">
+                                                    <input type="text" name="team_name[]" class="form-control form-control-sm bg-dark text-white border-secondary"
+                                                           value="{{ tm.name }}" placeholder="Participant {{ loop.index + 1 }} Name" required>
+                                                </div>
+                                                <div class="col-6">
+                                                    <input type="text" name="team_usn[]" class="form-control form-control-sm bg-dark text-white border-secondary"
+                                                           value="{{ tm.usn }}" placeholder="Participant {{ loop.index + 1 }} USN" required>
+                                                </div>
+                                            </div>
+                                            {% endfor %}
+                                        {% endif %}
+                                    </div>
+                                    <div class="modal-footer border-0">
+                                        <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">Close</button>
+                                        <button type="submit" class="btn btn-primary btn-sm" style="background: linear-gradient(120deg,#a33cff,#7a1fe8); border: none;">
+                                            Save Changes
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="dash-card text-center py-5">
+                    <div style="font-size: 48px; margin-bottom: 12px;">🎫</div>
+                    <h3 style="font-family: 'Orbitron', sans-serif; color: #fff;">No Registered Events</h3>
+                    <p style="color: #c9b4db; font-size: 17px;">
+                        You have not registered for any events yet. Check out the "Explore Events" tab and register now!
+                    </p>
+                </div>
+                {% endif %}
+
+            </div>
+
+            <!-- TAB 3: RESULTS & COMPLETED EVENTS (Scope-Restricted, Specs 12 & 13) -->
+            <div class="tab-pane fade" id="results-view" role="tabpanel">
+
+                {% if completed_events %}
+                <div class="row g-4">
+                    {% for event in completed_events %}
+                    <div class="col-md-6">
+                        <div class="dash-card" style="border-color: #ffd700; background: linear-gradient(145deg, #240c38, #120320);">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge bg-warning text-dark fw-bold" style="font-family: 'Orbitron', sans-serif; font-size: 11px;">
+                                    OFFICIAL RESULTS DECLARED 🏆
+                                </span>
+                                <span class="badge bg-primary" style="font-size: 11px;">
+                                    {{ event.organizing_department or 'CSE' }}
+                                </span>
+                            </div>
+
+                            <h4 style="font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 14px;">
+                                {{ event.title }}
+                            </h4>
+
+                            <div class="p-3 mb-3 rounded" style="background: rgba(255, 215, 0, 0.1); border: 1px dashed rgba(255, 215, 0, 0.4); font-size: 15px;">
+                                <div class="mb-2">
+                                    🥇 <strong style="color: #ffd700;">1st Place Winner:</strong>
+                                    <span style="color: white; font-weight: 600;">{{ event.results.winner }}</span>
+                                    {% if event.results.winner_usn %}<span style="font-family: 'Orbitron', sans-serif; color: #a3e635; font-size: 12px;">({{ event.results.winner_usn }})</span>{% endif %}
+                                </div>
+                                {% if event.results.runner_up %}
+                                <div class="mb-2">
+                                    🥈 <strong style="color: #e0e0e0;">2nd Place Runner-Up:</strong>
+                                    <span style="color: white; font-weight: 600;">{{ event.results.runner_up }}</span>
+                                    {% if event.results.runner_up_usn %}<span style="font-family: 'Orbitron', sans-serif; color: #a3e635; font-size: 12px;">({{ event.results.runner_up_usn }})</span>{% endif %}
+                                </div>
+                                {% endif %}
+                                {% if event.results.third_place %}
+                                <div>
+                                    🥉 <strong style="color: #cd7f32;">3rd Place:</strong>
+                                    <span style="color: white; font-weight: 600;">{{ event.results.third_place }}</span>
+                                    {% if event.results.third_place_usn %}<span style="font-family: 'Orbitron', sans-serif; color: #a3e635; font-size: 12px;">({{ event.results.third_place_usn }})</span>{% endif %}
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            {% if event.results.remarks %}
+                            <div class="p-2 rounded mb-2" style="background: rgba(255, 255, 255, 0.05); font-size: 13px; color: #d6beeb;">
+                                💬 <em>"{{ event.results.remarks }}"</em>
+                            </div>
+                            {% endif %}
+
+                            <div class="d-flex justify-content-between align-items-center mt-2 text-muted" style="font-size: 12px;">
+                                <span>Published by: {{ event.results.published_by or 'Coordinator' }}</span>
+                                <span>Scope: {{ event.participation_scope|replace('_', ' ')|title }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="dash-card text-center py-5">
+                    <div style="font-size: 48px; margin-bottom: 12px;">🏆</div>
+                    <h3 style="font-family: 'Orbitron', sans-serif; color: #fff;">No Event Results Available</h3>
+                    <p style="color: #c9b4db; font-size: 17px;">
+                        Results for completed events eligible for your department will be displayed here once officially published.
+                    </p>
+                </div>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+    // Filtering Student Explore Events (Search + Dept + Status Combined)
+    function filterStudentEvents() {
+        const search = document.getElementById('eventSearchInput').value.toLowerCase().trim();
+        const dept = document.getElementById('departmentFilter').value.trim();
+        const status = document.getElementById('statusFilter').value;
+        const cards = document.querySelectorAll('.event-explore-card');
+
+        let matchCount = 0;
+        cards.forEach(card => {
+            const name = card.getAttribute('data-name') || '';
+            const id = card.getAttribute('data-id') || '';
+            const cardDept = card.getAttribute('data-dept') || '';
+            const category = card.getAttribute('data-category') || '';
+            const venue = card.getAttribute('data-venue') || '';
+            const regOpen = card.getAttribute('data-reg-open') === 'true';
+
+            // Keyword match across name, ID, organizing dept, category, venue
+            const matchesSearch = !search ||
+                name.includes(search) ||
+                id.includes(search) ||
+                cardDept.toLowerCase().includes(search) ||
+                category.includes(search) ||
+                venue.includes(search);
+
+            // Department filter match
+            const matchesDept = !dept || cardDept.toUpperCase() === dept.toUpperCase();
+
+            // Status filter match
+            let matchesStatus = true;
+            if (status === 'reg_open') {
+                matchesStatus = regOpen;
+            } else if (status === 'reg_closed') {
+                matchesStatus = !regOpen;
+            } else if (status === 'upcoming') {
+                matchesStatus = true;
+            }
+
+            if (matchesSearch && matchesDept && matchesStatus) {
+                card.classList.remove('d-none');
+                matchCount++;
+            } else {
+                card.classList.add('d-none');
+            }
+        });
+
+        const noMatchMsg = document.getElementById('noEventsMatchMessage');
+        if (noMatchMsg) {
+            if (matchCount === 0 && cards.length > 0) {
+                noMatchMsg.classList.remove('d-none');
+            } else {
+                noMatchMsg.classList.add('d-none');
+            }
+        }
+    }
+
+    // Sorting Events
+    function sortStudentEvents() {
+        const sortVal = document.getElementById('sortFilter').value;
+        const grid = document.getElementById('exploreEventsGrid');
+        const cards = Array.from(document.querySelectorAll('.event-explore-card'));
+
+        cards.sort((a, b) => {
+            if (sortVal === 'name_az') {
+                const nameA = a.getAttribute('data-name') || '';
+                const nameB = b.getAttribute('data-name') || '';
+                return nameA.localeCompare(nameB);
+            } else if (sortVal === 'latest') {
+                const createdA = parseFloat(a.getAttribute('data-created') || 0);
+                const createdB = parseFloat(b.getAttribute('data-created') || 0);
+                return createdB - createdA;
+            } else { // upcoming_first
+                const dateA = a.getAttribute('data-date') || '';
+                const dateB = b.getAttribute('data-date') || '';
+                return dateA.localeCompare(dateB);
+            }
+        });
+
+        cards.forEach(card => grid.appendChild(card));
+    }
+
+    // Clear Filters
+    function clearStudentFilters() {
+        document.getElementById('eventSearchInput').value = '';
+        document.getElementById('departmentFilter').value = '';
+        document.getElementById('statusFilter').value = '';
+        document.getElementById('sortFilter').value = 'upcoming_first';
+        filterStudentEvents();
+        sortStudentEvents();
+    }
+
+    // Dynamic Team Member Fields
+    function handleParticipantCountChange(eventId, countStr) {
+        const count = parseInt(countStr) || 1;
+        const container = document.getElementById('team_container_' + eventId);
+        if (!container) return;
+
+        container.innerHTML = '';
+
+        if (count > 1) {
+            for (let i = 2; i <= count; i++) {
+                const card = document.createElement('div');
+                card.className = 'p-3 mb-3 rounded';
+                card.style.background = 'rgba(255, 255, 255, 0.06)';
+                card.style.border = '1px solid rgba(190, 100, 255, 0.3)';
+                card.innerHTML = `
+                    <h6 style="font-family: 'Orbitron', sans-serif; font-size: 13px; color: #f1c2ff; font-weight: bold; margin-bottom: 12px;">
+                        👥 Participant ${i} Details
+                    </h6>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label text-white-50" style="font-size: 13px;">Participant ${i} Full Name *</label>
+                            <input type="text" name="team_name[]" class="form-control"
+                                   placeholder="Full name" required
+                                   style="background: rgba(255,255,255,0.08); border: 1px solid rgba(190,120,255,0.45); color: white; border-radius: 10px;">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-white-50" style="font-size: 13px;">Participant ${i} USN *</label>
+                            <input type="text" name="team_usn[]" class="form-control"
+                                   placeholder="e.g. 4HG24CS00${i}" maxlength="15"
+                                   pattern="^4[A-Za-z]{2}\\d{2}[A-Za-z]{2,3}\\d{3}[A-Za-z]*$"
+                                   title="Must be a valid college USN starting with 4 (e.g. 4HG24CS001)"
+                                   style="background: rgba(255,255,255,0.08); border: 1px solid rgba(190,120,255,0.45); color: white; border-radius: 10px; text-transform: uppercase;"
+                                   oninput="this.value = this.value.toUpperCase()"
+                                   required>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            }
+        }
+    }
+    </script>
+</body>
+</html>
