@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,19 +8,22 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&display=swap"
+        rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
     <style>
         .dashboard-body {
             background: radial-gradient(ellipse at 15% 20%, rgba(132, 35, 190, 0.22), transparent 45%),
-                        radial-gradient(ellipse at 85% 80%, rgba(91, 20, 160, 0.25), transparent 50%),
-                        linear-gradient(135deg, #0a0314, #150624, #080012);
+                radial-gradient(ellipse at 85% 80%, rgba(91, 20, 160, 0.25), transparent 50%),
+                linear-gradient(135deg, #0a0314, #150624, #080012);
             min-height: 100vh;
             color: white;
             font-family: 'Rajdhani', sans-serif;
         }
+
         .dash-card {
             background: linear-gradient(145deg, #1b0a2e, #10061d);
             border: 1px solid rgba(192, 115, 255, 0.35);
@@ -27,6 +31,7 @@
             padding: 24px;
             box-shadow: 0 0 20px rgba(150, 45, 240, 0.18);
         }
+
         .stat-box {
             background: rgba(140, 40, 230, 0.15);
             border: 1px solid rgba(190, 110, 255, 0.3);
@@ -34,32 +39,40 @@
             padding: 16px;
             text-align: center;
         }
+
         .stat-number {
             font-family: 'Orbitron', sans-serif;
             font-size: 28px;
             font-weight: 800;
             color: #f1c2ff;
         }
+
         .modal-content {
             background: linear-gradient(145deg, #1d0933, #0f031b);
             border: 1px solid #b753ff;
             color: white;
             border-radius: 20px;
         }
-        .form-control, .form-select {
+
+        .form-control,
+        .form-select {
             background: rgba(255, 255, 255, 0.08) !important;
             border: 1px solid rgba(190, 120, 255, 0.45) !important;
             color: white !important;
             border-radius: 10px;
         }
-        .form-control:focus, .form-select:focus {
+
+        .form-control:focus,
+        .form-select:focus {
             border-color: #c46aff !important;
             box-shadow: 0 0 12px rgba(174, 70, 255, 0.45) !important;
         }
+
         .form-select option {
             background: #1b0b2b;
             color: white;
         }
+
         .nav-tabs .nav-link {
             color: #d8b4fe;
             border: none;
@@ -69,11 +82,13 @@
             letter-spacing: 1px;
             padding: 12px 20px;
         }
+
         .nav-tabs .nav-link.active {
             color: #f1c2ff;
             background: transparent;
             border-bottom: 3px solid #c46aff;
         }
+
         .key-badge {
             background: rgba(0, 210, 255, 0.15);
             border: 1px dashed #00d2ff;
@@ -96,30 +111,31 @@
                 <svg class="campverse-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
                     <defs>
                         <linearGradient id="planetGrad" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stop-color="#f1c2ff"/>
-                            <stop offset="50%" stop-color="#bd5cff"/>
-                            <stop offset="100%" stop-color="#6814d8"/>
+                            <stop offset="0%" stop-color="#f1c2ff" />
+                            <stop offset="50%" stop-color="#bd5cff" />
+                            <stop offset="100%" stop-color="#6814d8" />
                         </linearGradient>
                     </defs>
-                    <circle cx="32" cy="32" r="15" fill="url(#planetGrad)"/>
-                    <ellipse cx="32" cy="32" rx="29" ry="11" fill="none" stroke="#dba0ff" stroke-width="3" transform="rotate(-25 32 32)"/>
-                    <circle cx="32" cy="32" r="8" fill="#e9c7ff" opacity=".35"/>
-                    <path d="M48 10 L51 17 L58 20 L51 23 L48 30 L45 23 L38 20 L45 17 Z" fill="#ffffff"/>
+                    <circle cx="32" cy="32" r="15" fill="url(#planetGrad)" />
+                    <ellipse cx="32" cy="32" rx="29" ry="11" fill="none" stroke="#dba0ff" stroke-width="3"
+                        transform="rotate(-25 32 32)" />
+                    <circle cx="32" cy="32" r="8" fill="#e9c7ff" opacity=".35" />
+                    <path d="M48 10 L51 17 L58 20 L51 23 L48 30 L45 23 L38 20 L45 17 Z" fill="#ffffff" />
                 </svg>
                 <span>CampVerse</span>
             </a>
 
             <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
                 <span class="badge rounded-pill px-3 py-2"
-                      style="background: rgba(163, 60, 255, 0.25); border: 1px solid #b753ff; color: #f1c2ff; font-family: 'Orbitron', sans-serif;">
+                    style="background: rgba(163, 60, 255, 0.25); border: 1px solid #b753ff; color: #f1c2ff; font-family: 'Orbitron', sans-serif;">
                     🏛️ Department: <strong>{{ rep_department }}</strong>
                 </span>
                 <span class="badge rounded-pill px-3 py-2"
-                      style="background: rgba(0, 210, 255, 0.2); border: 1px solid #00d2ff; color: #7fe6ff; font-family: 'Rajdhani', sans-serif; font-size: 14px;">
+                    style="background: rgba(0, 210, 255, 0.2); border: 1px solid #00d2ff; color: #7fe6ff; font-family: 'Rajdhani', sans-serif; font-size: 14px;">
                     👤 {{ session.get('user_name') }}
                 </span>
                 <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm"
-                   style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
                     Logout
                 </a>
             </div>
@@ -133,7 +149,7 @@
         {% if messages %}
         {% for category, msg in messages %}
         <div class="alert alert-{{ category }} alert-dismissible fade show mb-4" role="alert"
-             style="border-radius: 14px; background: rgba(30, 10, 50, 0.9); border-color: #b753ff; color: #fff;">
+            style="border-radius: 14px; background: rgba(30, 10, 50, 0.9); border-color: #b753ff; color: #fff;">
             {{ msg }}
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
         </div>
@@ -148,11 +164,12 @@
                     Department Representative Dashboard
                 </h2>
                 <p style="color: #cbb4de; margin: 0; font-size: 16px;">
-                    Organizing Department: <span class="badge bg-primary px-2 py-1">{{ rep_department }}</span> • Authorized Event Creation & Coordination
+                    Organizing Department: <span class="badge bg-primary px-2 py-1">{{ rep_department }}</span> •
+                    Authorized Event Creation & Coordination
                 </p>
             </div>
             <button class="btn btn-primary px-4 py-2" data-bs-toggle="modal" data-bs-target="#createEventModal"
-                    style="border-radius: 30px; font-family: 'Orbitron', sans-serif; font-weight: 700; background: linear-gradient(135deg, #a838ff, #7011d0); border: none; box-shadow: 0 0 15px rgba(168, 56, 255, 0.4);">
+                style="border-radius: 30px; font-family: 'Orbitron', sans-serif; font-weight: 700; background: linear-gradient(135deg, #a838ff, #7011d0); border: none; box-shadow: 0 0 15px rgba(168, 56, 255, 0.4);">
                 ➕ Create Department Event
             </button>
         </div>
@@ -192,18 +209,27 @@
         <!-- Tabs Navigation -->
         <ul class="nav nav-tabs mb-4" id="repTabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="active-tab" data-bs-toggle="tab" data-bs-target="#active-events-pane" type="button" role="tab">
+                <button class="nav-link active" id="active-tab" data-bs-toggle="tab"
+                    data-bs-target="#active-events-pane" type="button" role="tab">
                     ⚡ Active Department Events ({{ active_events|length }})
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#history-pane" type="button" role="tab">
+                <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#history-pane"
+                    type="button" role="tab">
                     📜 Event History & Completed ({{ completed_events|length }})
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="dept-students-tab" data-bs-toggle="tab" data-bs-target="#dept-students-pane" type="button" role="tab">
+                <button class="nav-link" id="dept-students-tab" data-bs-toggle="tab"
+                    data-bs-target="#dept-students-pane" type="button" role="tab">
                     🎓 {{ rep_department }} Students ({{ dept_students|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="coordinators-tab" data-bs-toggle="tab"
+                    data-bs-target="#coordinators-pane" type="button" role="tab">
+                    👥 Event Coordinators ({{ coordinators|length }})
                 </button>
             </li>
         </ul>
@@ -219,8 +245,11 @@
                     <div class="row g-2 align-items-center">
                         <div class="col-md-5">
                             <div class="input-group">
-                                <span class="input-group-text bg-transparent text-white border-0" style="color: #b753ff !important;">🔍</span>
-                                <input type="text" id="activeSearchInput" class="form-control" placeholder="Search by name, event ID, venue, or coordinator..." onkeyup="filterActiveEvents()">
+                                <span class="input-group-text bg-transparent text-white border-0"
+                                    style="color: #b753ff !important;">🔍</span>
+                                <input type="text" id="activeSearchInput" class="form-control"
+                                    placeholder="Search by name, event ID, venue, or coordinator..."
+                                    onkeyup="filterActiveEvents()">
                             </div>
                         </div>
                         <div class="col-md-3">
@@ -239,7 +268,8 @@
                             </select>
                         </div>
                         <div class="col-md-2">
-                            <button class="btn btn-outline-light w-100" onclick="clearActiveFilters()" style="border-radius: 10px;">
+                            <button class="btn btn-outline-light w-100" onclick="clearActiveFilters()"
+                                style="border-radius: 10px;">
                                 Clear Filters
                             </button>
                         </div>
@@ -249,9 +279,11 @@
                 <!-- Active Events Table -->
                 <div class="dash-card">
                     <div class="table-responsive">
-                        <table class="table table-dark table-hover align-middle mb-0" id="activeEventsTable" style="background: transparent;">
+                        <table class="table table-dark table-hover align-middle mb-0" id="activeEventsTable"
+                            style="background: transparent;">
                             <thead>
-                                <tr style="border-bottom: 2px solid rgba(190, 110, 255, 0.4); font-family: 'Orbitron', sans-serif; font-size: 13px; color: #e5b3ff;">
+                                <tr
+                                    style="border-bottom: 2px solid rgba(190, 110, 255, 0.4); font-family: 'Orbitron', sans-serif; font-size: 13px; color: #e5b3ff;">
                                     <th>Event Name & ID</th>
                                     <th>Date & Time</th>
                                     <th>Scope</th>
@@ -263,16 +295,15 @@
                             </thead>
                             <tbody>
                                 {% for event in active_events %}
-                                <tr class="active-event-row"
-                                    data-name="{{ event.title|lower }}"
-                                    data-id="{{ event._id|string|lower }}"
-                                    data-venue="{{ event.venue|lower }}"
+                                <tr class="active-event-row" data-name="{{ event.title|lower }}"
+                                    data-id="{{ event._id|string|lower }}" data-venue="{{ event.venue|lower }}"
                                     data-coordinator="{{ event.coordinator_name|lower }}"
-                                    data-scope="{{ event.participation_scope }}"
-                                    data-status="{{ event.status }}">
+                                    data-scope="{{ event.participation_scope }}" data-status="{{ event.status }}">
                                     <td>
-                                        <div style="font-weight: 700; font-size: 16px; color: #ffffff;">{{ event.title }}</div>
-                                        <div style="font-size: 11px; color: #a491ba; font-family: 'Orbitron', monospace;">
+                                        <div style="font-weight: 700; font-size: 16px; color: #ffffff;">{{ event.title
+                                            }}</div>
+                                        <div
+                                            style="font-size: 11px; color: #a491ba; font-family: 'Orbitron', monospace;">
                                             ID: {{ event._id }}
                                         </div>
                                     </td>
@@ -284,7 +315,8 @@
                                         {% if event.participation_scope == 'own_department' %}
                                         <span class="badge rounded-pill bg-danger px-2 py-1">Own Dept Only</span>
                                         {% elif event.participation_scope == 'selected_departments' %}
-                                        <span class="badge rounded-pill bg-info text-dark px-2 py-1">Selected Depts</span>
+                                        <span class="badge rounded-pill bg-info text-dark px-2 py-1">Selected
+                                            Depts</span>
                                         <div style="font-size: 11px; color: #cbb4de; margin-top: 2px;">
                                             {{ (event.allowed_departments or []) | join(', ') }}
                                         </div>
@@ -293,21 +325,27 @@
                                         {% endif %}
                                     </td>
                                     <td>
-                                        <div style="font-weight: 600; color: #f1c2ff;">{{ event.coordinator_name or 'Unassigned' }}</div>
-                                        <div style="font-size: 12px; color: #9cb4de;">{{ event.coordinator_email or '' }}</div>
-                                        <div style="font-size: 11px; color: #ffd700; margin-top: 4px;">🔑 Passcode: {{ event.student_coord_passcode or 'N/A' }}</div>
+                                        <div style="font-weight: 600; color: #f1c2ff;">{{ event.coordinator_name or
+                                            'Unassigned' }}</div>
+                                        <div style="font-size: 12px; color: #9cb4de;">{{ event.coordinator_email or ''
+                                            }}</div>
+                                        <div style="font-size: 11px; color: #ffd700; margin-top: 4px;">🔑 Passcode: {{
+                                            event.student_coord_passcode or 'N/A' }}</div>
                                     </td>
                                     <td>
                                         <div class="d-flex align-items-center gap-1">
-                                            <span class="key-badge" id="key-display-{{ event._id }}" data-raw="{{ event.security_key_raw or '' }}">
+                                            <span class="key-badge" id="key-display-{{ event._id }}"
+                                                data-raw="{{ event.security_key_raw or '' }}">
                                                 {{ event.security_key_display or 'SEC-******' }}
                                             </span>
-                                            <button type="button" class="btn btn-sm btn-outline-info p-1" title="Reveal / Mask Key"
-                                                    onclick="toggleKeyReveal('{{ event._id }}')" style="border-radius: 6px; font-size: 11px;">
+                                            <button type="button" class="btn btn-sm btn-outline-info p-1"
+                                                title="Reveal / Mask Key" onclick="toggleKeyReveal('{{ event._id }}')"
+                                                style="border-radius: 6px; font-size: 11px;">
                                                 👁️
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-outline-light p-1" title="Copy Key"
-                                                    onclick="copyKey('{{ event._id }}')" style="border-radius: 6px; font-size: 11px;">
+                                            <button type="button" class="btn btn-sm btn-outline-light p-1"
+                                                title="Copy Key" onclick="copyKey('{{ event._id }}')"
+                                                style="border-radius: 6px; font-size: 11px;">
                                                 📋
                                             </button>
                                         </div>
@@ -325,22 +363,29 @@
                                     </td>
                                     <td>
                                         <div class="d-flex gap-1">
-                                            <form method="POST" action="{{ url_for('dept_rep_regenerate_key', event_id=event._id) }}"
-                                                  onsubmit="return confirm('Regenerating will immediately invalidate the previous security key and email the new key to the coordinator. Continue?');">
-                                                <button type="submit" class="btn btn-sm btn-outline-warning" style="border-radius: 8px; font-size: 12px;" title="Regenerate Security Key">
-                                                    🔄 Reg. Key
-                                                </button>
-                                            </form>
-                                            <a href="{{ url_for('coordinator_event_registrations', event_id=event._id) }}" class="btn btn-sm btn-outline-info" style="border-radius: 8px; font-size: 12px;">
+                                            <button type="button" class="btn btn-sm btn-outline-warning" style="border-radius: 8px; font-size: 12px;"
+                                                data-id="{{ event._id }}" data-title="{{ event.title }}" data-category="{{ event.category }}"
+                                                data-date="{{ event.date }}" data-time="{{ event.time or '' }}" data-venue="{{ event.venue }}"
+                                                data-description="{{ event.description }}" data-max-seats="{{ event.max_seats or '' }}"
+                                                data-coord-name="{{ event.coordinator_name or '' }}" data-coord-email="{{ event.coordinator_email or '' }}"
+                                                data-custom-fields='{{ event.custom_fields|default([])|tojson }}'
+                                                onclick="openDeptModifyModal(this)">✏️ Modify</button>
+                                            <a href="{{ url_for('coordinator_event_registrations', event_id=event._id) }}"
+                                                class="btn btn-sm btn-outline-info"
+                                                style="border-radius: 8px; font-size: 12px;">
                                                 👥 Regs ({{ event.registered_count or 0 }})
                                             </a>
+                                            <button type="button" class="btn btn-sm btn-outline-danger" style="border-radius: 8px; font-size: 12px;"
+                                                data-id="{{ event._id }}" data-title="{{ event.title }}"
+                                                onclick="openDeptDeleteModal(this)">🗑️ Delete</button>
                                         </div>
                                     </td>
                                 </tr>
                                 {% else %}
                                 <tr id="noActiveEventsFallback">
                                     <td colspan="7" class="text-center py-4 text-muted">
-                                        No active events found for {{ rep_department }}. Click "Create Department Event" to launch one!
+                                        No active events found for {{ rep_department }}. Click "Create Department Event"
+                                        to launch one!
                                     </td>
                                 </tr>
                                 {% endfor %}
@@ -362,8 +407,11 @@
                     <div class="row g-2 align-items-center">
                         <div class="col-md-6">
                             <div class="input-group">
-                                <span class="input-group-text bg-transparent text-white border-0" style="color: #b753ff !important;">🔍</span>
-                                <input type="text" id="historySearchInput" class="form-control" placeholder="Search event history by name, ID, venue, or winner..." onkeyup="filterHistoryEvents()">
+                                <span class="input-group-text bg-transparent text-white border-0"
+                                    style="color: #b753ff !important;">🔍</span>
+                                <input type="text" id="historySearchInput" class="form-control"
+                                    placeholder="Search event history by name, ID, venue, or winner..."
+                                    onkeyup="filterHistoryEvents()">
                             </div>
                         </div>
                         <div class="col-md-4">
@@ -375,7 +423,8 @@
                             </select>
                         </div>
                         <div class="col-md-2">
-                            <button class="btn btn-outline-light w-100" onclick="clearHistoryFilters()" style="border-radius: 10px;">
+                            <button class="btn btn-outline-light w-100" onclick="clearHistoryFilters()"
+                                style="border-radius: 10px;">
                                 Clear Filters
                             </button>
                         </div>
@@ -385,9 +434,11 @@
                 <!-- Completed Events Table -->
                 <div class="dash-card">
                     <div class="table-responsive">
-                        <table class="table table-dark table-hover align-middle mb-0" id="historyEventsTable" style="background: transparent;">
+                        <table class="table table-dark table-hover align-middle mb-0" id="historyEventsTable"
+                            style="background: transparent;">
                             <thead>
-                                <tr style="border-bottom: 2px solid rgba(190, 110, 255, 0.4); font-family: 'Orbitron', sans-serif; font-size: 13px; color: #6edff6;">
+                                <tr
+                                    style="border-bottom: 2px solid rgba(190, 110, 255, 0.4); font-family: 'Orbitron', sans-serif; font-size: 13px; color: #6edff6;">
                                     <th>Event Name & ID</th>
                                     <th>Date</th>
                                     <th>Scope</th>
@@ -398,15 +449,15 @@
                             </thead>
                             <tbody>
                                 {% for event in completed_events %}
-                                <tr class="history-event-row"
-                                    data-name="{{ event.title|lower }}"
-                                    data-id="{{ event._id|string|lower }}"
-                                    data-venue="{{ event.venue|lower }}"
+                                <tr class="history-event-row" data-name="{{ event.title|lower }}"
+                                    data-id="{{ event._id|string|lower }}" data-venue="{{ event.venue|lower }}"
                                     data-scope="{{ event.participation_scope }}"
                                     data-winner="{{ (event.results.winner or '')|lower if event.results else '' }}">
                                     <td>
-                                        <div style="font-weight: 700; font-size: 16px; color: #ffffff;">{{ event.title }}</div>
-                                        <div style="font-size: 11px; color: #a491ba; font-family: 'Orbitron', monospace;">
+                                        <div style="font-weight: 700; font-size: 16px; color: #ffffff;">{{ event.title
+                                            }}</div>
+                                        <div
+                                            style="font-size: 11px; color: #a491ba; font-family: 'Orbitron', monospace;">
                                             ID: {{ event._id }}
                                         </div>
                                     </td>
@@ -418,7 +469,8 @@
                                         {% if event.participation_scope == 'own_department' %}
                                         <span class="badge rounded-pill bg-danger px-2 py-1">Own Dept Only</span>
                                         {% elif event.participation_scope == 'selected_departments' %}
-                                        <span class="badge rounded-pill bg-info text-dark px-2 py-1">Selected Depts</span>
+                                        <span class="badge rounded-pill bg-info text-dark px-2 py-1">Selected
+                                            Depts</span>
                                         {% else %}
                                         <span class="badge rounded-pill bg-success px-2 py-1">Entire College</span>
                                         {% endif %}
@@ -427,9 +479,11 @@
                                         <div style="color: #f1c2ff;">{{ event.coordinator_name or 'Coordinator' }}</div>
                                     </td>
                                     <td>
-                                        {% if event.results and (event.results.status == 'published' or event.results_announced) %}
+                                        {% if event.results and (event.results.status == 'published' or
+                                        event.results_announced) %}
                                         <div style="color: #ffd700; font-weight: bold; font-size: 14px;">
-                                            🥇 1st: {{ event.results.winner }} {% if event.results.winner_usn %}({{ event.results.winner_usn }}){% endif %}
+                                            🥇 1st: {{ event.results.winner }} {% if event.results.winner_usn %}({{
+                                            event.results.winner_usn }}){% endif %}
                                         </div>
                                         {% if event.results.runner_up %}
                                         <div style="color: #e0e0e0; font-size: 13px;">
@@ -437,73 +491,108 @@
                                         </div>
                                         {% endif %}
                                         {% else %}
-                                        <span class="text-muted" style="font-size: 13px;">Results pending / unpublished</span>
+                                        <span class="text-muted" style="font-size: 13px;">Results pending /
+                                            unpublished</span>
                                         {% endif %}
                                     </td>
                                     <td>
-                                        <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#historyDetailsModal-{{ event._id }}" style="border-radius: 8px;">
-                                            👁️ View Record
-                                        </button>
+                                        <div class="d-flex gap-1 flex-wrap">
+                                            <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal"
+                                                data-bs-target="#historyDetailsModal-{{ event._id }}"
+                                                style="border-radius: 8px;">
+                                                👁️ View Record
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-warning text-dark fw-bold"
+                                                style="border-radius: 8px;"
+                                                onclick='openDeptResultsModal({{ event._id|string|tojson }}, {{ event.title|tojson }}, {{ (event.results or {})|tojson }})'>
+                                                🏆 {% if event.results and (event.results.status == 'published' or event.results_announced) %}Update / Resend Results{% else %}Send Results{% endif %}
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
 
                                 <!-- View Details Modal for Completed Event -->
-                                <div class="modal fade" id="historyDetailsModal-{{ event._id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal fade" id="historyDetailsModal-{{ event._id }}" tabindex="-1"
+                                    aria-hidden="true">
                                     <div class="modal-dialog modal-dialog-centered modal-lg">
                                         <div class="modal-content">
                                             <div class="modal-header border-bottom border-secondary">
-                                                <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #6edff6;">
+                                                <h5 class="modal-title"
+                                                    style="font-family: 'Orbitron', sans-serif; color: #6edff6;">
                                                     📜 Completed Event Record: {{ event.title }}
                                                 </h5>
-                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                <button type="button" class="btn-close btn-close-white"
+                                                    data-bs-dismiss="modal"></button>
                                             </div>
                                             <div class="modal-body">
                                                 <div class="row g-3 mb-3">
                                                     <div class="col-md-6">
-                                                        <strong style="color: #e5b3ff;">Event ID:</strong> <code>{{ event._id }}</code><br>
-                                                        <strong style="color: #e5b3ff;">Organizing Department:</strong> {{ event.organizing_department }}<br>
-                                                        <strong style="color: #e5b3ff;">Date & Time:</strong> {{ event.date }} {{ event.time }}<br>
-                                                        <strong style="color: #e5b3ff;">Venue:</strong> {{ event.venue }}
+                                                        <strong style="color: #e5b3ff;">Event ID:</strong>
+                                                        <code>{{ event._id }}</code><br>
+                                                        <strong style="color: #e5b3ff;">Organizing Department:</strong>
+                                                        {{ event.organizing_department }}<br>
+                                                        <strong style="color: #e5b3ff;">Date & Time:</strong> {{
+                                                        event.date }} {{ event.time }}<br>
+                                                        <strong style="color: #e5b3ff;">Venue:</strong> {{ event.venue
+                                                        }}
                                                     </div>
                                                     <div class="col-md-6">
-                                                        <strong style="color: #e5b3ff;">Participation Scope:</strong> {{ event.participation_scope|replace('_', ' ')|title }}<br>
-                                                        <strong style="color: #e5b3ff;">Assigned Coordinator:</strong> {{ event.coordinator_name }} ({{ event.coordinator_email }})<br>
-                                                        <strong style="color: #e5b3ff;">Total Registrations:</strong> {{ event.registered_count or 0 }}
+                                                        <strong style="color: #e5b3ff;">Participation Scope:</strong> {{
+                                                        event.participation_scope|replace('_', ' ')|title }}<br>
+                                                        <strong style="color: #e5b3ff;">Assigned Coordinator:</strong>
+                                                        {{ event.coordinator_name }} ({{ event.coordinator_email }})<br>
+                                                        <strong style="color: #e5b3ff;">Total Registrations:</strong> {{
+                                                        event.registered_count or 0 }}
                                                     </div>
                                                 </div>
 
-                                                <h6 style="font-family: 'Orbitron', sans-serif; color: #ffd700; margin-top: 16px;">🏆 Final Published Results</h6>
+                                                <h6
+                                                    style="font-family: 'Orbitron', sans-serif; color: #ffd700; margin-top: 16px;">
+                                                    🏆 Final Published Results</h6>
                                                 {% if event.results %}
-                                                <div class="p-3 rounded" style="background: rgba(255, 215, 0, 0.08); border: 1px dashed rgba(255, 215, 0, 0.3);">
-                                                    <div><strong>🥇 1st Place:</strong> {{ event.results.winner }} {% if event.results.winner_usn %}({{ event.results.winner_usn }}){% endif %}</div>
+                                                <div class="p-3 rounded"
+                                                    style="background: rgba(255, 215, 0, 0.08); border: 1px dashed rgba(255, 215, 0, 0.3);">
+                                                    <div><strong>🥇 1st Place:</strong> {{ event.results.winner }} {% if
+                                                        event.results.winner_usn %}({{ event.results.winner_usn }}){%
+                                                        endif %}</div>
                                                     {% if event.results.runner_up %}
-                                                    <div class="mt-1"><strong>🥈 2nd Place:</strong> {{ event.results.runner_up }} {% if event.results.runner_up_usn %}({{ event.results.runner_up_usn }}){% endif %}</div>
+                                                    <div class="mt-1"><strong>🥈 2nd Place:</strong> {{
+                                                        event.results.runner_up }} {% if event.results.runner_up_usn
+                                                        %}({{ event.results.runner_up_usn }}){% endif %}</div>
                                                     {% endif %}
                                                     {% if event.results.third_place %}
-                                                    <div class="mt-1"><strong>🥉 3rd Place:</strong> {{ event.results.third_place }} {% if event.results.third_place_usn %}({{ event.results.third_place_usn }}){% endif %}</div>
+                                                    <div class="mt-1"><strong>🥉 3rd Place:</strong> {{
+                                                        event.results.third_place }} {% if event.results.third_place_usn
+                                                        %}({{ event.results.third_place_usn }}){% endif %}</div>
                                                     {% endif %}
                                                     {% if event.results.remarks %}
-                                                    <div class="mt-2 text-muted" style="font-size: 13px;"><em>Remarks: {{ event.results.remarks }}</em></div>
+                                                    <div class="mt-2 text-muted" style="font-size: 13px;"><em>Remarks:
+                                                            {{ event.results.remarks }}</em></div>
                                                     {% endif %}
                                                 </div>
                                                 {% else %}
                                                 <p class="text-muted">No published results recorded.</p>
                                                 {% endif %}
 
-                                                <h6 style="font-family: 'Orbitron', sans-serif; color: #cbb4de; margin-top: 20px;">Activity Log</h6>
+                                                <h6
+                                                    style="font-family: 'Orbitron', sans-serif; color: #cbb4de; margin-top: 20px;">
+                                                    Activity Log</h6>
                                                 <ul class="list-unstyled" style="font-size: 13px; color: #a491ba;">
                                                     {% for act in event.activity_log or [] %}
-                                                    <li>• {{ act.action }} by {{ act.by }} ({{ act.timestamp|fmt_ts }}) - {{ act.details or '' }}</li>
+                                                    <li>• {{ act.action }} by {{ act.by }} ({{ act.timestamp|fmt_ts }})
+                                                        - {{ act.details or '' }}</li>
                                                     {% else %}
                                                     <li>• Event completed and archived.</li>
                                                     {% endfor %}
                                                 </ul>
                                             </div>
                                             <div class="modal-footer border-top border-secondary">
-                                                <a href="{{ url_for('coordinator_event_registrations', event_id=event._id) }}" class="btn btn-outline-info btn-sm">
+                                                <a href="{{ url_for('coordinator_event_registrations', event_id=event._id) }}"
+                                                    class="btn btn-outline-info btn-sm">
                                                     👥 View Registered Participants
                                                 </a>
-                                                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                                                <button type="button" class="btn btn-secondary btn-sm"
+                                                    data-bs-dismiss="modal">Close</button>
                                             </div>
                                         </div>
                                     </div>
@@ -531,14 +620,15 @@
                 <div class="dash-card">
                     <div class="row align-items-center g-3 mb-3">
                         <div class="col-md-6">
-                            <h4 style="font-family: 'Orbitron', sans-serif; font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 0;">
+                            <h4
+                                style="font-family: 'Orbitron', sans-serif; font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 0;">
                                 🎓 {{ rep_department }} Registered Students ({{ dept_students|length }})
                             </h4>
                         </div>
                         <div class="col-md-6">
                             <input type="text" id="deptStudentSearch" class="form-control"
-                                   placeholder="🔍 Search {{ rep_department }} students by name, USN, email, or phone..."
-                                   onkeyup="filterDeptStudents()">
+                                placeholder="🔍 Search {{ rep_department }} students by name, USN, email, or phone..."
+                                onkeyup="filterDeptStudents()">
                         </div>
                     </div>
 
@@ -546,7 +636,8 @@
                     <div class="table-responsive">
                         <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
                             <thead>
-                                <tr style="border-bottom: 1px solid rgba(190, 100, 255, 0.3); color: #d6beeb; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                                <tr
+                                    style="border-bottom: 1px solid rgba(190, 100, 255, 0.3); color: #d6beeb; font-family: 'Orbitron', sans-serif; font-size: 12px;">
                                     <th>NAME</th>
                                     <th>USN</th>
                                     <th>DEPARTMENT</th>
@@ -561,16 +652,15 @@
                                     data-search="{{ ((s.name or '') ~ ' ' ~ (s.usn or '') ~ ' ' ~ (s.department or rep_department) ~ ' ' ~ (s.email or '') ~ ' ' ~ (s.phone or ''))|lower }}"
                                     style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
                                     <td><strong style="color: #fff;">{{ s.name }}</strong></td>
-                                    <td><span style="font-family: 'Orbitron', sans-serif; color: #a3e635;">{{ s.usn or '—' }}</span></td>
+                                    <td><span style="font-family: 'Orbitron', sans-serif; color: #a3e635;">{{ s.usn or
+                                            '—' }}</span></td>
                                     <td><span class="badge bg-primary">{{ s.department or rep_department }}</span></td>
                                     <td>{{ s.email }}</td>
                                     <td>{{ s.phone }}</td>
                                     <td>
-                                        <button type="button"
-                                                class="btn btn-sm btn-outline-warning"
-                                                style="border-radius: 8px; font-size: 12px;"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#deptEditStudentModal{{ s._id }}">
+                                        <button type="button" class="btn btn-sm btn-outline-warning"
+                                            style="border-radius: 8px; font-size: 12px;" data-bs-toggle="modal"
+                                            data-bs-target="#deptEditStudentModal{{ s._id }}">
                                             ✏️ Modify
                                         </button>
                                     </td>
@@ -586,36 +676,54 @@
                     {% for s in dept_students %}
                     <div class="modal fade" id="deptEditStudentModal{{ s._id }}" tabindex="-1" aria-hidden="true">
                         <div class="modal-dialog modal-dialog-centered">
-                            <div class="modal-content" style="background: #18082b; border: 1px solid #b753ff; color: #fff; border-radius: 18px;">
+                            <div class="modal-content"
+                                style="background: #18082b; border: 1px solid #b753ff; color: #fff; border-radius: 18px;">
                                 <div class="modal-header border-0">
-                                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">
+                                    <h5 class="modal-title"
+                                        style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">
                                         ✏️ Modify {{ rep_department }} Student
                                     </h5>
-                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                                        aria-label="Close"></button>
                                 </div>
                                 <form method="POST" action="{{ url_for('staff_modify_student', student_id=s._id) }}">
                                     <div class="modal-body">
                                         <div class="mb-3">
-                                            <label class="form-label" style="font-size: 13px; color: #d2bde4;">Full Name</label>
-                                            <input type="text" name="name" class="form-control bg-dark text-white border-secondary" value="{{ s.name }}" required>
+                                            <label class="form-label" style="font-size: 13px; color: #d2bde4;">Full
+                                                Name</label>
+                                            <input type="text" name="name"
+                                                class="form-control bg-dark text-white border-secondary"
+                                                value="{{ s.name }}" required>
                                         </div>
                                         <div class="mb-3">
-                                            <label class="form-label" style="font-size: 13px; color: #d2bde4;">USN</label>
-                                            <input type="text" name="usn" class="form-control bg-dark text-white border-secondary" value="{{ s.usn or '' }}" required>
+                                            <label class="form-label"
+                                                style="font-size: 13px; color: #d2bde4;">USN</label>
+                                            <input type="text" name="usn"
+                                                class="form-control bg-dark text-white border-secondary"
+                                                value="{{ s.usn or '' }}" required>
                                         </div>
-                                        <input type="hidden" name="department" value="{{ s.department or rep_department }}">
+                                        <input type="hidden" name="department"
+                                            value="{{ s.department or rep_department }}">
                                         <div class="mb-3">
-                                            <label class="form-label" style="font-size: 13px; color: #d2bde4;">Email</label>
-                                            <input type="email" name="email" class="form-control bg-dark text-white border-secondary" value="{{ s.email }}" required>
+                                            <label class="form-label"
+                                                style="font-size: 13px; color: #d2bde4;">Email</label>
+                                            <input type="email" name="email"
+                                                class="form-control bg-dark text-white border-secondary"
+                                                value="{{ s.email }}" required>
                                         </div>
                                         <div class="mb-3">
-                                            <label class="form-label" style="font-size: 13px; color: #d2bde4;">Phone Number</label>
-                                            <input type="text" name="phone" class="form-control bg-dark text-white border-secondary" value="{{ s.phone }}" required>
+                                            <label class="form-label" style="font-size: 13px; color: #d2bde4;">Phone
+                                                Number</label>
+                                            <input type="text" name="phone"
+                                                class="form-control bg-dark text-white border-secondary"
+                                                value="{{ s.phone }}" required>
                                         </div>
                                     </div>
                                     <div class="modal-footer border-0">
-                                        <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">Close</button>
-                                        <button type="submit" class="btn btn-primary btn-sm" style="background: linear-gradient(120deg,#a33cff,#7a1fe8); border: none;">
+                                        <button type="button" class="btn btn-outline-light btn-sm"
+                                            data-bs-dismiss="modal">Close</button>
+                                        <button type="submit" class="btn btn-primary btn-sm"
+                                            style="background: linear-gradient(120deg,#a33cff,#7a1fe8); border: none;">
                                             Save Changes
                                         </button>
                                     </div>
@@ -627,6 +735,77 @@
                     {% else %}
                     <div class="text-center py-4 text-light opacity-75">
                         <p class="mb-0">No registered students in {{ rep_department }} yet.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- EVENT COORDINATORS MANAGEMENT TAB -->
+            <div class="tab-pane fade" id="coordinators-pane" role="tabpanel">
+                <div class="dash-card">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+                        <h4 style="font-family: 'Orbitron', sans-serif; font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 0;">
+                            👥 Manage Event Coordinators ({{ coordinators|length }})
+                        </h4>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <input type="text" id="coordSearchInput" class="form-control form-control-sm"
+                                placeholder="🔍 Search coordinator name, email, dept..."
+                                onkeyup="filterCoordinatorsList()" style="width: 260px;">
+                            <button type="button" class="btn btn-primary btn-sm px-3" data-bs-toggle="modal"
+                                data-bs-target="#addCoordinatorModal"
+                                style="background: linear-gradient(135deg, #a838ff, #7011d0); border: none; border-radius: 20px; font-family: 'Orbitron', sans-serif;">
+                                ➕ Add Coordinator
+                            </button>
+                        </div>
+                    </div>
+
+                    {% if coordinators %}
+                    <div class="table-responsive">
+                        <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
+                            <thead>
+                                <tr style="border-bottom: 1px solid rgba(190, 100, 255, 0.3); color: #d6beeb; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                                    <th>NAME</th>
+                                    <th>EMAIL ADDRESS</th>
+                                    <th>PHONE</th>
+                                    <th>DEPARTMENT</th>
+                                    <th>ACTIONS</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for c in coordinators %}
+                                <tr class="coord-list-row"
+                                    data-search="{{ ((c.name or '') ~ ' ' ~ (c.email or '') ~ ' ' ~ (c.department or '') ~ ' ' ~ (c.phone or ''))|lower }}"
+                                    style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+                                    <td><strong style="color: #fff;">{{ c.name }}</strong></td>
+                                    <td style="color: #9cb4de;">{{ c.email }}</td>
+                                    <td>{{ c.phone or '—' }}</td>
+                                    <td><span class="badge bg-primary">{{ c.department or 'General' }}</span></td>
+                                    <td>
+                                        <div class="d-flex gap-2">
+                                            <button type="button" class="btn btn-sm btn-outline-warning"
+                                                style="border-radius: 8px; font-size: 12px;"
+                                                onclick='openEditCoordinatorModal({{ c._id|string|tojson }}, {{ (c.name or "")|tojson }}, {{ (c.email or "")|tojson }}, {{ (c.phone or "")|tojson }}, {{ (c.department or rep_department)|tojson }})'>
+                                                ✏️ Edit
+                                            </button>
+                                            <form method="POST" action="{{ url_for('dept_rep_delete_coordinator', coord_id=c._id) }}"
+                                                onsubmit="return confirm('Remove coordinator {{ c.name }} ({{ c.email }})?');" class="m-0">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" style="border-radius: 8px; font-size: 12px;">
+                                                    🗑️ Remove
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        <div id="noCoordsMatch" class="text-center py-4 text-muted d-none">
+                            🔍 No coordinators found matching your search.
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        No coordinators found. Click "➕ Add Coordinator" to add one.
                     </div>
                     {% endif %}
                 </div>
@@ -647,7 +826,7 @@
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
 
-                <form method="POST" action="{{ url_for('dept_rep_create_event') }}">
+                <form method="POST" action="{{ url_for('dept_rep_create_event') }}" onsubmit="return guardCreateSubmit(this);">
                     <div class="modal-body">
 
                         <!-- Organizing Department (Locked) -->
@@ -656,29 +835,38 @@
                                 <label class="form-label" style="color: #ffd700; font-weight: bold;">
                                     🏛️ Organizing Department (Locked to Your Dept)
                                 </label>
-                                <input type="text" class="form-control" name="organizing_department" value="{{ rep_department }}" readonly style="background: rgba(255,215,0,0.1) !important; font-weight: bold; color: #ffd700 !important;">
-                                <div class="form-text text-muted" style="font-size: 11px;">You are authorized to create events solely on behalf of {{ rep_department }}.</div>
+                                <input type="text" class="form-control" name="organizing_department"
+                                    value="{{ rep_department }}" readonly
+                                    style="background: rgba(255,215,0,0.1) !important; font-weight: bold; color: #ffd700 !important;">
+                                <div class="form-text text-muted" style="font-size: 11px;">You are authorized to create
+                                    events solely on behalf of {{ rep_department }}.</div>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label" style="color: #f1c2ff;">Event Title *</label>
-                                <input type="text" class="form-control" name="title" placeholder="e.g. Hackverse 2025" required>
+                                <input type="text" class="form-control" name="title" placeholder="e.g. Hackverse 2025"
+                                    required>
                             </div>
                         </div>
 
                         <!-- Scope & Category -->
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
-                                <label class="form-label" style="color: #6edff6; font-weight: bold;">🌐 Event Participation Scope *</label>
-                                <select class="form-select" name="participation_scope" id="scopeSelector" onchange="toggleScopeDepartments()" required>
-                                    <option value="own_department">Own Department Only ({{ rep_department }} only)</option>
+                                <label class="form-label" style="color: #6edff6; font-weight: bold;">🌐 Event
+                                    Participation Scope *</label>
+                                <select class="form-select" name="participation_scope" id="scopeSelector"
+                                    onchange="toggleScopeDepartments()" required>
+                                    <option value="own_department">Own Department Only ({{ rep_department }} only)
+                                    </option>
                                     <option value="selected_departments">Selected Departments (Custom list)</option>
-                                    <option value="entire_college" selected>Entire College (All registered students)</option>
+                                    <option value="entire_college" selected>Entire College (All registered students)
+                                    </option>
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label" style="color: #f1c2ff;">Category</label>
+                                <label class="form-label" style="color: #f1c2ff;">Event Type</label>
                                 <select class="form-select" name="category">
                                     <option value="Technical">Technical</option>
+                                    <option value="Non-Technical">Non-technical</option>
                                     <option value="Cultural">Cultural</option>
                                     <option value="Sports">Sports</option>
                                     <option value="Gaming">Gaming / E-Sports</option>
@@ -688,14 +876,17 @@
                         </div>
 
                         <!-- Checkboxes for Selected Departments -->
-                        <div id="deptCheckboxesContainer" class="p-3 mb-3 rounded d-none" style="background: rgba(110, 223, 246, 0.1); border: 1px dashed #6edff6;">
+                        <div id="deptCheckboxesContainer" class="p-3 mb-3 rounded d-none"
+                            style="background: rgba(110, 223, 246, 0.1); border: 1px dashed #6edff6;">
                             <label class="form-label d-block mb-2" style="color: #6edff6; font-weight: bold;">
                                 Select Eligible Departments:
                             </label>
                             <div class="d-flex flex-wrap gap-3">
                                 {% for dept in standard_departments %}
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="allowed_departments[]" value="{{ dept }}" id="chk_{{ dept }}" {% if dept == rep_department %}checked disabled{% endif %}>
+                                    <input class="form-check-input" type="checkbox" name="allowed_departments[]"
+                                        value="{{ dept }}" id="chk_{{ dept }}" {% if dept==rep_department %}checked
+                                        disabled{% endif %}>
                                     <label class="form-check-label text-white" for="chk_{{ dept }}">
                                         {{ dept }} {% if dept == rep_department %}(Organizing){% endif %}
                                     </label>
@@ -704,71 +895,112 @@
                             </div>
                         </div>
 
+                        <!-- Coordinator suggestions -->
+                        <datalist id="coordNameList">{% for c in coordinators %}<option value="{{ c.name or '' }}">{{ c.email or '' }}</option>{% endfor %}</datalist>
+                        <datalist id="coordEmailList">{% for c in coordinators %}<option value="{{ c.email or '' }}">{{ c.name or '' }}</option>{% endfor %}</datalist>
+
                         <!-- Multiple Coordinator Assignment -->
                         <div class="mb-3">
                             <label class="form-label" style="color: #a8ffb2; font-weight: bold;">
                                 👥 Assign Event Coordinators *
                             </label>
+                            <div class="row g-2 mb-1">
+                                <div class="col-md-5"><small style="color: #f1c2ff;">Coordinator full name (start typing to pick an existing coordinator)</small></div>
+                                <div class="col-md-6"><small style="color: #f1c2ff;">Coordinator email (the event
+                                        SecretKey will be sent to this email)</small></div>
+                            </div>
                             <div id="coordinatorContainer">
                                 <div class="row g-2 mb-2 coordinator-row">
                                     <div class="col-md-5">
-                                        <input type="text" class="form-control" name="coord_name[]" placeholder="Coordinator Name" required>
+                                        <input type="text" class="form-control" name="coord_name[]" list="coordNameList"
+                                            placeholder="Coordinator Name" required>
                                     </div>
                                     <div class="col-md-6">
-                                        <input type="email" class="form-control" name="coord_email[]" placeholder="Coordinator Email" required>
+                                        <input type="email" class="form-control" name="coord_email[]" list="coordEmailList"
+                                            placeholder="Coordinator Email" required>
                                     </div>
                                     <div class="col-md-1">
-                                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.parentElement.parentElement.remove()">❌</button>
+                                        <button type="button" class="btn btn-outline-danger btn-sm"
+                                            onclick="this.parentElement.parentElement.remove()">❌</button>
                                     </div>
                                 </div>
                             </div>
-                            <button type="button" class="btn btn-outline-info btn-sm mt-2" onclick="addCoordinatorRow()">➕ Add Another Coordinator</button>
+                            <button type="button" class="btn btn-outline-info btn-sm mt-2"
+                                onclick="addCoordinatorRow()">➕ Add Another Coordinator</button>
                         </div>
 
                         <script>
-                        function addCoordinatorRow() {
-                            const container = document.getElementById('coordinatorContainer');
-                            const div = document.createElement('div');
-                            div.className = 'row g-2 mb-2 coordinator-row';
-                            div.innerHTML = `
+                            function addCoordinatorRow() {
+                                const container = document.getElementById('coordinatorContainer');
+                                const div = document.createElement('div');
+                                div.className = 'row g-2 mb-2 coordinator-row';
+                                div.innerHTML = `
                                 <div class="col-md-5">
-                                    <input type="text" class="form-control" name="coord_name[]" placeholder="Coordinator Name" required>
+                                    <input type="text" class="form-control" name="coord_name[]" list="coordNameList" placeholder="Coordinator Name" required>
                                 </div>
                                 <div class="col-md-6">
-                                    <input type="email" class="form-control" name="coord_email[]" placeholder="Coordinator Email" required>
+                                    <input type="email" class="form-control" name="coord_email[]" list="coordEmailList" placeholder="Coordinator Email" required>
                                 </div>
                                 <div class="col-md-1">
                                     <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.parentElement.parentElement.remove()">❌</button>
                                 </div>
                             `;
-                            container.appendChild(div);
-                        }
+                                container.appendChild(div);
+                            }
                         </script>
 
                         <!-- Date, Time, Venue, Max Seats -->
                         <div class="row g-3 mb-3">
-                            <div class="col-md-3">
+                            <div class="col-md-4">
                                 <label class="form-label" style="color: #f1c2ff;">Date *</label>
-                                <input type="date" class="form-control" name="date" required>
+                                <input type="date" class="form-control" name="date" id="eventDateInput" required>
+                                <small class="text-muted">Pick the date from the calendar (year must be within the next
+                                    5 years).</small>
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-8">
                                 <label class="form-label" style="color: #f1c2ff;">Time</label>
-                                <input type="time" class="form-control" name="time">
+                                <div class="d-flex gap-1">
+                                    <select class="form-select form-select-sm" id="timeHour"
+                                        onchange="updateEventTime()">
+                                        <option value="">Hr</option>
+                                        {% for h in range(1, 13) %}<option value="{{ h }}">{{ h }}</option>{% endfor %}
+                                    </select>
+                                    <select class="form-select form-select-sm" id="timeMinute"
+                                        onchange="updateEventTime()">
+                                        {% for m in range(0, 60) %}<option value="{{ '%02d' % m }}">{{ '%02d' % m }}
+                                        </option>{% endfor %}
+                                    </select>
+                                    <select class="form-select form-select-sm" id="timeAmPm"
+                                        onchange="updateEventTime()">
+                                        <option value="AM">AM</option>
+                                        <option value="PM">PM</option>
+                                    </select>
+                                </div>
+                                <input type="hidden" name="time" id="eventTime24" value="">
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-6">
                                 <label class="form-label" style="color: #f1c2ff;">Venue</label>
-                                <input type="text" class="form-control" name="venue" placeholder="e.g. Auditorium / Lab 3">
+                                <input type="text" class="form-control" name="venue"
+                                    placeholder="e.g. Auditorium / Lab 3">
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-6">
                                 <label class="form-label" style="color: #f1c2ff;">Max Seats</label>
-                                <input type="number" class="form-control" name="max_seats" value="100" min="1">
+                                <input type="number" class="form-control" name="max_seats" id="maxSeatsInput"
+                                    value="100" min="1">
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input" type="checkbox" name="no_seat_limit" value="1"
+                                        id="noSeatLimit" onchange="toggleSeatLimit()">
+                                    <label class="form-check-label text-white" for="noSeatLimit"
+                                        style="font-size: 12px;">No seat limit (unlimited)</label>
+                                </div>
                             </div>
                         </div>
 
                         <!-- Description -->
                         <div class="mb-3">
                             <label class="form-label" style="color: #f1c2ff;">Description *</label>
-                            <textarea class="form-control" name="description" rows="3" placeholder="Provide event schedule, rules, eligibility details..." required></textarea>
+                            <textarea class="form-control" name="description" rows="3"
+                                placeholder="Provide event schedule, rules, eligibility details..." required></textarea>
                         </div>
 
                         <!-- Dynamic Custom Fields Section with '+' Icon -->
@@ -778,7 +1010,7 @@
                                     Custom Event Fields (Optional)
                                 </label>
                                 <button type="button" class="btn btn-outline-info btn-sm" onclick="addCustomFieldBox()"
-                                        style="border-radius: 20px; font-size: 12px;">
+                                    style="border-radius: 20px; font-size: 12px;">
                                     ➕ Add Custom Box
                                 </button>
                             </div>
@@ -788,9 +1020,314 @@
                     </div>
                     <div class="modal-footer border-top border-secondary">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #a838ff, #7011d0); border: none;">
+                        <button type="submit" class="btn btn-primary"
+                            style="background: linear-gradient(135deg, #a838ff, #7011d0); border: none;">
                             🚀 Submit Event & Generate Key
                         </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modify Event Modal (Department Representative) -->
+    <div class="modal fade" id="deptModifyModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header border-bottom border-secondary">
+                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">Modify Department Event</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" id="deptModifyForm" action="">
+                    <div class="modal-body">
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label" style="color: #f1c2ff;">Event Title *</label>
+                                <input type="text" class="form-control" name="title" id="mod_title" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" style="color: #f1c2ff;">Event Type</label>
+                                <select class="form-select" name="category" id="mod_category">
+                                    <option value="Technical">Technical</option>
+                                    <option value="Non-Technical">Non-technical</option>
+                                    <option value="Cultural">Cultural</option>
+                                    <option value="Sports">Sports</option>
+                                    <option value="Gaming">Gaming / E-Sports</option>
+                                    <option value="Workshop">Workshop / Seminar</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label" style="color: #f1c2ff;">Date *</label>
+                                <input type="date" class="form-control" name="date" id="mod_date" required>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label" style="color: #f1c2ff;">Time</label>
+                                <div class="d-flex gap-1">
+                                    <select class="form-select form-select-sm" id="modTimeHour" onchange="syncTime('modTimeHour','modTimeMinute','modTimeAmPm','modEventTime24')">
+                                        <option value="">Hr</option>
+                                        {% for h in range(1, 13) %}<option value="{{ h }}">{{ h }}</option>{% endfor %}
+                                    </select>
+                                    <select class="form-select form-select-sm" id="modTimeMinute" onchange="syncTime('modTimeHour','modTimeMinute','modTimeAmPm','modEventTime24')">
+                                        {% for m in range(0, 60) %}<option value="{{ '%02d' % m }}">{{ '%02d' % m }}</option>{% endfor %}
+                                    </select>
+                                    <select class="form-select form-select-sm" id="modTimeAmPm" onchange="syncTime('modTimeHour','modTimeMinute','modTimeAmPm','modEventTime24')">
+                                        <option value="AM">AM</option>
+                                        <option value="PM">PM</option>
+                                    </select>
+                                </div>
+                                <input type="hidden" name="time" id="modEventTime24" value="">
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label" style="color: #f1c2ff;">Venue</label>
+                                <input type="text" class="form-control" name="venue" id="mod_venue">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" style="color: #f1c2ff;">Max Seats</label>
+                                <input type="number" class="form-control" name="max_seats" id="mod_max_seats" min="1">
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input" type="checkbox" name="no_seat_limit" value="1" id="mod_no_seat_limit" onchange="document.getElementById('mod_max_seats').disabled = this.checked;">
+                                    <label class="form-check-label text-white" for="mod_no_seat_limit" style="font-size: 12px;">No seat limit (unlimited)</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label" style="color: #f1c2ff;">Change Type</label>
+                                <select class="form-select" name="event_action" id="mod_event_action">
+                                    <option value="updated">Update details</option>
+                                    <option value="rescheduled">Reschedule</option>
+                                    <option value="cancelled">Cancel event</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" style="color: #f1c2ff;">Note to students (optional)</label>
+                                <input type="text" class="form-control" name="update_note" id="mod_update_note" placeholder="e.g. Venue changed to Lab 3">
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label" style="color: #a8ffb2; font-weight: bold;">Coordinator Name</label>
+                                <input type="text" class="form-control" name="coordinator_name" id="mod_coord_name" list="coordNameList" placeholder="Coordinator Name">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" style="color: #a8ffb2; font-weight: bold;">Coordinator Email</label>
+                                <input type="email" class="form-control" name="coordinator_email" id="mod_coord_email" list="coordEmailList" placeholder="Coordinator Email">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" style="color: #f1c2ff;">Description *</label>
+                            <textarea class="form-control" name="description" id="mod_description" rows="3" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label mb-0" style="color: #f1c2ff; font-weight: bold;">
+                                    Custom Event Boxes (Edit Reference &amp; Content)
+                                </label>
+                                <button type="button" class="btn btn-outline-info btn-sm" onclick="addCustomFieldBox('modCustomFieldsContainer')"
+                                    style="border-radius: 20px; font-size: 12px;">
+                                    ➕ Add Custom Box
+                                </button>
+                            </div>
+                            <div id="modCustomFieldsContainer"></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top border-secondary">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #a838ff, #7011d0); border: none;">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal (Yes / No) -->
+    <div class="modal fade" id="deptDeleteModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background: #1a0b2e; border: 1px solid #b753ff; color: #fff;">
+                <div class="modal-header border-bottom border-secondary">
+                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #ff8a8a;">Delete Event?</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">Are you sure you want to delete <strong id="delEventTitle"></strong>?</p>
+                    <small class="text-warning">This permanently removes the event and all its registrations. This cannot be undone.</small>
+                </div>
+                <div class="modal-footer border-top border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
+                    <form method="POST" id="deptDeleteForm" action="" class="m-0">
+                        <button type="submit" class="btn btn-danger">Yes, Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Coordinator Modal -->
+    <div class="modal fade" id="addCoordinatorModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-bottom border-secondary">
+                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">➕ Add Event Coordinator</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="{{ url_for('dept_rep_add_coordinator') }}">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label" style="color: #f1c2ff;">Full Name *</label>
+                            <input type="text" class="form-control" name="name" placeholder="e.g. Prof. Rajesh" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" style="color: #f1c2ff;">Email Address *</label>
+                            <input type="email" class="form-control" name="email" placeholder="coordinator@campverse.com" required>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label" style="color: #f1c2ff;">Phone Number</label>
+                                <input type="text" class="form-control" name="phone" placeholder="10-digit mobile">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" style="color: #f1c2ff;">Department</label>
+                                <select class="form-select" name="department">
+                                    {% for dept in standard_departments %}
+                                    <option value="{{ dept }}" {% if dept == rep_department %}selected{% endif %}>{{ dept }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label" style="color: #f1c2ff;">Login Password (Optional)</label>
+                            <input type="text" class="form-control" name="password" placeholder="Leave blank to auto-generate">
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top border-secondary">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #a838ff, #7011d0); border: none;">Add Coordinator</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Coordinator Modal -->
+    <div class="modal fade" id="editCoordinatorModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-bottom border-secondary">
+                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #ffd700;">✏️ Edit Event Coordinator</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" id="editCoordinatorForm" action="">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label" style="color: #f1c2ff;">Full Name *</label>
+                            <input type="text" class="form-control" name="name" id="edit_coord_name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" style="color: #f1c2ff;">Email Address *</label>
+                            <input type="email" class="form-control" name="email" id="edit_coord_email" required>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label" style="color: #f1c2ff;">Phone Number</label>
+                                <input type="text" class="form-control" name="phone" id="edit_coord_phone">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" style="color: #f1c2ff;">Department</label>
+                                <select class="form-select" name="department" id="edit_coord_dept">
+                                    {% for dept in standard_departments %}
+                                    <option value="{{ dept }}">{{ dept }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label" style="color: #f1c2ff;">New Password (Optional)</label>
+                            <input type="text" class="form-control" name="password" placeholder="Leave blank to keep existing password">
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top border-secondary">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-warning text-dark fw-bold">Save Coordinator</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Send / Announce Results Modal (Completed Events) -->
+    <div class="modal fade" id="deptResultsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header border-bottom border-secondary">
+                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #ffd700;">
+                        🏆 Send / Announce Completed Event Results
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" id="deptResultsForm" action="">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <span class="badge bg-primary" id="deptResultsEventBadge" style="font-size: 13px;"></span>
+                            <p class="text-muted mb-0 mt-1" style="font-size: 13px;">
+                                Publish official winners for this completed event and notify all registered participants.
+                            </p>
+                        </div>
+
+                        <div class="p-3 mb-3 rounded" style="background: rgba(255, 215, 0, 0.1); border: 1px solid rgba(255, 215, 0, 0.35);">
+                            <h6 style="color: #ffd700; font-family: 'Orbitron', sans-serif; margin-bottom: 10px;">🥇 1st Place (Winner) *</h6>
+                            <div class="row g-2">
+                                <div class="col-md-7">
+                                    <input type="text" class="form-control" name="winner_name" id="dept_res_winner" placeholder="Winner Name" required>
+                                </div>
+                                <div class="col-md-5">
+                                    <input type="text" class="form-control" name="winner_usn" id="dept_res_winner_usn" placeholder="USN (e.g. 4HG24CS001)" style="text-transform: uppercase;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-3 mb-3 rounded" style="background: rgba(220, 220, 220, 0.08); border: 1px solid rgba(220, 220, 220, 0.25);">
+                            <h6 style="color: #e0e0e0; font-family: 'Orbitron', sans-serif; margin-bottom: 10px;">🥈 2nd Place (Runner-Up) *</h6>
+                            <div class="row g-2">
+                                <div class="col-md-7">
+                                    <input type="text" class="form-control" name="runner_up_name" id="dept_res_runner" placeholder="Runner-up Name" required>
+                                </div>
+                                <div class="col-md-5">
+                                    <input type="text" class="form-control" name="runner_up_usn" id="dept_res_runner_usn" placeholder="USN" style="text-transform: uppercase;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-3 mb-3 rounded" style="background: rgba(205, 127, 50, 0.08); border: 1px solid rgba(205, 127, 50, 0.25);">
+                            <h6 style="color: #cd7f32; font-family: 'Orbitron', sans-serif; margin-bottom: 10px;">🥉 3rd Place (Optional)</h6>
+                            <div class="row g-2">
+                                <div class="col-md-7">
+                                    <input type="text" class="form-control" name="third_place_name" id="dept_res_third" placeholder="3rd Place Name">
+                                </div>
+                                <div class="col-md-5">
+                                    <input type="text" class="form-control" name="third_place_usn" id="dept_res_third_usn" placeholder="USN" style="text-transform: uppercase;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" style="color: #f1c2ff;">Remarks / Notes</label>
+                            <textarea class="form-control" name="remarks" id="dept_res_remarks" rows="2" placeholder="Congratulations to all participants..."></textarea>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="send_email" value="true" id="dept_res_send_email" checked>
+                            <label class="form-check-label text-white" for="dept_res_send_email" style="font-size: 14px;">
+                                📧 Send result announcement emails to all eligible students (branch / college-wide based on event scope)
+                            </label>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top border-secondary">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-warning text-dark fw-bold">🚀 Publish &amp; Send Results</button>
                     </div>
                 </form>
             </div>
@@ -800,176 +1337,366 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-    // Scope change handler
-    function toggleScopeDepartments() {
-        const scope = document.getElementById('scopeSelector').value;
-        const box = document.getElementById('deptCheckboxesContainer');
-        if (scope === 'selected_departments') {
-            box.classList.remove('d-none');
-        } else {
-            box.classList.add('d-none');
+        // Event date & time helpers
+        (function initEventDateLimits() {
+            const d = document.getElementById('eventDateInput');
+            if (!d) return;
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            d.min = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+            d.max = `${now.getFullYear() + 5}-12-31`;
+        })();
+
+        function updateEventTime() {
+            const hour = document.getElementById('timeHour').value;
+            const minute = document.getElementById('timeMinute').value;
+            const ampm = document.getElementById('timeAmPm').value;
+            const out = document.getElementById('eventTime24');
+            if (!hour) { out.value = ''; return; }
+            let h = parseInt(hour, 10) % 12;
+            if (ampm === 'PM') h += 12;
+            out.value = `${String(h).padStart(2, '0')}:${minute}`;
         }
-    }
 
-    // Dynamic Custom Box Creator
-    function addCustomFieldBox() {
-        const container = document.getElementById('customFieldsContainer');
-        const boxId = 'box_' + Date.now();
-        const html = `
-            <div class="row g-2 align-items-center mb-2 p-2 rounded" id="${boxId}" style="background: rgba(163, 60, 255, 0.1); border: 1px dashed #b753ff;">
-                <div class="col-md-5">
-                    <input type="text" class="form-control" name="custom_label[]" placeholder="Field Name (e.g. Registration Fee)" required>
-                </div>
-                <div class="col-md-6">
-                    <input type="text" class="form-control" name="custom_value[]" placeholder="Value (e.g. Free or ₹100)" required>
-                </div>
-                <div class="col-md-1 text-center">
-                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="document.getElementById('${boxId}').remove()" title="Delete this box">
-                        ❌
-                    </button>
-                </div>
-            </div>
-        `;
-        container.insertAdjacentHTML('beforeend', html);
-    }
-
-    // Key Reveal Toggle
-    function toggleKeyReveal(eventId) {
-        const badge = document.getElementById('key-display-' + eventId);
-        const raw = badge.getAttribute('data-raw');
-        if (!raw) return;
-
-        if (badge.innerText.includes('*')) {
-            badge.innerText = raw;
-            badge.style.color = '#ffd700';
-            badge.style.borderColor = '#ffd700';
-        } else {
-            badge.innerText = raw.substring(0, 4) + '****' + raw.substring(raw.length - 4);
-            badge.style.color = '#aeeeff';
-            badge.style.borderColor = '#00d2ff';
+        function toggleSeatLimit() {
+            const box = document.getElementById('noSeatLimit');
+            const input = document.getElementById('maxSeatsInput');
+            input.disabled = box.checked;
+            if (box.checked) { input.value = ''; } else if (!input.value) { input.value = 100; }
         }
+
+        // ---- Duplicate-submit guard for the create form ----
+    let createSubmitting = false;
+    function guardCreateSubmit(form) {
+        if (createSubmitting) return false;
+        createSubmitting = true;
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
+        return true;
     }
 
-    // Copy Key
-    function copyKey(eventId) {
-        const badge = document.getElementById('key-display-' + eventId);
-        const raw = badge.getAttribute('data-raw');
-        if (raw) {
-            navigator.clipboard.writeText(raw).then(() => {
-                alert('Copied Security Key to clipboard: ' + raw);
-            }).catch(() => {
-                prompt('Copy security key:', raw);
-            });
+    // ---- Coordinator suggestions: picking a known name/email fills the other box ----
+    const DEPT_COORDINATORS = [{% for c in coordinators %}{ name: {{ (c.name or '')|tojson }}, email: {{ (c.email or '')|tojson }} },{% endfor %}];
+
+    function fillCoordinatorFromInput(input) {
+        const row = input.closest('.coordinator-row');
+        if (!row) return;
+        const nameEl = row.querySelector('input[name="coord_name[]"]');
+        const emailEl = row.querySelector('input[name="coord_email[]"]');
+        const typed = input.value.trim().toLowerCase();
+        if (!typed) return;
+        const isName = input === nameEl;
+        const match = DEPT_COORDINATORS.find(c => isName
+            ? (c.name || '').toLowerCase() === typed
+            : (c.email || '').toLowerCase() === typed);
+        if (!match) return;
+        if (isName && !emailEl.value.trim()) emailEl.value = match.email;
+        if (!isName && !nameEl.value.trim()) nameEl.value = match.name;
+    }
+
+    document.getElementById('coordinatorContainer').addEventListener('input', function (e) {
+        if (e.target.matches('input[name="coord_name[]"], input[name="coord_email[]"]')) {
+            fillCoordinatorFromInput(e.target);
         }
+    });
+    // ---- Time helpers (12-hour selects <-> 24-hour value) ----
+    function syncTime(hId, mId, aId, outId) {
+        const hour = document.getElementById(hId).value;
+        const out = document.getElementById(outId);
+        if (!hour) { out.value = ''; return; }
+        let h = parseInt(hour, 10) % 12;
+        if (document.getElementById(aId).value === 'PM') h += 12;
+        out.value = `${String(h).padStart(2, '0')}:${document.getElementById(mId).value}`;
     }
 
-    // Filter Active Events
-    function filterActiveEvents() {
-        const search = document.getElementById('activeSearchInput').value.toLowerCase().trim();
-        const scope = document.getElementById('activeScopeFilter').value;
-        const status = document.getElementById('activeStatusFilter').value;
-        const rows = document.querySelectorAll('.active-event-row');
-
-        let visibleCount = 0;
-        rows.forEach(r => {
-            const name = r.getAttribute('data-name') || '';
-            const id = r.getAttribute('data-id') || '';
-            const venue = r.getAttribute('data-venue') || '';
-            const coord = r.getAttribute('data-coordinator') || '';
-            const rScope = r.getAttribute('data-scope') || '';
-            const rStatus = r.getAttribute('data-status') || '';
-
-            const matchesSearch = !search || name.includes(search) || id.includes(search) || venue.includes(search) || coord.includes(search);
-            const matchesScope = !scope || rScope === scope;
-            const matchesStatus = !status || rStatus === status;
-
-            if (matchesSearch && matchesScope && matchesStatus) {
-                r.classList.remove('d-none');
-                visibleCount++;
-            } else {
-                r.classList.add('d-none');
-            }
-        });
-
-        const noMatch = document.getElementById('noActiveEventsMatch');
-        if (noMatch) {
-            if (visibleCount === 0 && rows.length > 0) {
-                noMatch.classList.remove('d-none');
-            } else {
-                noMatch.classList.add('d-none');
-            }
-        }
+    function setTimeSelects(value, hId, mId, aId) {
+        const m = /^(\d{1,2}):(\d{2})$/.exec(value || '');
+        const hEl = document.getElementById(hId);
+        const mEl = document.getElementById(mId);
+        const aEl = document.getElementById(aId);
+        if (!m) { hEl.value = ''; mEl.value = '00'; aEl.value = 'AM'; return; }
+        const h24 = parseInt(m[1], 10);
+        aEl.value = h24 >= 12 ? 'PM' : 'AM';
+        hEl.value = String(h24 % 12 || 12);
+        mEl.value = m[2];
     }
 
-    function clearActiveFilters() {
-        document.getElementById('activeSearchInput').value = '';
-        document.getElementById('activeScopeFilter').value = '';
-        document.getElementById('activeStatusFilter').value = '';
-        filterActiveEvents();
+    // ---- Modify event modal (department representative) ----
+    function openDeptModifyModal(btn) {
+        const form = document.getElementById('deptModifyForm');
+        form.action = '/staff/events/' + btn.dataset.id + '/modify';
+        document.getElementById('mod_title').value = btn.dataset.title || '';
+        document.getElementById('mod_category').value = btn.dataset.category || 'Technical';
+        document.getElementById('mod_date').value = btn.dataset.date || '';
+        document.getElementById('mod_venue').value = btn.dataset.venue || '';
+        document.getElementById('mod_description').value = btn.dataset.description || '';
+        document.getElementById('mod_coord_name').value = btn.dataset.coordName || '';
+        document.getElementById('mod_coord_email').value = btn.dataset.coordEmail || '';
+        setTimeSelects(btn.dataset.time, 'modTimeHour', 'modTimeMinute', 'modTimeAmPm');
+        syncTime('modTimeHour', 'modTimeMinute', 'modTimeAmPm', 'modEventTime24');
+        const unlimited = !btn.dataset.maxSeats;
+        document.getElementById('mod_no_seat_limit').checked = unlimited;
+        document.getElementById('mod_max_seats').value = btn.dataset.maxSeats || '';
+        document.getElementById('mod_max_seats').disabled = unlimited;
+        document.getElementById('mod_event_action').value = 'updated';
+        document.getElementById('mod_update_note').value = '';
+
+        const modCustomContainer = document.getElementById('modCustomFieldsContainer');
+        modCustomContainer.innerHTML = '';
+        try {
+            const cfs = JSON.parse(btn.dataset.customFields || '[]');
+            cfs.forEach(cf => addCustomFieldBox('modCustomFieldsContainer', cf.label || '', cf.value || '', cf.box_type || 'info', cf.reference || ''));
+        } catch (e) {}
+
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('deptModifyModal')).show();
     }
 
-    // Filter History Events
-    function filterHistoryEvents() {
-        const search = document.getElementById('historySearchInput').value.toLowerCase().trim();
-        const scope = document.getElementById('historyScopeFilter').value;
-        const rows = document.querySelectorAll('.history-event-row');
-
-        let visibleCount = 0;
-        rows.forEach(r => {
-            const name = r.getAttribute('data-name') || '';
-            const id = r.getAttribute('data-id') || '';
-            const venue = r.getAttribute('data-venue') || '';
-            const winner = r.getAttribute('data-winner') || '';
-            const rScope = r.getAttribute('data-scope') || '';
-
-            const matchesSearch = !search || name.includes(search) || id.includes(search) || venue.includes(search) || winner.includes(search);
-            const matchesScope = !scope || rScope === scope;
-
-            if (matchesSearch && matchesScope) {
-                r.classList.remove('d-none');
-                visibleCount++;
-            } else {
-                r.classList.add('d-none');
-            }
-        });
-
-        const noMatch = document.getElementById('noHistoryEventsMatch');
-        if (noMatch) {
-            if (visibleCount === 0 && rows.length > 0) {
-                noMatch.classList.remove('d-none');
-            } else {
-                noMatch.classList.add('d-none');
-            }
-        }
+    function openEditCoordinatorModal(id, name, email, phone, dept) {
+        document.getElementById('editCoordinatorForm').action = '/dept-rep/coordinators/' + id + '/edit';
+        document.getElementById('edit_coord_name').value = name || '';
+        document.getElementById('edit_coord_email').value = email || '';
+        document.getElementById('edit_coord_phone').value = phone || '';
+        document.getElementById('edit_coord_dept').value = dept || 'CSE';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('editCoordinatorModal')).show();
     }
 
-    function clearHistoryFilters() {
-        document.getElementById('historySearchInput').value = '';
-        document.getElementById('historyScopeFilter').value = '';
-        filterHistoryEvents();
+    function openDeptResultsModal(eventId, title, existingResults) {
+        document.getElementById('deptResultsForm').action = '/dept-rep/events/' + eventId + '/send-results';
+        document.getElementById('deptResultsEventBadge').innerText = title;
+        const r = existingResults || {};
+        document.getElementById('dept_res_winner').value = r.winner || '';
+        document.getElementById('dept_res_winner_usn').value = r.winner_usn || '';
+        document.getElementById('dept_res_runner').value = r.runner_up || '';
+        document.getElementById('dept_res_runner_usn').value = r.runner_up_usn || '';
+        document.getElementById('dept_res_third').value = r.third_place || '';
+        document.getElementById('dept_res_third_usn').value = r.third_place_usn || '';
+        document.getElementById('dept_res_remarks').value = r.remarks || '';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('deptResultsModal')).show();
     }
 
-    function filterDeptStudents() {
-        const search = document.getElementById('deptStudentSearch').value.toLowerCase().trim();
-        const rows = document.querySelectorAll('.dept-student-row');
-        let matchCount = 0;
-
+    function filterCoordinatorsList() {
+        const search = document.getElementById('coordSearchInput').value.toLowerCase().trim();
+        const rows = document.querySelectorAll('.coord-list-row');
+        let count = 0;
         rows.forEach(r => {
             const hay = r.getAttribute('data-search') || '';
-            if (!search || hay.includes(search)) {
-                r.classList.remove('d-none');
-                matchCount++;
-            } else {
-                r.classList.add('d-none');
-            }
+            if (!search || hay.includes(search)) { r.classList.remove('d-none'); count++; }
+            else { r.classList.add('d-none'); }
         });
-
-        const noMatch = document.getElementById('noDeptStudentsMatch');
+        const noMatch = document.getElementById('noCoordsMatch');
         if (noMatch) {
-            if (matchCount === 0 && rows.length > 0) noMatch.classList.remove('d-none');
+            if (count === 0 && rows.length > 0) noMatch.classList.remove('d-none');
             else noMatch.classList.add('d-none');
         }
     }
+
+    function openDeptDeleteModal(btn) {
+        document.getElementById('deptDeleteForm').action = '/dept-rep/events/' + btn.dataset.id + '/delete';
+        document.getElementById('delEventTitle').textContent = btn.dataset.title || 'this event';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('deptDeleteModal')).show();
+    }
+
+    // Scope change handler
+        function toggleScopeDepartments() {
+            const scope = document.getElementById('scopeSelector').value;
+            const box = document.getElementById('deptCheckboxesContainer');
+            if (scope === 'selected_departments') {
+                box.classList.remove('d-none');
+            } else {
+                box.classList.add('d-none');
+            }
+        }
+
+        // Dynamic Custom Box Creator with Editable Reference
+        function addCustomFieldBox(containerId = 'customFieldsContainer', initialLabel = '', initialValue = '', initialType = 'info', initialRef = '') {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const boxId = 'box_' + Math.random().toString(36).substring(2, 9);
+            const div = document.createElement('div');
+            div.className = 'p-2 mb-2 rounded';
+            div.id = boxId;
+            div.style.background = 'rgba(163, 60, 255, 0.1)';
+            div.style.border = '1px dashed #b753ff';
+            div.innerHTML = `
+                <div class="row g-2 align-items-center mb-1">
+                    <div class="col-md-5">
+                        <small style="color: #e5b3ff; font-size: 11px;">Box Reference / Title</small>
+                        <input type="text" class="form-control form-control-sm box-ref-input" name="custom_label[]" placeholder="e.g. GitHub Link / Team Info" required>
+                    </div>
+                    <div class="col-md-5">
+                        <small style="color: #a8ffb2; font-size: 11px;">What Needs to be Filled (Hint)</small>
+                        <input type="text" class="form-control form-control-sm box-val-input" name="custom_value[]" placeholder="Hint of what user should fill..." required>
+                        <input type="hidden" class="box-hidden-ref" name="custom_reference[]" value="">
+                    </div>
+                    <div class="col-md-2 text-end d-flex gap-1 justify-content-end mt-3">
+                        <button type="button" class="btn btn-sm btn-outline-warning" onclick="toggleEditBoxReference('${boxId}')" title="Edit Box Reference">
+                            ✏️ Ref
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="document.getElementById('${boxId}').remove()" title="Delete this box">
+                            ❌
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(div);
+            const refInput = div.querySelector('.box-ref-input');
+            const valInput = div.querySelector('.box-val-input');
+            const hiddenRef = div.querySelector('.box-hidden-ref');
+            refInput.value = initialLabel;
+            valInput.value = initialValue || initialRef || '';
+            hiddenRef.value = initialRef || initialValue || '';
+            valInput.addEventListener('input', () => { hiddenRef.value = valInput.value; });
+        }
+
+        function toggleEditBoxReference(boxId) {
+            const box = document.getElementById(boxId);
+            if (!box) return;
+            const refInput = box.querySelector('.box-ref-input');
+            const valInput = box.querySelector('.box-val-input');
+            refInput.focus();
+            refInput.select();
+            box.style.borderColor = '#ffd700';
+            setTimeout(() => { box.style.borderColor = '#b753ff'; }, 1200);
+        }
+
+        // Key Reveal Toggle
+        function toggleKeyReveal(eventId) {
+            const badge = document.getElementById('key-display-' + eventId);
+            const raw = badge.getAttribute('data-raw');
+            if (!raw) return;
+
+            if (badge.innerText.includes('*')) {
+                badge.innerText = raw;
+                badge.style.color = '#ffd700';
+                badge.style.borderColor = '#ffd700';
+            } else {
+                badge.innerText = raw.substring(0, 4) + '****' + raw.substring(raw.length - 4);
+                badge.style.color = '#aeeeff';
+                badge.style.borderColor = '#00d2ff';
+            }
+        }
+
+        // Copy Key
+        function copyKey(eventId) {
+            const badge = document.getElementById('key-display-' + eventId);
+            const raw = badge.getAttribute('data-raw');
+            if (raw) {
+                navigator.clipboard.writeText(raw).then(() => {
+                    alert('Copied Security Key to clipboard: ' + raw);
+                }).catch(() => {
+                    prompt('Copy security key:', raw);
+                });
+            }
+        }
+
+        // Filter Active Events
+        function filterActiveEvents() {
+            const search = document.getElementById('activeSearchInput').value.toLowerCase().trim();
+            const scope = document.getElementById('activeScopeFilter').value;
+            const status = document.getElementById('activeStatusFilter').value;
+            const rows = document.querySelectorAll('.active-event-row');
+
+            let visibleCount = 0;
+            rows.forEach(r => {
+                const name = r.getAttribute('data-name') || '';
+                const id = r.getAttribute('data-id') || '';
+                const venue = r.getAttribute('data-venue') || '';
+                const coord = r.getAttribute('data-coordinator') || '';
+                const rScope = r.getAttribute('data-scope') || '';
+                const rStatus = r.getAttribute('data-status') || '';
+
+                const matchesSearch = !search || name.includes(search) || id.includes(search) || venue.includes(search) || coord.includes(search);
+                const matchesScope = !scope || rScope === scope;
+                const matchesStatus = !status || rStatus === status;
+
+                if (matchesSearch && matchesScope && matchesStatus) {
+                    r.classList.remove('d-none');
+                    visibleCount++;
+                } else {
+                    r.classList.add('d-none');
+                }
+            });
+
+            const noMatch = document.getElementById('noActiveEventsMatch');
+            if (noMatch) {
+                if (visibleCount === 0 && rows.length > 0) {
+                    noMatch.classList.remove('d-none');
+                } else {
+                    noMatch.classList.add('d-none');
+                }
+            }
+        }
+
+        function clearActiveFilters() {
+            document.getElementById('activeSearchInput').value = '';
+            document.getElementById('activeScopeFilter').value = '';
+            document.getElementById('activeStatusFilter').value = '';
+            filterActiveEvents();
+        }
+
+        // Filter History Events
+        function filterHistoryEvents() {
+            const search = document.getElementById('historySearchInput').value.toLowerCase().trim();
+            const scope = document.getElementById('historyScopeFilter').value;
+            const rows = document.querySelectorAll('.history-event-row');
+
+            let visibleCount = 0;
+            rows.forEach(r => {
+                const name = r.getAttribute('data-name') || '';
+                const id = r.getAttribute('data-id') || '';
+                const venue = r.getAttribute('data-venue') || '';
+                const winner = r.getAttribute('data-winner') || '';
+                const rScope = r.getAttribute('data-scope') || '';
+
+                const matchesSearch = !search || name.includes(search) || id.includes(search) || venue.includes(search) || winner.includes(search);
+                const matchesScope = !scope || rScope === scope;
+
+                if (matchesSearch && matchesScope) {
+                    r.classList.remove('d-none');
+                    visibleCount++;
+                } else {
+                    r.classList.add('d-none');
+                }
+            });
+
+            const noMatch = document.getElementById('noHistoryEventsMatch');
+            if (noMatch) {
+                if (visibleCount === 0 && rows.length > 0) {
+                    noMatch.classList.remove('d-none');
+                } else {
+                    noMatch.classList.add('d-none');
+                }
+            }
+        }
+
+        function clearHistoryFilters() {
+            document.getElementById('historySearchInput').value = '';
+            document.getElementById('historyScopeFilter').value = '';
+            filterHistoryEvents();
+        }
+
+        function filterDeptStudents() {
+            const search = document.getElementById('deptStudentSearch').value.toLowerCase().trim();
+            const rows = document.querySelectorAll('.dept-student-row');
+            let matchCount = 0;
+
+            rows.forEach(r => {
+                const hay = r.getAttribute('data-search') || '';
+                if (!search || hay.includes(search)) {
+                    r.classList.remove('d-none');
+                    matchCount++;
+                } else {
+                    r.classList.add('d-none');
+                }
+            });
+
+            const noMatch = document.getElementById('noDeptStudentsMatch');
+            if (noMatch) {
+                if (matchCount === 0 && rows.length > 0) noMatch.classList.remove('d-none');
+                else noMatch.classList.add('d-none');
+            }
+        }
     </script>
 </body>
+
 </html>

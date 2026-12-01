@@ -76,9 +76,6 @@
                         <a class="nav-link" href="#testimonials">Testimonials</a>
                     </li>
 
-                    <li class="nav-item">
-                        <a class="nav-link" href="#faq">FAQ</a>
-                    </li>
                 </ul>
 
                 <div class="nav-buttons">
@@ -318,9 +315,9 @@
             {% if approved_events %}
             <div class="mt-5">
                 <div class="text-center mb-4">
-                    <span class="hero-tag">✦ LIVE ACCEPTED EVENTS</span>
+                    <span class="hero-tag">✦ CAMPUS EVENTS &amp; RECENT HIGHLIGHTS</span>
                     <h3 style="font-family: 'Orbitron', sans-serif; font-size: 26px; color: #fff; margin-top: 10px;">
-                        Upcoming Campus Events Open for Registration
+                        Available &amp; Recently Completed Events (Last 30 Days)
                     </h3>
                 </div>
 
@@ -329,17 +326,29 @@
                     <div class="col-md-4">
                         <div class="mini-event featured-event h-100 p-4"
                             style="background: rgba(30, 10, 50, 0.7); border: 1px solid #b753ff; border-radius: 18px;">
-                            <span class="mini-label">{{ event.category|upper }}</span>
-                            <h4 style="font-size: 20px; color: #fff; margin-top: 12px; margin-bottom: 8px;">{{
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="mini-label">{{ event.category|upper }}</span>
+                                {% if event.is_completed or event.status == 'completed' %}
+                                <span class="badge bg-info text-dark" style="font-size: 11px;">🏆 Completed</span>
+                                {% else %}
+                                <span class="badge bg-success" style="font-size: 11px;">🟢 Open</span>
+                                {% endif %}
+                            </div>
+                            <h4 style="font-size: 20px; color: #fff; margin-top: 8px; margin-bottom: 8px;">{{
                                 event.title }}</h4>
                             <p style="color: #d8c3e8; font-size: 14px; margin-bottom: 12px;">{{
                                 event.description|truncate(90) }}</p>
-                            <div class="text-light" style="font-size: 13px; margin-bottom: 15px;">
+                            <div class="text-light" style="font-size: 13px; margin-bottom: 12px;">
                                 📅 {{ event.date }} &bull; 📍 {{ event.venue }}
                             </div>
+                            {% if (event.is_completed or event.status == 'completed') and event.results and event.results.winner %}
+                            <div class="p-2 mb-3 rounded" style="background: rgba(255, 215, 0, 0.12); border: 1px dashed rgba(255, 215, 0, 0.35); font-size: 12px; color: #ffd700;">
+                                🥇 Winner: <strong>{{ event.results.winner }}</strong>
+                            </div>
+                            {% endif %}
                             <a href="{{ url_for('login') }}" class="btn btn-sm btn-primary w-100"
                                 style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px; background: linear-gradient(120deg, #a33cff, #8e48dc);">
-                                View & Register →
+                                {% if event.is_completed or event.status == 'completed' %}View Details &amp; Results →{% else %}View &amp; Register →{% endif %}
                             </a>
                         </div>
                     </div>
@@ -364,45 +373,6 @@
                 <p>
                     A centralized space for students, coordinators
                     and administrators to connect through events.
-                </p>
-            </div>
-
-        </div>
-
-    </section>
-
-
-    <!-- FAQ -->
-    <section class="content-section faq-section" id="faq">
-
-        <div class="container">
-
-            <div class="section-heading">
-                <span>NEED TO KNOW?</span>
-                <h2>Frequently Asked Questions</h2>
-            </div>
-
-            <div class="faq-item">
-                <h4>What is CampVerse?</h4>
-                <p>
-                    CampVerse is a College Events Management System
-                    for organizing and participating in college events.
-                </p>
-            </div>
-
-            <div class="faq-item">
-                <h4>Who can use CampVerse?</h4>
-                <p>
-                    Students, event coordinators and administrators
-                    can use the platform according to their roles.
-                </p>
-            </div>
-
-            <div class="faq-item">
-                <h4>How can I register for an event?</h4>
-                <p>
-                    Create an account, log in and choose an event
-                    to participate in.
                 </p>
             </div>
 

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,19 +8,22 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&display=swap"
+        rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
     <style>
         .dashboard-body {
             background: radial-gradient(ellipse at 15% 20%, rgba(132, 35, 190, 0.22), transparent 45%),
-                        radial-gradient(ellipse at 85% 80%, rgba(91, 20, 160, 0.25), transparent 50%),
-                        linear-gradient(135deg, #0a0314, #150624, #080012);
+                radial-gradient(ellipse at 85% 80%, rgba(91, 20, 160, 0.25), transparent 50%),
+                linear-gradient(135deg, #0a0314, #150624, #080012);
             min-height: 100vh;
             color: white;
             font-family: 'Rajdhani', sans-serif;
         }
+
         .dash-card {
             background: linear-gradient(145deg, #1b0a2e, #10061d);
             border: 1px solid rgba(192, 115, 255, 0.35);
@@ -27,6 +31,7 @@
             padding: 24px;
             box-shadow: 0 0 20px rgba(150, 45, 240, 0.18);
         }
+
         .stat-box {
             background: rgba(140, 40, 230, 0.15);
             border: 1px solid rgba(190, 110, 255, 0.3);
@@ -34,32 +39,40 @@
             padding: 16px;
             text-align: center;
         }
+
         .stat-number {
             font-family: 'Orbitron', sans-serif;
             font-size: 28px;
             font-weight: 800;
             color: #f1c2ff;
         }
+
         .modal-content {
             background: linear-gradient(145deg, #1d0933, #0f031b);
             border: 1px solid #b753ff;
             color: white;
             border-radius: 20px;
         }
-        .form-control, .form-select {
+
+        .form-control,
+        .form-select {
             background: rgba(255, 255, 255, 0.08) !important;
             border: 1px solid rgba(190, 120, 255, 0.45) !important;
             color: white !important;
             border-radius: 10px;
         }
-        .form-control:focus, .form-select:focus {
+
+        .form-control:focus,
+        .form-select:focus {
             border-color: #c46aff !important;
             box-shadow: 0 0 12px rgba(174, 70, 255, 0.45) !important;
         }
+
         .form-select option {
             background: #1b0b2b;
             color: white;
         }
+
         .nav-tabs .nav-link {
             color: #d8b4fe;
             border: none;
@@ -69,11 +82,13 @@
             letter-spacing: 1px;
             padding: 12px 20px;
         }
+
         .nav-tabs .nav-link.active {
             color: #f1c2ff;
             background: transparent;
             border-bottom: 3px solid #c46aff;
         }
+
         .unlocked-pill {
             background: rgba(40, 167, 69, 0.2);
             border: 1px solid #28a745;
@@ -83,6 +98,7 @@
             padding: 3px 8px;
             font-family: 'Orbitron', sans-serif;
         }
+
         .locked-pill {
             background: rgba(255, 193, 7, 0.15);
             border: 1px solid #ffc107;
@@ -104,30 +120,32 @@
                 <svg class="campverse-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
                     <defs>
                         <linearGradient id="planetGrad" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stop-color="#f1c2ff"/>
-                            <stop offset="50%" stop-color="#bd5cff"/>
-                            <stop offset="100%" stop-color="#6814d8"/>
+                            <stop offset="0%" stop-color="#f1c2ff" />
+                            <stop offset="50%" stop-color="#bd5cff" />
+                            <stop offset="100%" stop-color="#6814d8" />
                         </linearGradient>
                     </defs>
-                    <circle cx="32" cy="32" r="15" fill="url(#planetGrad)"/>
-                    <ellipse cx="32" cy="32" rx="29" ry="11" fill="none" stroke="#dba0ff" stroke-width="3" transform="rotate(-25 32 32)"/>
-                    <circle cx="32" cy="32" r="8" fill="#e9c7ff" opacity=".35"/>
-                    <path d="M48 10 L51 17 L58 20 L51 23 L48 30 L45 23 L38 20 L45 17 Z" fill="#ffffff"/>
+                    <circle cx="32" cy="32" r="15" fill="url(#planetGrad)" />
+                    <ellipse cx="32" cy="32" rx="29" ry="11" fill="none" stroke="#dba0ff" stroke-width="3"
+                        transform="rotate(-25 32 32)" />
+                    <circle cx="32" cy="32" r="8" fill="#e9c7ff" opacity=".35" />
+                    <path d="M48 10 L51 17 L58 20 L51 23 L48 30 L45 23 L38 20 L45 17 Z" fill="#ffffff" />
                 </svg>
                 <span>CampVerse</span>
             </a>
 
             <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
                 <span class="badge rounded-pill px-3 py-2"
-                      style="background: rgba(255, 193, 7, 0.2); border: 1px solid #ffc107; color: #ffe699; font-family: 'Orbitron', sans-serif;">
+                    style="background: rgba(255, 193, 7, 0.2); border: 1px solid #ffc107; color: #ffe699; font-family: 'Orbitron', sans-serif;">
                     📋 Coordinator: {{ session.get('user_name') }}
                 </span>
-                <button type="button" class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#changeSecretCodeModal"
-                        style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                <button type="button" class="btn btn-outline-warning btn-sm" data-bs-toggle="modal"
+                    data-bs-target="#changeSecretCodeModal"
+                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
                     🔑 Change Secret Passcode
                 </button>
                 <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm"
-                   style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
                     Logout
                 </a>
             </div>
@@ -139,29 +157,33 @@
 
         <!-- Flash messages -->
         {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, msg in messages %}
-                <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show mb-4" role="alert"
-                     style="border-radius: 14px; background: rgba(30, 10, 50, 0.9); border-color: #b753ff; color: #fff;">
-                    {{ msg }}
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
-                </div>
-                {% endfor %}
-            {% endif %}
+        {% if messages %}
+        {% for category, msg in messages %}
+        <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show mb-4"
+            role="alert"
+            style="border-radius: 14px; background: rgba(30, 10, 50, 0.9); border-color: #b753ff; color: #fff;">
+            {{ msg }}
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
         {% endwith %}
 
         <!-- Header & Action -->
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
             <div>
-                <h1 style="font-family: 'Orbitron', sans-serif; font-size: 30px; font-weight: 800; color: #fff; margin-bottom: 4px;">
+                <h1
+                    style="font-family: 'Orbitron', sans-serif; font-size: 30px; font-weight: 800; color: #fff; margin-bottom: 4px;">
                     Event Coordinator Center
                 </h1>
                 <p style="color: #d2bde4; font-size: 17px; margin-bottom: 0;">
-                    Access only assigned events. Authenticate with your event security key to unlock management and submit results.
+                    Access only assigned events. Authenticate with your event security key to unlock management and
+                    submit results.
                 </p>
             </div>
-            <button type="button" class="btn btn-primary px-4 py-2" data-bs-toggle="modal" data-bs-target="#addEventModal"
-                    style="background: linear-gradient(120deg, #a33cff, #8e48dc); border: none; border-radius: 30px; font-family: 'Orbitron', sans-serif; font-size: 14px; font-weight: 600; box-shadow: 0 0 20px rgba(163, 60, 255, 0.4);">
+            <button type="button" class="btn btn-primary px-4 py-2" data-bs-toggle="modal"
+                data-bs-target="#addEventModal"
+                style="background: linear-gradient(120deg, #a33cff, #8e48dc); border: none; border-radius: 30px; font-family: 'Orbitron', sans-serif; font-size: 14px; font-weight: 600; box-shadow: 0 0 20px rgba(163, 60, 255, 0.4);">
                 ➕ Propose New Event
             </button>
         </div>
@@ -197,12 +219,14 @@
         <!-- Tabs Navigation -->
         <ul class="nav nav-tabs mb-4" id="coordTabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="coord-active-tab" data-bs-toggle="tab" data-bs-target="#coord-active-pane" type="button" role="tab">
+                <button class="nav-link active" id="coord-active-tab" data-bs-toggle="tab"
+                    data-bs-target="#coord-active-pane" type="button" role="tab">
                     ⚡ Active Assigned Events ({{ active_events|length }})
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="coord-completed-tab" data-bs-toggle="tab" data-bs-target="#coord-completed-pane" type="button" role="tab">
+                <button class="nav-link" id="coord-completed-tab" data-bs-toggle="tab"
+                    data-bs-target="#coord-completed-pane" type="button" role="tab">
                     📜 Completed Events ({{ completed_events|length }})
                 </button>
             </li>
@@ -219,22 +243,28 @@
                     <div class="row g-2 align-items-center">
                         <div class="col-md-5">
                             <div class="input-group">
-                                <span class="input-group-text bg-transparent text-white border-0" style="color: #b753ff !important;">🔍</span>
-                                <input type="text" id="coordActiveSearch" class="form-control" placeholder="Search assigned events by name, ID, or venue..." onkeyup="filterCoordActiveEvents()">
+                                <span class="input-group-text bg-transparent text-white border-0"
+                                    style="color: #b753ff !important;">🔍</span>
+                                <input type="text" id="coordActiveSearch" class="form-control"
+                                    placeholder="Search assigned events by name, ID, or venue..."
+                                    onkeyup="filterCoordActiveEvents()">
                             </div>
                         </div>
                         <div class="col-md-3">
-                            <select id="coordActiveStatusFilter" class="form-select" onchange="filterCoordActiveEvents()">
+                            <select id="coordActiveStatusFilter" class="form-select"
+                                onchange="filterCoordActiveEvents()">
                                 <option value="">All Approval Statuses</option>
                                 <option value="approved">Approved & Live</option>
                                 <option value="pending">Pending Admin Approval</option>
                             </select>
                         </div>
                         <div class="col-md-2">
-                            <input type="date" id="coordActiveDateFilter" class="form-control" onchange="filterCoordActiveEvents()" title="Filter by event date">
+                            <input type="date" id="coordActiveDateFilter" class="form-control"
+                                onchange="filterCoordActiveEvents()" title="Filter by event date">
                         </div>
                         <div class="col-md-2">
-                            <button class="btn btn-outline-light w-100" onclick="clearCoordActiveFilters()" style="border-radius: 10px;">
+                            <button class="btn btn-outline-light w-100" onclick="clearCoordActiveFilters()"
+                                style="border-radius: 10px;">
                                 Clear Filters
                             </button>
                         </div>
@@ -244,9 +274,11 @@
                 <!-- Active Events Table -->
                 <div class="dash-card">
                     <div class="table-responsive">
-                        <table class="table table-dark table-hover align-middle mb-0" id="coordActiveTable" style="background: transparent;">
+                        <table class="table table-dark table-hover align-middle mb-0" id="coordActiveTable"
+                            style="background: transparent;">
                             <thead>
-                                <tr style="border-bottom: 2px solid rgba(190, 110, 255, 0.4); font-family: 'Orbitron', sans-serif; font-size: 13px; color: #e5b3ff;">
+                                <tr
+                                    style="border-bottom: 2px solid rgba(190, 110, 255, 0.4); font-family: 'Orbitron', sans-serif; font-size: 13px; color: #e5b3ff;">
                                     <th>Event Title & ID</th>
                                     <th>Organizing Dept & Scope</th>
                                     <th>Date & Venue</th>
@@ -258,22 +290,23 @@
                             </thead>
                             <tbody>
                                 {% for event in active_events %}
-                                {% set is_unlocked = (event._id|string in unlocked_events) or (session.get('user_role') == 'admin') %}
-                                <tr class="coord-active-row"
-                                    data-title="{{ event.title|lower }}"
-                                    data-id="{{ event._id|string|lower }}"
-                                    data-venue="{{ event.venue|lower }}"
-                                    data-status="{{ event.status }}"
-                                    data-date="{{ event.date }}">
+                                {% set is_unlocked = (event._id|string in unlocked_events) or (session.get('user_role')
+                                == 'admin') %}
+                                <tr class="coord-active-row" data-title="{{ event.title|lower }}"
+                                    data-id="{{ event._id|string|lower }}" data-venue="{{ event.venue|lower }}"
+                                    data-status="{{ event.status }}" data-date="{{ event.date }}">
                                     <td>
-                                        <div style="font-weight: 700; font-size: 16px; color: #fff;">{{ event.title }}</div>
-                                        <div style="font-size: 11px; color: #a491ba; font-family: 'Orbitron', monospace;">
+                                        <div style="font-weight: 700; font-size: 16px; color: #fff;">{{ event.title }}
+                                        </div>
+                                        <div
+                                            style="font-size: 11px; color: #a491ba; font-family: 'Orbitron', monospace;">
                                             ID: {{ event._id }}
                                         </div>
                                         {% if event.custom_fields %}
                                         <div class="mt-1 d-flex flex-wrap gap-1">
                                             {% for cf in event.custom_fields %}
-                                            <span class="badge" style="background: rgba(140, 45, 230, 0.35); border: 1px solid #b753ff; color: #f5d4ff; font-size: 10px;">
+                                            <span class="badge"
+                                                style="background: rgba(140, 45, 230, 0.35); border: 1px solid #b753ff; color: #f5d4ff; font-size: 10px;">
                                                 {{ cf.label }}: {{ cf.value }}
                                             </span>
                                             {% endfor %}
@@ -281,20 +314,28 @@
                                         {% endif %}
                                     </td>
                                     <td>
-                                        <span class="badge bg-primary px-2 py-1 mb-1">{{ event.organizing_department or 'CSE' }}</span><br>
-                                        <span class="badge bg-secondary" style="font-size: 10px;">{{ event.participation_scope|replace('_', ' ')|title }}</span>
+                                        <span class="badge bg-primary px-2 py-1 mb-1">{{ event.organizing_department or
+                                            'CSE' }}</span><br>
+                                        <span class="badge bg-secondary" style="font-size: 10px;">{{
+                                            event.participation_scope|replace('_', ' ')|title }}</span>
                                     </td>
                                     <td>
-                                        <div style="color: #ffd700; font-size: 14px;">📅 {{ event.date }} {% if event.time %}⏰ {{ event.time }}{% endif %}</div>
+                                        <div style="color: #ffd700; font-size: 14px;">📅 {{ event.date }} {% if
+                                            event.time %}⏰ {{ event.time }}{% endif %}</div>
                                         <div style="font-size: 12px; color: #b7a4c9;">📍 {{ event.venue }}</div>
                                     </td>
                                     <td>
                                         {% if event.status == 'approved' %}
-                                        <span class="badge bg-success" style="font-family: 'Orbitron', sans-serif; font-size: 11px;">APPROVED & LIVE ✓</span>
+                                        <span class="badge bg-success"
+                                            style="font-family: 'Orbitron', sans-serif; font-size: 11px;">APPROVED &
+                                            LIVE ✓</span>
                                         {% elif event.status == 'rejected' %}
-                                        <span class="badge bg-danger" style="font-family: 'Orbitron', sans-serif; font-size: 11px;">REJECTED</span>
+                                        <span class="badge bg-danger"
+                                            style="font-family: 'Orbitron', sans-serif; font-size: 11px;">REJECTED</span>
                                         {% else %}
-                                        <span class="badge bg-warning text-dark" style="font-family: 'Orbitron', sans-serif; font-size: 11px;">PENDING ADMIN ⏳</span>
+                                        <span class="badge bg-warning text-dark"
+                                            style="font-family: 'Orbitron', sans-serif; font-size: 11px;">PENDING ADMIN
+                                            ⏳</span>
                                         {% endif %}
                                     </td>
                                     <td>
@@ -305,8 +346,10 @@
                                         {% endif %}
                                     </td>
                                     <td>
-                                        <a href="{{ url_for('coordinator_event_registrations', event_id=event._id) }}" style="text-decoration: none;">
-                                            <span class="badge bg-info text-dark" style="font-size: 12px; font-weight: 700;">
+                                        <a href="{{ url_for('coordinator_event_registrations', event_id=event._id) }}"
+                                            style="text-decoration: none;">
+                                            <span class="badge bg-info text-dark"
+                                                style="font-size: 12px; font-weight: 700;">
                                                 👥 {{ event.registered_count|default(0) }}
                                             </span>
                                         </a>
@@ -314,33 +357,38 @@
                                     <td>
                                         <div class="d-flex flex-wrap gap-1">
                                             {% if not is_unlocked %}
-                                            <button type="button" class="btn btn-sm btn-outline-warning" onclick="openKeyModal('{{ event._id }}', '{{ event.title }}')" style="border-radius: 8px; font-size: 12px;">
+                                            <button type="button" class="btn btn-sm btn-outline-warning"
+                                                onclick="openKeyModal('{{ event._id }}', '{{ event.title }}')"
+                                                style="border-radius: 8px; font-size: 12px;">
                                                 🔑 Verify Key
                                             </button>
                                             {% else %}
-                                            <button type="button" class="btn btn-sm btn-warning text-dark fw-bold" onclick="openResultsModal('{{ event._id }}', '{{ event.title }}', {{ event.results|default({})|tojson }})" style="border-radius: 8px; font-size: 12px;">
+                                            <button type="button" class="btn btn-sm btn-warning text-dark fw-bold"
+                                                onclick="openResultsModal('{{ event._id }}', '{{ event.title }}', {{ event.results|default({})|tojson }})"
+                                                style="border-radius: 8px; font-size: 12px;">
                                                 🏆 Manage Results
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-info edit-event-btn"
-                                                    data-event-id="{{ event._id }}"
-                                                    data-title="{{ event.title }}"
-                                                    data-category="{{ event.category }}"
-                                                    data-date="{{ event.date }}"
-                                                    data-time="{{ event.time }}"
-                                                    data-venue="{{ event.venue }}"
-                                                    data-deadline="{{ event.deadline }}"
-                                                    data-max-seats="{{ event.max_seats|default(100) }}"
-                                                    data-contact="{{ event.coordinator_contact }}"
-                                                    data-description="{{ event.description }}"
-                                                    data-custom-fields='{{ event.custom_fields|default([])|tojson }}'
-                                                    style="border-radius: 8px; font-size: 12px;">
+                                                data-event-id="{{ event._id }}" data-title="{{ event.title }}"
+                                                data-category="{{ event.category }}" data-date="{{ event.date }}"
+                                                data-time="{{ event.time }}" data-venue="{{ event.venue }}"
+                                                data-deadline="{{ event.deadline }}"
+                                                data-max-seats="{{ event.max_seats if event.max_seats else '' }}"
+                                                data-contact="{{ event.coordinator_contact }}"
+                                                data-description="{{ event.description }}"
+                                                data-custom-fields='{{ event.custom_fields|default([])|tojson }}'
+                                                style="border-radius: 8px; font-size: 12px;">
                                                 ✏️ Edit
                                             </button>
-                                            <a href="{{ url_for('coordinator_announce_results', event_id=event._id) }}" class="btn btn-sm btn-outline-success" style="border-radius: 8px; font-size: 12px;">
+                                            <a href="{{ url_for('coordinator_announce_results', event_id=event._id) }}"
+                                                class="btn btn-sm btn-outline-success"
+                                                style="border-radius: 8px; font-size: 12px;">
                                                 📢 Announce Results
                                             </a>
                                             {% endif %}
-                                            <a href="{{ url_for('coordinator_event_registrations', event_id=event._id) }}" class="btn btn-sm btn-outline-light" style="border-radius: 8px; font-size: 12px;">
+                                            <a href="{{ url_for('coordinator_event_registrations', event_id=event._id) }}"
+                                                class="btn btn-sm btn-outline-light"
+                                                style="border-radius: 8px; font-size: 12px;">
                                                 👥 Regs
                                             </a>
                                         </div>
@@ -371,15 +419,20 @@
                     <div class="row g-2 align-items-center">
                         <div class="col-md-6">
                             <div class="input-group">
-                                <span class="input-group-text bg-transparent text-white border-0" style="color: #6edff6 !important;">🔍</span>
-                                <input type="text" id="coordCompletedSearch" class="form-control" placeholder="Search completed events by name, ID, venue, or winner..." onkeyup="filterCoordCompletedEvents()">
+                                <span class="input-group-text bg-transparent text-white border-0"
+                                    style="color: #6edff6 !important;">🔍</span>
+                                <input type="text" id="coordCompletedSearch" class="form-control"
+                                    placeholder="Search completed events by name, ID, venue, or winner..."
+                                    onkeyup="filterCoordCompletedEvents()">
                             </div>
                         </div>
                         <div class="col-md-4">
-                            <input type="date" id="coordCompletedDateFilter" class="form-control" onchange="filterCoordCompletedEvents()" title="Filter by date">
+                            <input type="date" id="coordCompletedDateFilter" class="form-control"
+                                onchange="filterCoordCompletedEvents()" title="Filter by date">
                         </div>
                         <div class="col-md-2">
-                            <button class="btn btn-outline-light w-100" onclick="clearCoordCompletedFilters()" style="border-radius: 10px;">
+                            <button class="btn btn-outline-light w-100" onclick="clearCoordCompletedFilters()"
+                                style="border-radius: 10px;">
                                 Clear Filters
                             </button>
                         </div>
@@ -396,9 +449,11 @@
                     </div>
 
                     <div class="table-responsive">
-                        <table class="table table-dark table-hover align-middle mb-0" id="coordCompletedTable" style="background: transparent;">
+                        <table class="table table-dark table-hover align-middle mb-0" id="coordCompletedTable"
+                            style="background: transparent;">
                             <thead>
-                                <tr style="border-bottom: 2px solid rgba(190, 110, 255, 0.4); font-family: 'Orbitron', sans-serif; font-size: 13px; color: #6edff6;">
+                                <tr
+                                    style="border-bottom: 2px solid rgba(190, 110, 255, 0.4); font-family: 'Orbitron', sans-serif; font-size: 13px; color: #6edff6;">
                                     <th>Event Title & ID</th>
                                     <th>Date & Venue</th>
                                     <th>Organizing Dept</th>
@@ -409,15 +464,15 @@
                             </thead>
                             <tbody>
                                 {% for event in completed_events %}
-                                <tr class="coord-completed-row"
-                                    data-title="{{ event.title|lower }}"
-                                    data-id="{{ event._id|string|lower }}"
-                                    data-venue="{{ event.venue|lower }}"
+                                <tr class="coord-completed-row" data-title="{{ event.title|lower }}"
+                                    data-id="{{ event._id|string|lower }}" data-venue="{{ event.venue|lower }}"
                                     data-date="{{ event.date }}"
                                     data-winner="{{ (event.results.winner or '')|lower if event.results else '' }}">
                                     <td>
-                                        <div style="font-weight: 700; font-size: 16px; color: #fff;">{{ event.title }}</div>
-                                        <div style="font-size: 11px; color: #a491ba; font-family: 'Orbitron', monospace;">
+                                        <div style="font-weight: 700; font-size: 16px; color: #fff;">{{ event.title }}
+                                        </div>
+                                        <div
+                                            style="font-size: 11px; color: #a491ba; font-family: 'Orbitron', monospace;">
                                             ID: {{ event._id }}
                                         </div>
                                     </td>
@@ -429,89 +484,130 @@
                                         <span class="badge bg-primary">{{ event.organizing_department or 'CSE' }}</span>
                                     </td>
                                     <td>
-                                        {% if event.results and (event.results.status == 'published' or event.results_announced) %}
+                                        {% if event.results and (event.results.status == 'published' or
+                                        event.results_announced) %}
                                         <div style="color: #ffd700; font-weight: bold; font-size: 14px;">
-                                            🥇 1st: {{ event.results.winner }} {% if event.results.winner_usn %}({{ event.results.winner_usn }}){% endif %}
+                                            🥇 1st: {{ event.results.winner }} {% if event.results.winner_usn %}({{
+                                            event.results.winner_usn }}){% endif %}
                                         </div>
                                         {% if event.results.runner_up %}
-                                        <div style="color: #e0e0e0; font-size: 13px;">🥈 2nd: {{ event.results.runner_up }}</div>
+                                        <div style="color: #e0e0e0; font-size: 13px;">🥈 2nd: {{ event.results.runner_up
+                                            }}</div>
                                         {% endif %}
                                         {% else %}
                                         <span class="text-muted" style="font-size: 13px;">No published results</span>
                                         {% endif %}
                                     </td>
                                     <td>
-                                        <span class="badge bg-info text-dark">👥 {{ event.registered_count|default(0) }} Students</span>
+                                        <span class="badge bg-info text-dark">👥 {{ event.registered_count|default(0) }}
+                                            Students</span>
                                     </td>
                                     <td>
-                                        <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#coordCompletedDetailsModal-{{ event._id }}" style="border-radius: 8px;">
-                                            👁️ View Record
-                                        </button>
+                                        <div class="d-flex gap-1 flex-wrap">
+                                            <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal"
+                                                data-bs-target="#coordCompletedDetailsModal-{{ event._id }}"
+                                                style="border-radius: 8px;">
+                                                👁️ View Record
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-warning text-dark fw-bold"
+                                                onclick="openResultsModal('{{ event._id }}', '{{ event.title }}', {{ event.results|default({})|tojson }})"
+                                                style="border-radius: 8px;">
+                                                🏆 {% if event.results and (event.results.status == 'published' or event.results_announced) %}Update / Resend{% else %}Send Results{% endif %}
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
 
                                 <!-- View Completed Modal -->
-                                <div class="modal fade" id="coordCompletedDetailsModal-{{ event._id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal fade" id="coordCompletedDetailsModal-{{ event._id }}" tabindex="-1"
+                                    aria-hidden="true">
                                     <div class="modal-dialog modal-dialog-centered modal-lg">
                                         <div class="modal-content">
                                             <div class="modal-header border-bottom border-secondary">
-                                                <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #6edff6;">
+                                                <h5 class="modal-title"
+                                                    style="font-family: 'Orbitron', sans-serif; color: #6edff6;">
                                                     📜 Completed Event Details: {{ event.title }}
                                                 </h5>
-                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                <button type="button" class="btn-close btn-close-white"
+                                                    data-bs-dismiss="modal"></button>
                                             </div>
                                             <div class="modal-body">
                                                 <div class="alert alert-secondary py-2 mb-3" style="font-size: 13px;">
-                                                    🔒 This event is marked completed and is in read-only mode. Further modifications and coordinator access are disabled.
+                                                    🔒 This event is marked completed and is in read-only mode. Further
+                                                    modifications and coordinator access are disabled.
                                                 </div>
                                                 <div class="row g-3 mb-3">
                                                     <div class="col-md-6">
-                                                        <strong style="color: #e5b3ff;">Event ID:</strong> <code>{{ event._id }}</code><br>
-                                                        <strong style="color: #e5b3ff;">Organizing Dept:</strong> {{ event.organizing_department }}<br>
-                                                        <strong style="color: #e5b3ff;">Date & Time:</strong> {{ event.date }} {{ event.time }}<br>
-                                                        <strong style="color: #e5b3ff;">Venue:</strong> {{ event.venue }}
+                                                        <strong style="color: #e5b3ff;">Event ID:</strong>
+                                                        <code>{{ event._id }}</code><br>
+                                                        <strong style="color: #e5b3ff;">Organizing Dept:</strong> {{
+                                                        event.organizing_department }}<br>
+                                                        <strong style="color: #e5b3ff;">Date & Time:</strong> {{
+                                                        event.date }} {{ event.time }}<br>
+                                                        <strong style="color: #e5b3ff;">Venue:</strong> {{ event.venue
+                                                        }}
                                                     </div>
                                                     <div class="col-md-6">
-                                                        <strong style="color: #e5b3ff;">Scope:</strong> {{ event.participation_scope|replace('_', ' ')|title }}<br>
-                                                        <strong style="color: #e5b3ff;">Total Registrations:</strong> {{ event.registered_count or 0 }}
+                                                        <strong style="color: #e5b3ff;">Scope:</strong> {{
+                                                        event.participation_scope|replace('_', ' ')|title }}<br>
+                                                        <strong style="color: #e5b3ff;">Total Registrations:</strong> {{
+                                                        event.registered_count or 0 }}
                                                     </div>
                                                 </div>
 
-                                                <h6 style="font-family: 'Orbitron', sans-serif; color: #ffd700; margin-top: 16px;">🏆 Results Record</h6>
+                                                <h6
+                                                    style="font-family: 'Orbitron', sans-serif; color: #ffd700; margin-top: 16px;">
+                                                    🏆 Results Record</h6>
                                                 {% if event.results %}
-                                                <div class="p-3 rounded" style="background: rgba(255, 215, 0, 0.08); border: 1px dashed rgba(255, 215, 0, 0.3);">
-                                                    <div><strong>🥇 1st Place (Winner):</strong> {{ event.results.winner }} {% if event.results.winner_usn %}({{ event.results.winner_usn }}){% endif %}</div>
+                                                <div class="p-3 rounded"
+                                                    style="background: rgba(255, 215, 0, 0.08); border: 1px dashed rgba(255, 215, 0, 0.3);">
+                                                    <div><strong>🥇 1st Place (Winner):</strong> {{ event.results.winner
+                                                        }} {% if event.results.winner_usn %}({{ event.results.winner_usn
+                                                        }}){% endif %}</div>
                                                     {% if event.results.runner_up %}
-                                                    <div class="mt-1"><strong>🥈 2nd Place:</strong> {{ event.results.runner_up }} {% if event.results.runner_up_usn %}({{ event.results.runner_up_usn }}){% endif %}</div>
+                                                    <div class="mt-1"><strong>🥈 2nd Place:</strong> {{
+                                                        event.results.runner_up }} {% if event.results.runner_up_usn
+                                                        %}({{ event.results.runner_up_usn }}){% endif %}</div>
                                                     {% endif %}
                                                     {% if event.results.third_place %}
-                                                    <div class="mt-1"><strong>🥉 3rd Place:</strong> {{ event.results.third_place }} {% if event.results.third_place_usn %}({{ event.results.third_place_usn }}){% endif %}</div>
+                                                    <div class="mt-1"><strong>🥉 3rd Place:</strong> {{
+                                                        event.results.third_place }} {% if event.results.third_place_usn
+                                                        %}({{ event.results.third_place_usn }}){% endif %}</div>
                                                     {% endif %}
                                                     {% if event.results.remarks %}
-                                                    <div class="mt-2 text-muted" style="font-size: 13px;"><em>Remarks: {{ event.results.remarks }}</em></div>
+                                                    <div class="mt-2 text-muted" style="font-size: 13px;"><em>Remarks:
+                                                            {{ event.results.remarks }}</em></div>
                                                     {% endif %}
                                                     <div class="mt-2 text-muted" style="font-size: 12px;">
-                                                        Status: <span class="badge bg-success">{{ event.results.status or 'Published' }}</span> • Published By: {{ event.results.published_by or event.results.last_updated_by or 'Coordinator' }}
+                                                        Status: <span class="badge bg-success">{{ event.results.status
+                                                            or 'Published' }}</span> • Published By: {{
+                                                        event.results.published_by or event.results.last_updated_by or
+                                                        'Coordinator' }}
                                                     </div>
                                                 </div>
                                                 {% else %}
                                                 <p class="text-muted">No results recorded.</p>
                                                 {% endif %}
 
-                                                <h6 style="font-family: 'Orbitron', sans-serif; color: #cbb4de; margin-top: 20px;">Activity History</h6>
+                                                <h6
+                                                    style="font-family: 'Orbitron', sans-serif; color: #cbb4de; margin-top: 20px;">
+                                                    Activity History</h6>
                                                 <ul class="list-unstyled" style="font-size: 13px; color: #a491ba;">
                                                     {% for act in event.activity_log or [] %}
-                                                    <li>• {{ act.action }} by {{ act.by }} ({{ act.timestamp|fmt_ts }})</li>
+                                                    <li>• {{ act.action }} by {{ act.by }} ({{ act.timestamp|fmt_ts }})
+                                                    </li>
                                                     {% else %}
                                                     <li>• Event record archived.</li>
                                                     {% endfor %}
                                                 </ul>
                                             </div>
                                             <div class="modal-footer border-top border-secondary">
-                                                <a href="{{ url_for('coordinator_event_registrations', event_id=event._id) }}" class="btn btn-outline-info btn-sm">
+                                                <a href="{{ url_for('coordinator_event_registrations', event_id=event._id) }}"
+                                                    class="btn btn-outline-info btn-sm">
                                                     👥 View Registered Students
                                                 </a>
-                                                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                                                <button type="button" class="btn btn-secondary btn-sm"
+                                                    data-bs-dismiss="modal">Close</button>
                                             </div>
                                         </div>
                                     </div>
@@ -550,12 +646,15 @@
                 <form id="verifyKeyForm" onsubmit="submitKeyVerification(event)">
                     <div class="modal-body">
                         <p style="font-size: 15px; color: #d2bde4;">
-                            To manage event <strong id="verifyEventTitle" style="color: #fff;"></strong>, please enter the unique Event Security Key sent to your registered email address.
+                            To manage event <strong id="verifyEventTitle" style="color: #fff;"></strong>, please enter
+                            the Event Security Key sent to your registered email address.
                         </p>
                         <input type="hidden" id="verifyEventId" name="event_id">
                         <div class="mb-3">
                             <label class="form-label" style="color: #f1c2ff; font-weight: bold;">Security Key *</label>
-                            <input type="text" id="verifySecurityKeyInput" class="form-control" name="security_key" placeholder="e.g. SEC-AB12CD" required autocomplete="off" style="font-family: 'Orbitron', monospace; letter-spacing: 2px; text-transform: uppercase;">
+                            <input type="text" id="verifySecurityKeyInput" class="form-control" name="security_key"
+                                placeholder="e.g. SEC-AB12CD" required autocomplete="off"
+                                style="font-family: 'Orbitron', monospace; letter-spacing: 2px; text-transform: uppercase;">
                             <div class="form-text text-muted" style="font-size: 12px;">
                                 A security key alone never grants access without your logged-in coordinator identity.
                             </div>
@@ -588,71 +687,89 @@
                         <div class="mb-3">
                             <span class="badge bg-primary" id="resultsEventTitleBadge" style="font-size: 13px;"></span>
                             <p class="text-muted mb-0 mt-1" style="font-size: 13px;">
-                                Enter winner details below. You can save as a <strong>Draft</strong> to review later, or <strong>Publish Results</strong> to notify registered students and finalize the event.
+                                Enter winner details below. You can save as a <strong>Draft</strong> to review later, or
+                                <strong>Publish Results</strong> to notify registered students and finalize the event.
                             </p>
                         </div>
 
                         <!-- 1st Place (Winner) -->
-                        <div class="p-3 mb-3 rounded" style="background: rgba(255, 215, 0, 0.1); border: 1px solid rgba(255, 215, 0, 0.35);">
+                        <div class="p-3 mb-3 rounded"
+                            style="background: rgba(255, 215, 0, 0.1); border: 1px solid rgba(255, 215, 0, 0.35);">
                             <h6 style="color: #ffd700; font-family: 'Orbitron', sans-serif; margin-bottom: 12px;">
                                 🥇 1st Place (Winner) *
                             </h6>
                             <div class="row g-2">
                                 <div class="col-md-7">
-                                    <label class="form-label" style="font-size: 13px; color: #fff;">Winner Name *</label>
-                                    <input type="text" class="form-control" name="winner_name" id="res_winner_name" placeholder="Student or Team Name" required>
+                                    <label class="form-label" style="font-size: 13px; color: #fff;">Winner Name
+                                        *</label>
+                                    <input type="text" class="form-control" name="winner_name" id="res_winner_name"
+                                        placeholder="Student or Team Name" required>
                                 </div>
                                 <div class="col-md-5">
-                                    <label class="form-label" style="font-size: 13px; color: #fff;">USN (Optional / Recommended)</label>
-                                    <input type="text" class="form-control" name="winner_usn" id="res_winner_usn" placeholder="e.g. 4HG24CS001" style="text-transform: uppercase;">
+                                    <label class="form-label" style="font-size: 13px; color: #fff;">USN (Optional /
+                                        Recommended)</label>
+                                    <input type="text" class="form-control" name="winner_usn" id="res_winner_usn"
+                                        placeholder="e.g. 4HG24CS001" style="text-transform: uppercase;">
                                 </div>
                             </div>
                         </div>
 
                         <!-- 2nd Place (Runner-Up) -->
-                        <div class="p-3 mb-3 rounded" style="background: rgba(220, 220, 220, 0.08); border: 1px solid rgba(220, 220, 220, 0.25);">
+                        <div class="p-3 mb-3 rounded"
+                            style="background: rgba(220, 220, 220, 0.08); border: 1px solid rgba(220, 220, 220, 0.25);">
                             <h6 style="color: #e0e0e0; font-family: 'Orbitron', sans-serif; margin-bottom: 12px;">
                                 🥈 2nd Place (1st Runner Up) *
                             </h6>
                             <div class="row g-2">
                                 <div class="col-md-7">
-                                    <label class="form-label" style="font-size: 13px; color: #fff;">Runner-up Name *</label>
-                                    <input type="text" class="form-control" name="runner_up_name" id="res_runner_up_name" placeholder="Student or Team Name" required>
+                                    <label class="form-label" style="font-size: 13px; color: #fff;">Runner-up Name
+                                        *</label>
+                                    <input type="text" class="form-control" name="runner_up_name"
+                                        id="res_runner_up_name" placeholder="Student or Team Name" required>
                                 </div>
                                 <div class="col-md-5">
                                     <label class="form-label" style="font-size: 13px; color: #fff;">USN</label>
-                                    <input type="text" class="form-control" name="runner_up_usn" id="res_runner_up_usn" placeholder="e.g. 4HG24EC012" style="text-transform: uppercase;">
+                                    <input type="text" class="form-control" name="runner_up_usn" id="res_runner_up_usn"
+                                        placeholder="e.g. 4HG24EC012" style="text-transform: uppercase;">
                                 </div>
                             </div>
                         </div>
 
                         <!-- 3rd Place (Optional) -->
-                        <div class="p-3 mb-3 rounded" style="background: rgba(205, 127, 50, 0.08); border: 1px solid rgba(205, 127, 50, 0.25);">
+                        <div class="p-3 mb-3 rounded"
+                            style="background: rgba(205, 127, 50, 0.08); border: 1px solid rgba(205, 127, 50, 0.25);">
                             <h6 style="color: #cd7f32; font-family: 'Orbitron', sans-serif; margin-bottom: 12px;">
                                 🥉 3rd Place (2nd Runner Up - Optional)
                             </h6>
                             <div class="row g-2">
                                 <div class="col-md-7">
-                                    <label class="form-label" style="font-size: 13px; color: #fff;">3rd Place Name</label>
-                                    <input type="text" class="form-control" name="third_place_name" id="res_third_place_name" placeholder="Student or Team Name">
+                                    <label class="form-label" style="font-size: 13px; color: #fff;">3rd Place
+                                        Name</label>
+                                    <input type="text" class="form-control" name="third_place_name"
+                                        id="res_third_place_name" placeholder="Student or Team Name">
                                 </div>
                                 <div class="col-md-5">
                                     <label class="form-label" style="font-size: 13px; color: #fff;">USN</label>
-                                    <input type="text" class="form-control" name="third_place_usn" id="res_third_place_usn" placeholder="e.g. 4HG24EE023" style="text-transform: uppercase;">
+                                    <input type="text" class="form-control" name="third_place_usn"
+                                        id="res_third_place_usn" placeholder="e.g. 4HG24EE023"
+                                        style="text-transform: uppercase;">
                                 </div>
                             </div>
                         </div>
 
                         <!-- Remarks -->
                         <div class="mb-3">
-                            <label class="form-label" style="color: #f1c2ff;">Coordinator Remarks & Evaluation Notes</label>
-                            <textarea class="form-control" name="remarks" id="res_remarks" rows="2" placeholder="e.g. Excellent participation, high scores in coding round..."></textarea>
+                            <label class="form-label" style="color: #f1c2ff;">Coordinator Remarks & Evaluation
+                                Notes</label>
+                            <textarea class="form-control" name="remarks" id="res_remarks" rows="2"
+                                placeholder="e.g. Excellent participation, high scores in coding round..."></textarea>
                         </div>
 
                         <div class="form-check mb-2">
-                            <input class="form-check-input" type="checkbox" name="send_email" value="true" id="res_send_email" checked>
+                            <input class="form-check-input" type="checkbox" name="send_email" value="true"
+                                id="res_send_email" checked>
                             <label class="form-check-label text-white" for="res_send_email" style="font-size: 14px;">
-                                📧 Dispatch bulk email notifications to all registered students upon publishing
+                                📧 Dispatch result emails to all eligible students (branch / college-wide based on event scope)
                             </label>
                         </div>
 
@@ -663,7 +780,9 @@
                             <button type="submit" name="action" value="draft" class="btn btn-outline-info">
                                 💾 Save as Draft
                             </button>
-                            <button type="submit" name="action" value="publish" class="btn btn-warning text-dark fw-bold" onclick="return confirm('Publishing will make the results visible to students and mark the event completed. Continue?');">
+                            <button type="submit" name="action" value="publish"
+                                class="btn btn-warning text-dark fw-bold"
+                                onclick="return confirm('Publishing will make the results visible to students and mark the event completed. Continue?');">
                                 🚀 Publish Results
                             </button>
                         </div>
@@ -688,12 +807,14 @@
                         <div class="row g-3 mb-3">
                             <div class="col-md-8">
                                 <label class="form-label" style="color: #f1c2ff;">Event Title *</label>
-                                <input type="text" class="form-control" name="title" placeholder="e.g. AI Innovation Summit" required>
+                                <input type="text" class="form-control" name="title"
+                                    placeholder="e.g. AI Innovation Summit" required>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label" style="color: #f1c2ff;">Category</label>
                                 <select class="form-select" name="category">
                                     <option value="Technical">Technical</option>
+                                    <option value="Non-Technical">Non-technical</option>
                                     <option value="Cultural">Cultural</option>
                                     <option value="Sports">Sports</option>
                                     <option value="Gaming">Gaming / E-Sports</option>
@@ -705,15 +826,41 @@
                         <div class="row g-3 mb-3">
                             <div class="col-md-4">
                                 <label class="form-label" style="color: #f1c2ff;">Date *</label>
-                                <input type="date" class="form-control" name="date" required>
+                                <input type="date" class="form-control" name="date" id="eventDateInput" required>
+                                <small class="text-muted">Pick the date from the calendar (year must be within the next
+                                    5 years).</small>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label" style="color: #f1c2ff;">Time</label>
-                                <input type="time" class="form-control" name="time">
+                                <div class="d-flex gap-1">
+                                    <select class="form-select form-select-sm" id="timeHour"
+                                        onchange="updateEventTime()">
+                                        <option value="">Hr</option>
+                                        {% for h in range(1, 13) %}<option value="{{ h }}">{{ h }}</option>{% endfor %}
+                                    </select>
+                                    <select class="form-select form-select-sm" id="timeMinute"
+                                        onchange="updateEventTime()">
+                                        {% for m in range(0, 60, 5) %}<option value="{{ '%02d' % m }}">{{ '%02d' % m }}
+                                        </option>{% endfor %}
+                                    </select>
+                                    <select class="form-select form-select-sm" id="timeAmPm"
+                                        onchange="updateEventTime()">
+                                        <option value="AM">AM</option>
+                                        <option value="PM">PM</option>
+                                    </select>
+                                </div>
+                                <input type="hidden" name="time" id="eventTime24" value="">
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label" style="color: #f1c2ff;">Max Seats</label>
-                                <input type="number" class="form-control" name="max_seats" value="100" min="1">
+                                <input type="number" class="form-control" name="max_seats" id="maxSeatsInput"
+                                    value="100" min="1">
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input" type="checkbox" name="no_seat_limit" value="1"
+                                        id="noSeatLimit" onchange="toggleSeatLimit()">
+                                    <label class="form-check-label text-white" for="noSeatLimit"
+                                        style="font-size: 12px;">No seat limit (unlimited)</label>
+                                </div>
                             </div>
                         </div>
 
@@ -730,7 +877,8 @@
 
                         <div class="mb-3">
                             <label class="form-label" style="color: #f1c2ff;">Description *</label>
-                            <textarea class="form-control" name="description" rows="3" placeholder="Provide schedule, eligibility, rules..." required></textarea>
+                            <textarea class="form-control" name="description" rows="3"
+                                placeholder="Provide schedule, eligibility, rules..." required></textarea>
                         </div>
 
                         <!-- Custom dynamic boxes -->
@@ -739,7 +887,9 @@
                                 <label class="form-label mb-0" style="color: #f1c2ff; font-weight: bold;">
                                     Custom Event Fields (Optional)
                                 </label>
-                                <button type="button" class="btn btn-outline-info btn-sm" onclick="addCustomFieldBox('addModalCustomContainer')" style="border-radius: 20px; font-size: 12px;">
+                                <button type="button" class="btn btn-outline-info btn-sm"
+                                    onclick="addCustomFieldBox('addModalCustomContainer')"
+                                    style="border-radius: 20px; font-size: 12px;">
                                     ➕ Add Custom Box
                                 </button>
                             </div>
@@ -749,7 +899,8 @@
                     </div>
                     <div class="modal-footer border-top border-secondary">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #a838ff, #7011d0); border: none;">
+                        <button type="submit" class="btn btn-primary"
+                            style="background: linear-gradient(135deg, #a838ff, #7011d0); border: none;">
                             Submit for Approval
                         </button>
                     </div>
@@ -779,6 +930,7 @@
                                 <label class="form-label" style="color: #f1c2ff;">Category</label>
                                 <select class="form-select" name="category" id="edit_category">
                                     <option value="Technical">Technical</option>
+                                    <option value="Non-Technical">Non-technical</option>
                                     <option value="Cultural">Cultural</option>
                                     <option value="Sports">Sports</option>
                                     <option value="Gaming">Gaming / E-Sports</option>
@@ -799,6 +951,13 @@
                             <div class="col-md-4">
                                 <label class="form-label" style="color: #f1c2ff;">Max Seats</label>
                                 <input type="number" class="form-control" name="max_seats" id="edit_max_seats" min="1">
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input" type="checkbox" name="no_seat_limit" value="1"
+                                        id="edit_no_seat_limit"
+                                        onchange="document.getElementById('edit_max_seats').disabled = this.checked;">
+                                    <label class="form-check-label text-white" for="edit_no_seat_limit"
+                                        style="font-size: 12px;">No seat limit (unlimited)</label>
+                                </div>
                             </div>
                         </div>
 
@@ -815,13 +974,17 @@
 
                         <div class="mb-3">
                             <label class="form-label" style="color: #f1c2ff;">Description *</label>
-                            <textarea class="form-control" name="description" id="edit_description" rows="3" required></textarea>
+                            <textarea class="form-control" name="description" id="edit_description" rows="3"
+                                required></textarea>
                         </div>
 
                         <div class="mb-3">
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <label class="form-label mb-0" style="color: #f1c2ff; font-weight: bold;">Custom Event Fields</label>
-                                <button type="button" class="btn btn-outline-info btn-sm" onclick="addCustomFieldBox('editModalCustomContainer')" style="border-radius: 20px; font-size: 12px;">
+                                <label class="form-label mb-0" style="color: #f1c2ff; font-weight: bold;">Custom Event
+                                    Fields</label>
+                                <button type="button" class="btn btn-outline-info btn-sm"
+                                    onclick="addCustomFieldBox('editModalCustomContainer')"
+                                    style="border-radius: 20px; font-size: 12px;">
                                     ➕ Add Custom Box
                                 </button>
                             </div>
@@ -851,15 +1014,18 @@
                     <div class="modal-body">
                         <div class="mb-3">
                             <label class="form-label" style="color: #f1c2ff;">Current Secret Access Code *</label>
-                            <input type="password" class="form-control" name="current_code" required autocomplete="current-password">
+                            <input type="password" class="form-control" name="current_code" required
+                                autocomplete="current-password">
                         </div>
                         <div class="mb-3">
                             <label class="form-label" style="color: #f1c2ff;">New Secret Access Code *</label>
-                            <input type="password" class="form-control" name="new_code" minlength="6" required autocomplete="new-password">
+                            <input type="password" class="form-control" name="new_code" minlength="6" required
+                                autocomplete="new-password">
                         </div>
                         <div class="mb-3">
                             <label class="form-label" style="color: #f1c2ff;">Confirm New Passcode *</label>
-                            <input type="password" class="form-control" name="confirm_code" minlength="6" required autocomplete="new-password">
+                            <input type="password" class="form-control" name="confirm_code" minlength="6" required
+                                autocomplete="new-password">
                         </div>
                     </div>
                     <div class="modal-footer border-top border-secondary">
@@ -874,196 +1040,257 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-    // Dynamic Custom Box Creator
-    function addCustomFieldBox(containerId, initialLabel = '', initialValue = '') {
-        const container = document.getElementById(containerId);
-        const boxId = 'box_' + Math.random().toString(36).substring(2, 9);
-        const html = `
-            <div class="row g-2 align-items-center mb-2 p-2 rounded" id="${boxId}" style="background: rgba(163, 60, 255, 0.1); border: 1px dashed #b753ff;">
-                <div class="col-md-5">
-                    <input type="text" class="form-control" name="custom_label[]" placeholder="Field Name (e.g. Fee)" value="${initialLabel}" required>
+        // Dynamic Custom Box Creator with Editable Reference
+        function addCustomFieldBox(containerId, initialLabel = '', initialValue = '', initialType = 'info', initialRef = '') {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const boxId = 'box_' + Math.random().toString(36).substring(2, 9);
+            const div = document.createElement('div');
+            div.className = 'p-2 mb-2 rounded';
+            div.id = boxId;
+            div.style.background = 'rgba(163, 60, 255, 0.1)';
+            div.style.border = '1px dashed #b753ff';
+            div.innerHTML = `
+                <div class="row g-2 align-items-center mb-1">
+                    <div class="col-md-5">
+                        <small style="color: #e5b3ff; font-size: 11px;">Box Reference / Title</small>
+                        <input type="text" class="form-control form-control-sm box-ref-input" name="custom_label[]" placeholder="e.g. GitHub Link / Team Info" required>
+                    </div>
+                    <div class="col-md-5">
+                        <small style="color: #a8ffb2; font-size: 11px;">What Needs to be Filled (Hint)</small>
+                        <input type="text" class="form-control form-control-sm box-val-input" name="custom_value[]" placeholder="Hint of what user should fill..." required>
+                        <input type="hidden" class="box-hidden-ref" name="custom_reference[]" value="">
+                    </div>
+                    <div class="col-md-2 text-end d-flex gap-1 justify-content-end mt-3">
+                        <button type="button" class="btn btn-sm btn-outline-warning" onclick="toggleEditBoxReference('${boxId}')" title="Edit Box Reference">
+                            ✏️ Ref
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="document.getElementById('${boxId}').remove()" title="Delete">
+                            ❌
+                        </button>
+                    </div>
                 </div>
-                <div class="col-md-6">
-                    <input type="text" class="form-control" name="custom_value[]" placeholder="Value (e.g. Free)" value="${initialValue}" required>
-                </div>
-                <div class="col-md-1 text-center">
-                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="document.getElementById('${boxId}').remove()" title="Delete">
-                        ❌
-                    </button>
-                </div>
-            </div>
-        `;
-        container.insertAdjacentHTML('beforeend', html);
-    }
-
-    // Key Modal Open
-    function openKeyModal(eventId, title) {
-        document.getElementById('verifyEventId').value = eventId;
-        document.getElementById('verifyEventTitle').innerText = title;
-        document.getElementById('verifySecurityKeyInput').value = '';
-        document.getElementById('verifyKeyError').classList.add('d-none');
-        new bootstrap.Modal(document.getElementById('verifyKeyModal')).show();
-    }
-
-    // Key Verification AJAX
-    function submitKeyVerification(e) {
-        e.preventDefault();
-        const eventId = document.getElementById('verifyEventId').value;
-        const key = document.getElementById('verifySecurityKeyInput').value.trim();
-        const errDiv = document.getElementById('verifyKeyError');
-        const submitBtn = document.getElementById('verifyKeySubmitBtn');
-
-        submitBtn.disabled = true;
-        submitBtn.innerText = 'Verifying...';
-
-        const formData = new FormData();
-        formData.append('security_key', key);
-
-        fetch(`/coordinator/events/${eventId}/verify-key`, {
-            method: 'POST',
-            body: formData
-        })
-        .then(res => res.json())
-        .then(data => {
-            submitBtn.disabled = false;
-            submitBtn.innerText = 'Unlock Event';
-            if (data.success) {
-                location.reload();
-            } else {
-                errDiv.innerText = data.message || 'Verification failed.';
-                errDiv.classList.remove('d-none');
-            }
-        })
-        .catch(err => {
-            submitBtn.disabled = false;
-            submitBtn.innerText = 'Unlock Event';
-            errDiv.innerText = 'Error connecting to server. Please try again.';
-            errDiv.classList.remove('d-none');
-        });
-    }
-
-    // Open Results Modal
-    function openResultsModal(eventId, title, existingResults) {
-        const form = document.getElementById('resultsForm');
-        form.action = `/coordinator/events/${eventId}/results/save`;
-        document.getElementById('resultsEventTitleBadge').innerText = title;
-
-        document.getElementById('res_winner_name').value = existingResults.winner || '';
-        document.getElementById('res_winner_usn').value = existingResults.winner_usn || '';
-        document.getElementById('res_runner_up_name').value = existingResults.runner_up || '';
-        document.getElementById('res_runner_up_usn').value = existingResults.runner_up_usn || '';
-        document.getElementById('res_third_place_name').value = existingResults.third_place || '';
-        document.getElementById('res_third_place_usn').value = existingResults.third_place_usn || '';
-        document.getElementById('res_remarks').value = existingResults.remarks || '';
-
-        new bootstrap.Modal(document.getElementById('resultsModal')).show();
-    }
-
-    // Edit Event Listener
-    document.querySelectorAll('.edit-event-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            const id = this.getAttribute('data-event-id');
-            const form = document.getElementById('editEventForm');
-            form.action = `/coordinator/events/${id}/edit`;
-
-            document.getElementById('edit_title').value = this.getAttribute('data-title') || '';
-            document.getElementById('edit_category').value = this.getAttribute('data-category') || 'General';
-            document.getElementById('edit_date').value = this.getAttribute('data-date') || '';
-            document.getElementById('edit_time').value = this.getAttribute('data-time') || '';
-            document.getElementById('edit_venue').value = this.getAttribute('data-venue') || '';
-            document.getElementById('edit_deadline').value = this.getAttribute('data-deadline') || '';
-            document.getElementById('edit_max_seats').value = this.getAttribute('data-max-seats') || 100;
-            document.getElementById('edit_description').value = this.getAttribute('data-description') || '';
-
-            const container = document.getElementById('editModalCustomContainer');
-            container.innerHTML = '';
-            try {
-                const cfs = JSON.parse(this.getAttribute('data-custom-fields') || '[]');
-                cfs.forEach(cf => addCustomFieldBox('editModalCustomContainer', cf.label, cf.value));
-            } catch (e) {}
-
-            new bootstrap.Modal(document.getElementById('editEventModal')).show();
-        });
-    });
-
-    // Filtering Active Assigned Events
-    function filterCoordActiveEvents() {
-        const search = document.getElementById('coordActiveSearch').value.toLowerCase().trim();
-        const status = document.getElementById('coordActiveStatusFilter').value;
-        const date = document.getElementById('coordActiveDateFilter').value;
-        const rows = document.querySelectorAll('.coord-active-row');
-
-        let count = 0;
-        rows.forEach(r => {
-            const title = r.getAttribute('data-title') || '';
-            const id = r.getAttribute('data-id') || '';
-            const venue = r.getAttribute('data-venue') || '';
-            const rStatus = r.getAttribute('data-status') || '';
-            const rDate = r.getAttribute('data-date') || '';
-
-            const mSearch = !search || title.includes(search) || id.includes(search) || venue.includes(search);
-            const mStatus = !status || rStatus === status;
-            const mDate = !date || rDate === date;
-
-            if (mSearch && mStatus && mDate) {
-                r.classList.remove('d-none');
-                count++;
-            } else {
-                r.classList.add('d-none');
-            }
-        });
-
-        const noMatch = document.getElementById('noCoordActiveMatch');
-        if (noMatch) {
-            if (count === 0 && rows.length > 0) noMatch.classList.remove('d-none');
-            else noMatch.classList.add('d-none');
+            `;
+            container.appendChild(div);
+            const refInput = div.querySelector('.box-ref-input');
+            const valInput = div.querySelector('.box-val-input');
+            const hiddenRef = div.querySelector('.box-hidden-ref');
+            refInput.value = initialLabel;
+            valInput.value = initialValue || initialRef || '';
+            hiddenRef.value = initialRef || initialValue || '';
+            valInput.addEventListener('input', () => { hiddenRef.value = valInput.value; });
         }
-    }
 
-    function clearCoordActiveFilters() {
-        document.getElementById('coordActiveSearch').value = '';
-        document.getElementById('coordActiveStatusFilter').value = '';
-        document.getElementById('coordActiveDateFilter').value = '';
-        filterCoordActiveEvents();
-    }
+        function toggleEditBoxReference(boxId) {
+            const box = document.getElementById(boxId);
+            if (!box) return;
+            const refInput = box.querySelector('.box-ref-input');
+            refInput.focus();
+            refInput.select();
+            box.style.borderColor = '#ffd700';
+            setTimeout(() => { box.style.borderColor = '#b753ff'; }, 1200);
+        }
 
-    // Filtering Completed Assigned Events
-    function filterCoordCompletedEvents() {
-        const search = document.getElementById('coordCompletedSearch').value.toLowerCase().trim();
-        const date = document.getElementById('coordCompletedDateFilter').value;
-        const rows = document.querySelectorAll('.coord-completed-row');
+        // Key Modal Open
+        function openKeyModal(eventId, title) {
+            document.getElementById('verifyEventId').value = eventId;
+            document.getElementById('verifyEventTitle').innerText = title;
+            document.getElementById('verifySecurityKeyInput').value = '';
+            document.getElementById('verifyKeyError').classList.add('d-none');
+            new bootstrap.Modal(document.getElementById('verifyKeyModal')).show();
+        }
 
-        let count = 0;
-        rows.forEach(r => {
-            const title = r.getAttribute('data-title') || '';
-            const id = r.getAttribute('data-id') || '';
-            const venue = r.getAttribute('data-venue') || '';
-            const winner = r.getAttribute('data-winner') || '';
-            const rDate = r.getAttribute('data-date') || '';
+        // Key Verification AJAX
+        function submitKeyVerification(e) {
+            e.preventDefault();
+            const eventId = document.getElementById('verifyEventId').value;
+            const key = document.getElementById('verifySecurityKeyInput').value.trim();
+            const errDiv = document.getElementById('verifyKeyError');
+            const submitBtn = document.getElementById('verifyKeySubmitBtn');
 
-            const mSearch = !search || title.includes(search) || id.includes(search) || venue.includes(search) || winner.includes(search);
-            const mDate = !date || rDate === date;
+            submitBtn.disabled = true;
+            submitBtn.innerText = 'Verifying...';
 
-            if (mSearch && mDate) {
-                r.classList.remove('d-none');
-                count++;
-            } else {
-                r.classList.add('d-none');
-            }
+            const formData = new FormData();
+            formData.append('security_key', key);
+
+            fetch(`/coordinator/events/${eventId}/verify-key`, {
+                method: 'POST',
+                body: formData
+            })
+                .then(res => res.json())
+                .then(data => {
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = 'Unlock Event';
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        errDiv.innerText = data.message || 'Verification failed.';
+                        errDiv.classList.remove('d-none');
+                    }
+                })
+                .catch(err => {
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = 'Unlock Event';
+                    errDiv.innerText = 'Error connecting to server. Please try again.';
+                    errDiv.classList.remove('d-none');
+                });
+        }
+
+        // Open Results Modal
+        function openResultsModal(eventId, title, existingResults) {
+            const form = document.getElementById('resultsForm');
+            form.action = `/coordinator/events/${eventId}/results/save`;
+            document.getElementById('resultsEventTitleBadge').innerText = title;
+
+            document.getElementById('res_winner_name').value = existingResults.winner || '';
+            document.getElementById('res_winner_usn').value = existingResults.winner_usn || '';
+            document.getElementById('res_runner_up_name').value = existingResults.runner_up || '';
+            document.getElementById('res_runner_up_usn').value = existingResults.runner_up_usn || '';
+            document.getElementById('res_third_place_name').value = existingResults.third_place || '';
+            document.getElementById('res_third_place_usn').value = existingResults.third_place_usn || '';
+            document.getElementById('res_remarks').value = existingResults.remarks || '';
+
+            new bootstrap.Modal(document.getElementById('resultsModal')).show();
+        }
+
+        // Edit Event Listener
+        function initEventDateLimits() {
+            const d = document.getElementById('eventDateInput');
+            if (!d) return;
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            d.min = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+            d.max = `${now.getFullYear() + 5}-12-31`;
+        }
+        initEventDateLimits();
+
+        function updateEventTime() {
+            const hour = document.getElementById('timeHour').value;
+            const minute = document.getElementById('timeMinute').value;
+            const ampm = document.getElementById('timeAmPm').value;
+            const out = document.getElementById('eventTime24');
+            if (!hour) { out.value = ''; return; }
+            let h = parseInt(hour, 10) % 12;
+            if (ampm === 'PM') h += 12;
+            out.value = `${String(h).padStart(2, '0')}:${minute}`;
+        }
+
+        function toggleSeatLimit() {
+            const box = document.getElementById('noSeatLimit');
+            const input = document.getElementById('maxSeatsInput');
+            input.disabled = box.checked;
+            if (box.checked) { input.value = ''; } else if (!input.value) { input.value = 100; }
+        }
+
+        document.querySelectorAll('.edit-event-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const id = this.getAttribute('data-event-id');
+                const form = document.getElementById('editEventForm');
+                form.action = `/coordinator/events/${id}/edit`;
+
+                document.getElementById('edit_title').value = this.getAttribute('data-title') || '';
+                document.getElementById('edit_category').value = this.getAttribute('data-category') || 'General';
+                document.getElementById('edit_date').value = this.getAttribute('data-date') || '';
+                document.getElementById('edit_time').value = this.getAttribute('data-time') || '';
+                document.getElementById('edit_venue').value = this.getAttribute('data-venue') || '';
+                document.getElementById('edit_deadline').value = this.getAttribute('data-deadline') || '';
+                document.getElementById('edit_max_seats').value = this.getAttribute('data-max-seats') || '';
+                const unlimited = !this.getAttribute('data-max-seats');
+                document.getElementById('edit_no_seat_limit').checked = unlimited;
+                document.getElementById('edit_max_seats').disabled = unlimited;
+                document.getElementById('edit_description').value = this.getAttribute('data-description') || '';
+
+                const container = document.getElementById('editModalCustomContainer');
+                container.innerHTML = '';
+                try {
+                    const cfs = JSON.parse(this.getAttribute('data-custom-fields') || '[]');
+                    cfs.forEach(cf => addCustomFieldBox('editModalCustomContainer', cf.label || '', cf.value || '', cf.box_type || 'info', cf.reference || ''));
+                } catch (e) { }
+
+                new bootstrap.Modal(document.getElementById('editEventModal')).show();
+            });
         });
 
-        const noMatch = document.getElementById('noCoordCompletedMatch');
-        if (noMatch) {
-            if (count === 0 && rows.length > 0) noMatch.classList.remove('d-none');
-            else noMatch.classList.add('d-none');
-        }
-    }
+        // Filtering Active Assigned Events
+        function filterCoordActiveEvents() {
+            const search = document.getElementById('coordActiveSearch').value.toLowerCase().trim();
+            const status = document.getElementById('coordActiveStatusFilter').value;
+            const date = document.getElementById('coordActiveDateFilter').value;
+            const rows = document.querySelectorAll('.coord-active-row');
 
-    function clearCoordCompletedFilters() {
-        document.getElementById('coordCompletedSearch').value = '';
-        document.getElementById('coordCompletedDateFilter').value = '';
-        filterCoordCompletedEvents();
-    }
+            let count = 0;
+            rows.forEach(r => {
+                const title = r.getAttribute('data-title') || '';
+                const id = r.getAttribute('data-id') || '';
+                const venue = r.getAttribute('data-venue') || '';
+                const rStatus = r.getAttribute('data-status') || '';
+                const rDate = r.getAttribute('data-date') || '';
+
+                const mSearch = !search || title.includes(search) || id.includes(search) || venue.includes(search);
+                const mStatus = !status || rStatus === status;
+                const mDate = !date || rDate === date;
+
+                if (mSearch && mStatus && mDate) {
+                    r.classList.remove('d-none');
+                    count++;
+                } else {
+                    r.classList.add('d-none');
+                }
+            });
+
+            const noMatch = document.getElementById('noCoordActiveMatch');
+            if (noMatch) {
+                if (count === 0 && rows.length > 0) noMatch.classList.remove('d-none');
+                else noMatch.classList.add('d-none');
+            }
+        }
+
+        function clearCoordActiveFilters() {
+            document.getElementById('coordActiveSearch').value = '';
+            document.getElementById('coordActiveStatusFilter').value = '';
+            document.getElementById('coordActiveDateFilter').value = '';
+            filterCoordActiveEvents();
+        }
+
+        // Filtering Completed Assigned Events
+        function filterCoordCompletedEvents() {
+            const search = document.getElementById('coordCompletedSearch').value.toLowerCase().trim();
+            const date = document.getElementById('coordCompletedDateFilter').value;
+            const rows = document.querySelectorAll('.coord-completed-row');
+
+            let count = 0;
+            rows.forEach(r => {
+                const title = r.getAttribute('data-title') || '';
+                const id = r.getAttribute('data-id') || '';
+                const venue = r.getAttribute('data-venue') || '';
+                const winner = r.getAttribute('data-winner') || '';
+                const rDate = r.getAttribute('data-date') || '';
+
+                const mSearch = !search || title.includes(search) || id.includes(search) || venue.includes(search) || winner.includes(search);
+                const mDate = !date || rDate === date;
+
+                if (mSearch && mDate) {
+                    r.classList.remove('d-none');
+                    count++;
+                } else {
+                    r.classList.add('d-none');
+                }
+            });
+
+            const noMatch = document.getElementById('noCoordCompletedMatch');
+            if (noMatch) {
+                if (count === 0 && rows.length > 0) noMatch.classList.remove('d-none');
+                else noMatch.classList.add('d-none');
+            }
+        }
+
+        function clearCoordCompletedFilters() {
+            document.getElementById('coordCompletedSearch').value = '';
+            document.getElementById('coordCompletedDateFilter').value = '';
+            filterCoordCompletedEvents();
+        }
     </script>
 </body>
+
 </html>

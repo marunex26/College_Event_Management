@@ -266,7 +266,10 @@
                                     data-coordinator="{{ (event.coordinator_name or '')|lower }}"
                                     data-status="{{ event.status }}">
                                     <td>
-                                        <div style="font-weight: 700; font-size: 16px; color: #fff;">{{ event.title }}</div>
+                                        <a href="#" data-bs-toggle="modal" data-bs-target="#adminEventDetailsModal-{{ event._id }}"
+                                           style="font-weight: 700; font-size: 16px; color: #f1c2ff; text-decoration: none;">
+                                            {{ event.title }}
+                                        </a>
                                         <div style="font-size: 11px; color: #a491ba; font-family: 'Orbitron', monospace;">
                                             ID: {{ event._id }}
                                         </div>
@@ -328,12 +331,84 @@
                                                 </button>
                                             </form>
                                             {% endif %}
+                                            <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal"
+                                                data-bs-target="#adminEventDetailsModal-{{ event._id }}">
+                                                👁️ Details
+                                            </button>
                                             <a href="{{ url_for('coordinator_event_registrations', event_id=event._id) }}" class="btn btn-sm btn-outline-light">
                                                 👥 Regs
                                             </a>
                                         </div>
                                     </td>
                                 </tr>
+
+                                <!-- Admin Event Details & Results Modal -->
+                                <div class="modal fade" id="adminEventDetailsModal-{{ event._id }}" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered modal-lg">
+                                        <div class="modal-content" style="background: linear-gradient(145deg, #1b0a2e, #10061d); border: 1px solid #b753ff; color: white; border-radius: 20px;">
+                                            <div class="modal-header border-bottom border-secondary">
+                                                <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">
+                                                    🎪 {{ event.title }}
+                                                </h5>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body p-4">
+                                                <div class="row g-3 mb-3">
+                                                    <div class="col-md-6">
+                                                        <strong style="color: #e5b3ff;">Event ID:</strong> <code>{{ event._id }}</code><br>
+                                                        <strong style="color: #e5b3ff;">Organizing Dept:</strong> {{ event.organizing_department or 'CSE' }}<br>
+                                                        <strong style="color: #e5b3ff;">Category:</strong> {{ event.category }}<br>
+                                                        <strong style="color: #e5b3ff;">Date &amp; Time:</strong> {{ event.date }} {{ event.time or '' }}<br>
+                                                        <strong style="color: #e5b3ff;">Venue:</strong> {{ event.venue }}
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <strong style="color: #e5b3ff;">Status:</strong> {{ event.status|title }}<br>
+                                                        <strong style="color: #e5b3ff;">Scope:</strong> {{ event.participation_scope|replace('_', ' ')|title }}<br>
+                                                        <strong style="color: #e5b3ff;">Coordinator:</strong> {{ event.coordinator_name or 'Unassigned' }} ({{ event.coordinator_email or '—' }})<br>
+                                                        <strong style="color: #e5b3ff;">Capacity:</strong> {% if event.max_seats %}{{ event.max_seats }} seats{% else %}Unlimited{% endif %}<br>
+                                                        <strong style="color: #e5b3ff;">Registrations:</strong> {{ event.registered_count or 0 }}
+                                                    </div>
+                                                </div>
+
+                                                <h6 style="font-family: 'Orbitron', sans-serif; color: #ffd700; margin-top: 12px;">Description</h6>
+                                                <p style="color: #d1bddf; white-space: pre-line;">{{ event.description }}</p>
+
+                                                {% if event.custom_fields %}
+                                                <h6 style="font-family: 'Orbitron', sans-serif; color: #6edff6; margin-top: 12px;">Custom Event Boxes</h6>
+                                                <div class="p-2 rounded mb-3" style="background: rgba(255,255,255,0.05);">
+                                                    {% for cf in event.custom_fields %}
+                                                    <div><strong>{{ cf.label }}:</strong> {{ cf.value or cf.reference }}</div>
+                                                    {% endfor %}
+                                                </div>
+                                                {% endif %}
+
+                                                {% if event.status == 'completed' or event.results_announced or event.results %}
+                                                <h6 style="font-family: 'Orbitron', sans-serif; color: #ffd700; margin-top: 16px;">🏆 Event Results</h6>
+                                                {% if event.results and (event.results.winner or event.results_announced) %}
+                                                <div class="p-3 rounded" style="background: rgba(255, 215, 0, 0.1); border: 1px dashed rgba(255, 215, 0, 0.4);">
+                                                    <div>🥇 <strong>1st Place:</strong> {{ event.results.winner }} {% if event.results.winner_usn %}({{ event.results.winner_usn }}){% endif %}</div>
+                                                    {% if event.results.runner_up %}
+                                                    <div class="mt-1">🥈 <strong>2nd Place:</strong> {{ event.results.runner_up }} {% if event.results.runner_up_usn %}({{ event.results.runner_up_usn }}){% endif %}</div>
+                                                    {% endif %}
+                                                    {% if event.results.third_place %}
+                                                    <div class="mt-1">🥉 <strong>3rd Place:</strong> {{ event.results.third_place }} {% if event.results.third_place_usn %}({{ event.results.third_place_usn }}){% endif %}</div>
+                                                    {% endif %}
+                                                    {% if event.results.remarks %}
+                                                    <div class="mt-2 text-muted" style="font-size: 13px;"><em>Remarks: {{ event.results.remarks }}</em></div>
+                                                    {% endif %}
+                                                </div>
+                                                {% else %}
+                                                <p class="text-muted mb-0">Event completed — results have not been published yet.</p>
+                                                {% endif %}
+                                                {% endif %}
+                                            </div>
+                                            <div class="modal-footer border-top border-secondary">
+                                                <a href="{{ url_for('coordinator_event_registrations', event_id=event._id) }}" class="btn btn-outline-info btn-sm">👥 View Registrations</a>
+                                                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                                 {% else %}
                                 <tr id="noAdminEventsFallback">
                                     <td colspan="8" class="text-center py-4 text-muted">No events submitted yet.</td>
@@ -386,7 +461,7 @@
                                                 <div>📅 <strong>Date:</strong> {{ event.date }} at {{ event.time }}</div>
                                                 <div>📍 <strong>Venue:</strong> {{ event.venue }}</div>
                                                 <div>🌐 <strong>Scope:</strong> {{ event.participation_scope|replace('_', ' ')|title }}</div>
-                                                <div>👥 <strong>Capacity:</strong> {{ event.max_seats }} seats</div>
+                                                <div>👥 <strong>Capacity:</strong> {% if event.max_seats %}{{ event.max_seats }} seats{% else %}Unlimited{% endif %}</div>
                                             </div>
                                         </div>
 
@@ -424,16 +499,29 @@
             <!-- TAB 3: STUDENT DIRECTORY -->
             <div class="tab-pane fade" id="students-pane" role="tabpanel">
                 <div class="dash-card">
-                    <div class="row align-items-center g-3 mb-3">
-                        <div class="col-md-6">
+                    <div class="row align-items-center g-2 mb-3">
+                        <div class="col-md-4">
                             <h3 style="font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 0;">
                                 🎓 Verified Student Directory ({{ students|length }})
                             </h3>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <input type="text" id="adminStudentSearch" class="form-control"
-                                   placeholder="🔍 Search students by name, USN, department, email, or phone..."
-                                   onkeyup="filterAdminStudents()">
+                                   placeholder="🔍 Search by name, USN, email, or phone..."
+                                   oninput="filterAdminStudents()">
+                        </div>
+                        <div class="col-md-2">
+                            <select id="adminStudentDeptFilter" class="form-select" onchange="filterAdminStudents()">
+                                <option value="">All Departments</option>
+                                {% for dept in standard_departments %}
+                                <option value="{{ dept }}">{{ dept }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" class="btn btn-outline-light w-100" onclick="clearAdminStudentFilters()" style="border-radius: 10px;">
+                                Clear Filters
+                            </button>
                         </div>
                     </div>
 
@@ -454,6 +542,7 @@
                             <tbody>
                                 {% for s in students %}
                                 <tr class="admin-student-row"
+                                    data-dept="{{ (s.department or 'CSE')|upper }}"
                                     data-search="{{ ((s.name or '') ~ ' ' ~ (s.usn or '') ~ ' ' ~ (s.department or '') ~ ' ' ~ (s.email or '') ~ ' ' ~ (s.phone or ''))|lower }}"
                                     style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
                                     <td><strong style="color: #fff;">{{ s.name }}</strong></td>
@@ -578,6 +667,9 @@
                                 {% endfor %}
                             </tbody>
                         </table>
+                        <div id="noAdminStudentsMatch" class="text-center py-4 text-muted d-none">
+                            🔍 No students found matching your search and department filter.
+                        </div>
                     </div>
                     {% endif %}
                 </div>
@@ -670,13 +762,19 @@
     }
 
     function filterAdminStudents() {
-        const search = document.getElementById('adminStudentSearch').value.toLowerCase().trim();
+        const searchEl = document.getElementById('adminStudentSearch');
+        const deptEl = document.getElementById('adminStudentDeptFilter');
+        const search = searchEl ? searchEl.value.toLowerCase().trim() : '';
+        const dept = deptEl ? deptEl.value.toUpperCase().trim() : '';
         const rows = document.querySelectorAll('.admin-student-row');
         let matchCount = 0;
 
         rows.forEach(r => {
             const hay = r.getAttribute('data-search') || '';
-            if (!search || hay.includes(search)) {
+            const rDept = (r.getAttribute('data-dept') || '').toUpperCase();
+            const mSearch = !search || hay.includes(search);
+            const mDept = !dept || rDept === dept || (dept === 'AI&ML' && rDept === 'AIML');
+            if (mSearch && mDept) {
                 r.classList.remove('d-none');
                 matchCount++;
             } else {
@@ -689,6 +787,14 @@
             if (matchCount === 0 && rows.length > 0) noMatch.classList.remove('d-none');
             else noMatch.classList.add('d-none');
         }
+    }
+
+    function clearAdminStudentFilters() {
+        const searchEl = document.getElementById('adminStudentSearch');
+        const deptEl = document.getElementById('adminStudentDeptFilter');
+        if (searchEl) searchEl.value = '';
+        if (deptEl) deptEl.value = '';
+        filterAdminStudents();
     }
     </script>
 </body>

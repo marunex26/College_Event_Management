@@ -159,7 +159,7 @@
             </div>
             <div class="col-6 col-md-3">
                 <div class="stat-box" style="border-color: #28a745;">
-                    <div class="stat-number" style="color: #75f096;">{{ event.max_seats|default('—') }}</div>
+                    <div class="stat-number" style="color: #75f096;">{{ (event.max_seats or 'Unlimited')|default('—') }}</div>
                     <small class="text-success">Max Seats</small>
                 </div>
             </div>

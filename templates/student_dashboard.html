@@ -393,7 +393,8 @@
 
                                         <!-- Register / Registered Button -->
                                         {% if event._id|string in registered_ids %}
-                                        <button class="btn btn-success w-50 disabled" style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                                        <button type="button" class="btn btn-success w-50" data-bs-toggle="modal" data-bs-target="#regInfoModal-{{ event._id }}"
+                                                style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
                                             Registered ✓
                                         </button>
                                         {% elif not event.is_eligible %}
@@ -415,6 +416,46 @@
                         </div>
 
                     </div>
+
+                    <!-- REGISTRATION INFO MODAL (Shows who registered the student) -->
+                    {% if event._id|string in registered_ids %}
+                    {% set my_reg = my_regs_by_event.get(event._id|string) %}
+                    <div class="modal fade" id="regInfoModal-{{ event._id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content" style="background: linear-gradient(145deg, #1d0933, #0f031b); border: 1px solid #28a745; color: white; border-radius: 20px;">
+                                <div class="modal-header border-bottom border-secondary">
+                                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #75f096; font-size: 16px;">
+                                        🎫 Registration Details: {{ event.title }}
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body p-4">
+                                    {% if my_reg %}
+                                    <div class="p-3 rounded mb-3" style="background: rgba(40, 167, 69, 0.14); border: 1px dashed #28a745;">
+                                        <div class="mb-2">
+                                            <strong>👤 Registered By:</strong>
+                                            <span style="color: #fff;">{{ my_reg.registered_by_name or my_reg.participant_name or my_reg.student_name }}</span>
+                                            (<span style="font-family: 'Orbitron', sans-serif; color: #a3e635;">{{ my_reg.registered_by_usn or my_reg.participant_usn or '—' }}</span>)
+                                        </div>
+                                        <div><strong>👥 Total Participants:</strong> {{ my_reg.num_participants|default(1) }}</div>
+                                        {% if my_reg.team_members %}
+                                        <div class="mt-2 pt-2 border-top border-success">
+                                            <strong style="color: #a3e635; font-size: 13px;">Team Members:</strong>
+                                            {% for tm in my_reg.team_members %}
+                                            <div style="font-size: 13px;">• {{ tm.name }} (<span style="font-family: 'Orbitron', sans-serif;">{{ tm.usn }}</span>)</div>
+                                            {% endfor %}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div class="modal-footer border-top border-secondary">
+                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
 
                     <!-- VIEW DETAILS MODAL -->
                     <div class="modal fade" id="eventDetailsModal-{{ event._id }}" tabindex="-1" aria-hidden="true">
@@ -485,8 +526,10 @@
                                     </h5>
                                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                                 </div>
-                                <form method="POST" action="{{ url_for('register_for_event', event_id=event._id) }}">
+                                <form method="POST" action="{{ url_for('register_for_event', event_id=event._id) }}"
+                                      onsubmit="return validateRegistrationForm(event, '{{ event._id }}');" novalidate>
                                     <div class="modal-body p-4">
+                                        <div class="alert alert-danger d-none py-2 reg-general-error" data-field="general" style="font-size: 13px;"></div>
 
                                         <div class="mb-3">
                                             <label class="form-label" style="color: #f1ddff;">Number of Participants (1 to 10) *</label>
@@ -508,16 +551,17 @@
                                                     <input type="text" name="reg_name" class="form-control"
                                                            value="{{ session.get('user_name', '') }}"
                                                            placeholder="Your full name" required>
+                                                    <div class="text-danger small mt-1 d-none field-error-msg" data-field="reg_name"></div>
                                                 </div>
                                                 <div class="col-md-6">
                                                     <label class="form-label" style="color: #f1ddff; font-size: 13px;">USN (Valid College USN) *</label>
                                                     <input type="text" name="reg_usn" class="form-control"
                                                            value="{{ session.get('user_usn', '') }}"
                                                            placeholder="e.g. 4HG24CS001" maxlength="15"
-                                                           pattern="^4[A-Za-z]{2}\d{2}[A-Za-z]{2,3}\d{3}[A-Za-z]*$"
-                                                           title="Must be a valid USN like 4HG24CS001"
                                                            style="text-transform: uppercase;"
+                                                           oninput="this.value = this.value.toUpperCase()"
                                                            required>
+                                                    <div class="text-danger small mt-1 d-none field-error-msg" data-field="reg_usn"></div>
                                                 </div>
                                                 <div class="col-12 mt-2">
                                                     <label class="form-label" style="color: #f1ddff; font-size: 13px;">Phone Number *</label>
@@ -525,12 +569,31 @@
                                                            value="{{ session.get('user_phone', '') }}"
                                                            placeholder="10-digit mobile number"
                                                            required>
+                                                    <div class="text-danger small mt-1 d-none field-error-msg" data-field="reg_phone"></div>
                                                 </div>
                                             </div>
                                         </div>
 
                                         <!-- Container for Additional Team Members (Participants 2..N) -->
                                         <div id="team_container_{{ event._id }}"></div>
+
+                                        <!-- Custom Student Input Boxes (Added by Event Creator) -->
+                                        {% set student_boxes = (event.custom_fields or []) | selectattr('box_type', 'equalto', 'student_input') | list %}
+                                        {% if student_boxes %}
+                                        <div class="p-3 mb-3 rounded" style="background: rgba(0, 210, 255, 0.08); border: 1px dashed #00d2ff;">
+                                            <h6 style="font-family: 'Orbitron', sans-serif; font-size: 13px; color: #6edff6; font-weight: bold; margin-bottom: 12px;">
+                                                📝 Additional Information Requested
+                                            </h6>
+                                            {% for cf in student_boxes %}
+                                            <div class="mb-2">
+                                                <label class="form-label" style="color: #f1ddff; font-size: 13px;">{{ cf.label }} *</label>
+                                                <input type="hidden" name="custom_response_label[]" value="{{ cf.label }}">
+                                                <input type="text" name="custom_response_value[]" class="form-control"
+                                                       placeholder="{{ cf.reference or cf.value or 'Enter ' ~ cf.label }}" required>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                        {% endif %}
 
                                     </div>
                                     <div class="modal-footer border-top border-secondary">
@@ -881,22 +944,76 @@
                             <input type="text" name="team_name[]" class="form-control"
                                    placeholder="Full name" required
                                    style="background: rgba(255,255,255,0.08); border: 1px solid rgba(190,120,255,0.45); color: white; border-radius: 10px;">
+                            <div class="text-danger small mt-1 d-none field-error-msg" data-field="team_name_${i}"></div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label text-white-50" style="font-size: 13px;">Participant ${i} USN *</label>
                             <input type="text" name="team_usn[]" class="form-control"
                                    placeholder="e.g. 4HG24CS00${i}" maxlength="15"
-                                   pattern="^4[A-Za-z]{2}\\d{2}[A-Za-z]{2,3}\\d{3}[A-Za-z]*$"
-                                   title="Must be a valid college USN starting with 4 (e.g. 4HG24CS001)"
                                    style="background: rgba(255,255,255,0.08); border: 1px solid rgba(190,120,255,0.45); color: white; border-radius: 10px; text-transform: uppercase;"
                                    oninput="this.value = this.value.toUpperCase()"
                                    required>
+                            <div class="text-danger small mt-1 d-none field-error-msg" data-field="team_usn_${i}"></div>
                         </div>
                     </div>
                 `;
                 container.appendChild(card);
             }
         }
+    }
+
+    function validateRegistrationForm(e, eventId) {
+        e.preventDefault();
+        const form = e.target;
+        // Clear previous errors
+        form.querySelectorAll('.field-error-msg, .reg-general-error').forEach(el => {
+            el.textContent = '';
+            el.classList.add('d-none');
+        });
+        form.querySelectorAll('.form-control').forEach(inp => {
+            inp.style.borderColor = '';
+        });
+
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const origText = submitBtn ? submitBtn.textContent : '';
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Checking...'; }
+
+        fetch(`/student/events/${eventId}/validate-registration`, {
+            method: 'POST',
+            body: new FormData(form)
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.ok) {
+                form.onsubmit = null;
+                form.submit();
+            } else {
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origText; }
+                const fieldKey = data.field || 'general';
+                const errBox = form.querySelector(`[data-field="${fieldKey}"]`);
+                if (errBox) {
+                    errBox.textContent = data.error || 'Invalid input.';
+                    errBox.classList.remove('d-none');
+                    const inputEl = errBox.previousElementSibling;
+                    if (inputEl && inputEl.classList.contains('form-control')) {
+                        inputEl.style.borderColor = '#ff4d6d';
+                        inputEl.focus();
+                    }
+                } else {
+                    const genBox = form.querySelector('.reg-general-error');
+                    if (genBox) {
+                        genBox.textContent = data.error || 'Validation failed.';
+                        genBox.classList.remove('d-none');
+                    }
+                }
+            }
+        })
+        .catch(() => {
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origText; }
+            form.onsubmit = null;
+            form.submit();
+        });
+        return false;
     }
     </script>
 </body>
