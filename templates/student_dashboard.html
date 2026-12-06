@@ -122,13 +122,13 @@
     </style>
 </head>
 
-<body class="dashboard-body">
+<body class="dashboard-body dash-page">
 
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark custom-navbar sticky-top">
         <div class="container-fluid px-lg-5">
             <a class="navbar-brand brand-name" href="{{ url_for('student_dashboard') }}">
-                <svg class="campverse-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                <svg class="campverse-logo logo-dark" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
                     <defs>
                         <linearGradient id="planetGradient" x1="0" y1="0" x2="1" y2="1">
                             <stop offset="0%" stop-color="#f1c2ff"/>
@@ -140,6 +140,19 @@
                     <ellipse cx="32" cy="32" rx="29" ry="11" fill="none" stroke="#dba0ff" stroke-width="3" transform="rotate(-25 32 32)"/>
                     <circle cx="32" cy="32" r="8" fill="#e9c7ff" opacity=".35"/>
                     <path d="M48 10 L51 17 L58 20 L51 23 L48 30 L45 23 L38 20 L45 17 Z" fill="#ffffff"/>
+                </svg>
+                <svg class="campverse-logo logo-light" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="planetGradientLight" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#fde047"/>
+                            <stop offset="55%" stop-color="#f59e0b"/>
+                            <stop offset="100%" stop-color="#7b2cbf"/>
+                        </linearGradient>
+                    </defs>
+                    <circle cx="32" cy="32" r="15" fill="url(#planetGradientLight)"/>
+                    <ellipse cx="32" cy="32" rx="29" ry="11" fill="none" stroke="#d97706" stroke-width="3" transform="rotate(-25 32 32)"/>
+                    <circle cx="32" cy="32" r="8" fill="#fef08a" opacity=".45"/>
+                    <path d="M48 10 L51 17 L58 20 L51 23 L48 30 L45 23 L38 20 L45 17 Z" fill="#f59e0b"/>
                 </svg>
                 <span>CampVerse</span>
             </a>
@@ -153,6 +166,14 @@
                       style="background: rgba(0, 210, 255, 0.2); border: 1px solid #00d2ff; color: #7fe6ff; font-family: 'Orbitron', sans-serif;">
                     🏛️ Dept: {{ student_department }}
                 </span>
+                <button type="button" id="themeToggleBtn" class="btn btn-outline-light btn-sm" onclick="toggleCampVerseTheme()"
+                        style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                    ☀️ Light
+                </button>
+                <a href="{{ url_for('home') }}" class="btn btn-outline-light btn-sm"
+                   style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                    ← Back to Home
+                </a>
                 <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm"
                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
                     Logout
@@ -226,6 +247,11 @@
             <li class="nav-item" role="presentation">
                 <button class="nav-link px-4 py-2" id="results-tab" data-bs-toggle="pill" data-bs-target="#results-view" type="button" role="tab">
                     🏆 Results &amp; History ({{ completed_events|length }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link px-4 py-2" id="history-tab" data-bs-toggle="pill" data-bs-target="#all-history-view" type="button" role="tab">
+                    📜 All Events History ({{ all_events|length }})
                 </button>
             </li>
         </ul>
@@ -674,6 +700,11 @@
                                 {% endif %}
                             </div>
 
+                            {% if reg.is_completed or reg.is_cancelled %}
+                            <div class="alert alert-secondary py-2 px-3 mb-0 text-center" style="border-radius: 25px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.2); color: #d6c8eb; font-family: 'Orbitron', sans-serif; font-size: 11px;">
+                                🔒 {% if reg.is_cancelled %}Event Cancelled{% else %}Event Completed{% endif %} — Registration Locked
+                            </div>
+                            {% else %}
                             <button type="button"
                                     class="btn btn-outline-info w-100"
                                     style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 12px;"
@@ -681,9 +712,11 @@
                                     data-bs-target="#modifyRegModal{{ reg._id }}">
                                 ✏️ Modify Registration
                             </button>
+                            {% endif %}
                         </div>
                     </div>
 
+                    {% if not (reg.is_completed or reg.is_cancelled) %}
                     <!-- Modify Registration Modal -->
                     <div class="modal fade" id="modifyRegModal{{ reg._id }}" tabindex="-1" aria-hidden="true">
                         <div class="modal-dialog modal-dialog-centered">
@@ -739,6 +772,7 @@
                             </div>
                         </div>
                     </div>
+                    {% endif %}
                     {% endfor %}
                 </div>
                 {% else %}
@@ -820,6 +854,65 @@
                 </div>
                 {% endif %}
 
+            </div>
+
+            <!-- TAB 4: ALL EVENTS HISTORY WITH BRANCH SCOPE -->
+            <div class="tab-pane fade" id="all-history-view" role="tabpanel">
+                {% if all_events %}
+                <div class="row g-4">
+                    {% for event in all_events %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="dash-card h-100" style="border-color: {% if event.is_completed %}rgba(255, 215, 0, 0.5){% elif event.is_cancelled %}rgba(220, 53, 69, 0.5){% else %}rgba(183, 83, 255, 0.45){% endif %};">
+                            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
+                                <span class="badge bg-secondary" style="font-family: 'Orbitron', sans-serif; font-size: 10px;">
+                                    {{ event.category|upper }}
+                                </span>
+                                {% if event.is_completed %}
+                                    <span class="badge bg-warning text-dark" style="font-size: 11px;">🏆 COMPLETED</span>
+                                {% elif event.is_cancelled %}
+                                    <span class="badge bg-danger" style="font-size: 11px;">🚫 CANCELLED</span>
+                                {% else %}
+                                    <span class="badge bg-success" style="font-size: 11px;">🟢 OPEN</span>
+                                {% endif %}
+                            </div>
+
+                            <h4 style="font-family: 'Orbitron', sans-serif; font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 10px;">
+                                {{ event.title }}
+                            </h4>
+
+                            <div class="p-3 mb-3 rounded" style="background: rgba(255, 255, 255, 0.04); font-size: 13px; color: #e2d4f0;">
+                                <div>📅 <strong>Date:</strong> {{ event.date }} {% if event.time %}at {{ event.time }}{% endif %}</div>
+                                <div>📍 <strong>Venue:</strong> {{ event.venue }}</div>
+                                <div>🏛️ <strong>Organized By:</strong> {{ event.organizing_department or 'CSE' }}</div>
+                                <div class="mt-2 pt-2" style="border-top: 1px solid rgba(255,255,255,0.1);">
+                                    {% if event.is_all_branches %}
+                                        <span class="badge" style="background: rgba(0, 210, 255, 0.2); border: 1px solid #00d2ff; color: #7fe6ff; font-size: 11px;">
+                                            🌐 Conducted for: {{ event.branch_scope_label }}
+                                        </span>
+                                    {% else %}
+                                        <span class="badge" style="background: rgba(163, 60, 255, 0.25); border: 1px solid #c269ff; color: #f1c2ff; font-size: 11px;">
+                                            🎯 Conducted for: {{ event.branch_scope_label }}
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            {% if event.is_completed and event.results and event.results.winner %}
+                                <div class="p-2 rounded" style="background: rgba(255, 215, 0, 0.1); border: 1px dashed rgba(255, 215, 0, 0.35); font-size: 12px; color: #ffd700;">
+                                    🥇 <strong>Winner:</strong> {{ event.results.winner }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="dash-card text-center py-5">
+                    <div style="font-size: 48px; margin-bottom: 12px;">📜</div>
+                    <h3 style="font-family: 'Orbitron', sans-serif; color: #fff;">No Events History Yet</h3>
+                    <p style="color: #c9b4db; font-size: 16px;">All approved, completed, and past campus events will appear here.</p>
+                </div>
+                {% endif %}
             </div>
 
         </div>
@@ -1016,5 +1109,6 @@
         return false;
     }
     </script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 </body>
 </html>

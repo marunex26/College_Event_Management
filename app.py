@@ -782,7 +782,25 @@ def home():
             if within_month:
                 home_events.append(ev)
 
-    return render_template("index.html", approved_events=home_events[:12])
+    user_role = session.get("user_role")
+    current_user = None
+    if session.get("user_id") and user_role:
+        role_labels = {
+            "student": "Student",
+            "coordinator": "Event Coordinator",
+            "dept_rep": "Department Representative",
+            "admin": "Administrator",
+        }
+        current_user = {
+            "name": session.get("user_name", "User"),
+            "email": session.get("user_email", ""),
+            "phone": session.get("user_phone", ""),
+            "usn": session.get("user_usn", ""),
+            "department": session.get("user_department", ""),
+            "role": user_role,
+            "role_label": role_labels.get(user_role, user_role.replace("_", " ").title()),
+        }
+    return render_template("index.html", approved_events=home_events[:12], user_role=user_role, current_user=current_user)
 
 
 # Student registration (Public sign-up is for students only)
@@ -1024,8 +1042,8 @@ def verify_otp():
     session["user_usn"] = new_user.get("usn", "")
     session["user_department"] = stu_dept
 
-    flash("Email verified successfully! Welcome to your CampVerse Student Dashboard.", "success")
-    return redirect(url_for("student_dashboard"))
+    flash("Email verified successfully! Welcome to CampVerse.", "success")
+    return redirect(url_for("home"))
 
 
 # Resend OTP
@@ -1133,7 +1151,7 @@ def login():
     session["user_usn"] = user.get("usn", "")
     session["user_department"] = user.get("department") or get_dept_from_usn(user.get("usn", ""))
 
-    return redirect(url_for("dashboard"))
+    return redirect(url_for("home"))
 
 
 
@@ -1246,7 +1264,7 @@ def verify_login_otp():
     session["user_usn"] = user.get("usn", "")
     session["user_department"] = user.get("department") or get_dept_from_usn(user.get("usn", ""))
 
-    return redirect(url_for("dashboard"))
+    return redirect(url_for("home"))
 
 
 # Resend Login OTP
@@ -1468,7 +1486,7 @@ def student_dashboard():
     for ev in all_events:
         check_and_update_event_completion(ev)
 
-    # Annotate eligibility
+    # Annotate eligibility & branch scope label
     for ev in all_events:
         ev["is_eligible"] = is_student_eligible_for_event(student_dept, ev)
         is_completed = (ev.get("status") == "completed" or ev.get("event_status") == "completed")
@@ -1476,6 +1494,23 @@ def student_dashboard():
         ev["is_completed"] = is_completed
         ev["is_cancelled"] = is_cancelled
         ev["registration_open"] = (not is_completed) and (not is_cancelled) and (ev.get("status") == "approved")
+
+        scope = ev.get("participation_scope", "entire_college")
+        org_dept = ev.get("organizing_department") or "CSE"
+        if scope == "own_department":
+            ev["branch_scope_label"] = f"Specific Branch ({org_dept})"
+            ev["is_all_branches"] = False
+        elif scope == "selected_departments":
+            allowed = list(ev.get("allowed_departments", []))
+            if org_dept and org_dept not in allowed:
+                allowed.append(org_dept)
+            ev["branch_scope_label"] = f"Specific Branches ({', '.join(allowed)})" if allowed else f"Specific Branch ({org_dept})"
+            ev["is_all_branches"] = False
+        else:
+            ev["branch_scope_label"] = "All Branches (Entire College)"
+            ev["is_all_branches"] = True
+
+    events_by_id = {str(ev["_id"]): ev for ev in all_events}
 
     stu_usn = (session.get("user_usn") or (student_user.get("usn") if student_user else "") or "").strip().upper()
     reg_or = [{"student_id": session["user_id"]}]
@@ -1489,6 +1524,9 @@ def student_dashboard():
         r["registered_by_other"] = (str(r.get("student_id")) != str(session["user_id"]))
         r["registered_by_name"] = r.get("participant_name") or r.get("student_name") or "Team Leader"
         r["registered_by_usn"] = r.get("participant_usn") or r.get("student_usn") or ""
+        ev_obj = events_by_id.get(str(r.get("event_id")))
+        r["is_completed"] = bool(ev_obj and ev_obj.get("is_completed"))
+        r["is_cancelled"] = bool(ev_obj and ev_obj.get("is_cancelled"))
     registered_ids = [str(r.get("event_id")) for r in my_regs]
     my_regs_by_event = {str(r.get("event_id")): r for r in my_regs}
 
@@ -1746,6 +1784,10 @@ def student_modify_registration(event_id):
 
     if not event:
         flash("Event not found.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    if check_and_update_event_completion(event) or event.get("status") in ("completed", "cancelled") or event.get("event_status") in ("completed", "cancelled"):
+        flash("⚠️ Cannot modify registration because this event is already completed or cancelled.", "warning")
         return redirect(url_for("student_dashboard"))
 
     reg = event_registrations.find_one({
@@ -2019,17 +2061,34 @@ def dept_rep_create_event():
     event_id_str = str(insert_res.inserted_id)
     event_doc["_id"] = insert_res.inserted_id
 
-    # Email security key to assigned coordinator
-    if coord_user and coord_user.get("email"):
-        send_event_security_key_email(
-            coord_user["email"],
-            coord_user.get("name", "Coordinator"),
+    # Email security key to assigned coordinator(s)
+    recipient_emails = coord_emails_list if coord_emails_list else ([coord_email] if coord_email else [])
+    email_sent_any = False
+    for idx, c_email in enumerate(recipient_emails):
+        c_name = coord_names_list[idx] if idx < len(coord_names_list) else (coord_user.get("name", "Coordinator") if coord_user else coord_name)
+        sent = send_event_security_key_email(
+            c_email,
+            c_name,
             title,
             event_id_str,
             raw_security_key
         )
+        if sent:
+            email_sent_any = True
 
-    flash(f"✨ Event '{title}' submitted for {rep_dept}! Awaiting admin approval. Security key sent to {coord_user.get('name') if coord_user else 'coordinator'}.", "success")
+    notifications.insert_one({
+        "type": "coordinator_assignment",
+        "event_id": event_id_str,
+        "event_title": title,
+        "coordinator_email": coord_email,
+        "message": f"🔑 You have been assigned as Coordinator for '{title}'. Check your email for the Event Security Key.",
+        "created_at": time.time()
+    })
+
+    if email_sent_any:
+        flash(f"✨ Event '{title}' submitted for {rep_dept}! Awaiting admin approval. Security key emailed to {coord_name} ({coord_email}).", "success")
+    else:
+        flash(f"✨ Event '{title}' submitted for {rep_dept}! Awaiting admin approval. (Note: Security key email could not be delivered to {coord_email}; please check mail settings or use Regenerate Key.)", "warning")
     return redirect(url_for("dept_rep_dashboard"))
 
 
@@ -2111,8 +2170,9 @@ def dept_rep_regenerate_key(event_id):
 
     coord_email = event.get("coordinator_email")
     coord_name = event.get("coordinator_name", "Coordinator")
+    key_sent = False
     if coord_email:
-        send_event_security_key_email(
+        key_sent = send_event_security_key_email(
             coord_email,
             coord_name,
             event.get("title", "Campus Event"),
@@ -2120,7 +2180,10 @@ def dept_rep_regenerate_key(event_id):
             new_raw_key
         )
 
-    flash(f"🔑 Security key regenerated for '{event.get('title')}'. Previous key is immediately invalidated. New key dispatched to {coord_name}.", "success")
+    if key_sent:
+        flash(f"🔑 Security key regenerated for '{event.get('title')}'. Previous key is immediately invalidated. New key emailed to {coord_name} ({coord_email}).", "success")
+    else:
+        flash(f"🔑 Security key regenerated for '{event.get('title')}', but email delivery to {coord_email or 'coordinator'} failed.", "warning")
     return redirect(url_for("dept_rep_dashboard"))
 
 
@@ -2651,22 +2714,33 @@ def coordinator_delete_event(event_id):
     return redirect(url_for("coordinator_dashboard"))
 
 
-def _dispatch_event_update_emails(regs, subject, body_text):
-    """Send event update/reschedule/cancellation emails to registered students in background."""
-    if not MAIL_USERNAME or not MAIL_PASSWORD or not regs:
+def _dispatch_event_update_emails(regs, subject, body_text, extra_emails=None):
+    """Send event update/reschedule/cancellation emails to registered students and staff in background."""
+    extra_list = [e.strip().lower() for e in (extra_emails or []) if e and e.strip()]
+    if not MAIL_USERNAME or not MAIL_PASSWORD or (not regs and not extra_list):
         return
 
     def _worker():
         seen_emails = set()
+        target_emails = []
+        for r in regs:
+            em = (r.get("student_email") or "").strip().lower()
+            if em and em not in seen_emails:
+                seen_emails.add(em)
+                target_emails.append(em)
+        for em in extra_list:
+            if em and em not in seen_emails:
+                seen_emails.add(em)
+                target_emails.append(em)
+
+        if not target_emails:
+            return
+
         try:
             with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
                 server.starttls()
                 server.login(MAIL_USERNAME, MAIL_PASSWORD)
-                for r in regs:
-                    to_email = (r.get("student_email") or "").strip().lower()
-                    if not to_email or to_email in seen_emails:
-                        continue
-                    seen_emails.add(to_email)
+                for to_email in target_emails:
                     try:
                         msg = EmailMessage()
                         msg["Subject"] = subject
@@ -2841,11 +2915,12 @@ def staff_modify_event(event_id):
         "created_at": time.time()
     })
 
-    # Notify all registered students via email in background
+    # Notify all registered students and assigned coordinator via email in background
     regs = list(event_registrations.find({"$or": [{"event_id": str(event_id)}, {"event_id": obj_id}]}))
+    coord_email = event.get("coordinator_email")
     email_subject = f"CampVerse Update: {title} ({action_label})"
     email_body = (
-        f"Hello Student,\n\n"
+        f"Hello,\n\n"
         f"{notif_msg}\n\n"
         f"Updated Event Details:\n"
         f"- Title: {title}\n"
@@ -2853,11 +2928,11 @@ def staff_modify_event(event_id):
         f"- Time: {time_val or 'TBD'}\n"
         f"- Venue: {venue}\n"
         f"- Status: {action_label}\n\n"
-        f"Please check your CampVerse Student Dashboard for the latest updates.\n"
+        f"Please check your CampVerse Dashboard for the latest updates.\n"
     )
-    _dispatch_event_update_emails(regs, email_subject, email_body)
+    _dispatch_event_update_emails(regs, email_subject, email_body, extra_emails=[coord_email] if coord_email else None)
 
-    flash(f"✅ Event '{title}' {action_label.lower()}! All {len(regs)} registered student(s) have been notified and their dashboards updated.", "success")
+    flash(f"✅ Event '{title}' {action_label.lower()}! Registered student(s) ({len(regs)}) and the coordinator have been notified via email.", "success")
     return redirect(url_for(redirect_target))
 
 
@@ -2930,7 +3005,7 @@ def coordinator_edit_event(event_id):
     })
     email_subject = f"CampVerse Update: {title} (MODIFIED)"
     email_body = (
-        f"Hello Student,\n\n"
+        f"Hello,\n\n"
         f"{notif_msg}\n\n"
         f"Updated Event Details:\n"
         f"- Title: {title}\n"
@@ -2938,9 +3013,9 @@ def coordinator_edit_event(event_id):
         f"- Time: {time_val or 'TBD'}\n"
         f"- Venue: {venue}\n"
         f"- Status: Re-submitted for admin approval\n\n"
-        f"Please check your CampVerse Student Dashboard for the latest updates.\n"
+        f"Please check your CampVerse Dashboard for the latest updates.\n"
     )
-    _dispatch_event_update_emails(regs, email_subject, email_body)
+    _dispatch_event_update_emails(regs, email_subject, email_body, extra_emails=[event.get("coordinator_email")])
 
     flash(f"Event '{title}' updated and re-submitted for admin approval.", "success")
     return redirect(url_for("coordinator_dashboard"))
@@ -3303,6 +3378,27 @@ def admin_approve_event(event_id):
         # Notify eligible students of the newly approved event (bulk new-event notification)
         send_bulk_new_event_notifications(event)
 
+        # Notify assigned coordinator that the event is approved
+        coord_email = event.get("coordinator_email")
+        if coord_email and MAIL_USERNAME and MAIL_PASSWORD:
+            try:
+                coord_msg = EmailMessage()
+                coord_msg["Subject"] = f"CampVerse - Event Approved: {event.get('title')}"
+                coord_msg["From"] = MAIL_USERNAME
+                coord_msg["To"] = coord_email
+                coord_msg.set_content(
+                    f"Hello {event.get('coordinator_name', 'Coordinator')},\n\n"
+                    f"Your event '{event.get('title')}' has been APPROVED by the Administrator and is now live for student registrations!\n"
+                    f"Event Security Key: {event.get('security_key_raw', 'Check your previous email')}\n\n"
+                    f"Regards,\nCampVerse Team"
+                )
+                with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
+                    server.starttls()
+                    server.login(MAIL_USERNAME, MAIL_PASSWORD)
+                    server.send_message(coord_msg)
+            except Exception as e:
+                print(f"[AdminApprove] Failed to notify coordinator {coord_email}: {e}")
+
         # Notify already-registered students of approval
         regs = list(event_registrations.find({"event_id": str(event["_id"])}))
         for r in regs:
@@ -3389,7 +3485,7 @@ def staff_login():
         session["user_phone"] = user.get("phone", "")
         session["user_department"] = user.get("department", "CSE")
 
-        return redirect(url_for("dashboard"))
+        return redirect(url_for("home"))
 
     else:
         secret_code = request.form.get("secret_code", "").strip()
@@ -3418,14 +3514,14 @@ def staff_login():
         session["user_phone"] = user.get("phone", "")
         session["user_department"] = user.get("department", event.get("organizing_department", "CSE"))
 
-        return redirect(url_for("dashboard"))
+        return redirect(url_for("home"))
 
 
 # Logout
 @app.route("/logout")
 def logout():
     session.clear()
-    return redirect(url_for("login"))
+    return redirect(url_for("home"))
 
 
 if __name__ == "__main__":

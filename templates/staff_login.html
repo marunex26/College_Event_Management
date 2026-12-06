@@ -30,6 +30,10 @@
 </head>
 
 <body class="auth-page">
+    <button type="button" id="themeToggleBtn" class="login-link border-0" onclick="toggleCampVerseTheme()"
+        style="position: fixed; top: 18px; right: 20px; z-index: 1050; padding: 8px 16px; font-size: 13px;">
+        ☀️ Light
+    </button>
 
     <div class="auth-container">
         <div class="auth-card" style="max-width: 440px;">
@@ -172,5 +176,6 @@
     }
     </script>
 
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 </body>
 </html>

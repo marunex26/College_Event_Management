@@ -90,8 +90,8 @@ body {
 /* HERO SECTION */
 
 .hero-section {
-    min-height: 660px;
-    padding: 60px 0;
+    min-height: 620px;
+    padding: 28px 0 55px;
     position: relative;
     overflow: hidden;
 
@@ -479,7 +479,85 @@ body {
     text-align: center;
 }
 
-/* FOOTER */
+/* POSTER EVENT CARD STYLING */
+.poster-card {
+    background: linear-gradient(145deg, #1b0a2e, #0c0418) !important;
+    border: 2px solid #b753ff !important;
+    border-radius: 22px !important;
+    overflow: hidden;
+    box-shadow: 0 0 25px rgba(183, 83, 255, 0.35);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.poster-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 0 35px rgba(183, 83, 255, 0.6);
+}
+
+.poster-header {
+    background: linear-gradient(135deg, #5a12a8, #28084d, #130326);
+    padding: 24px 20px 18px;
+    text-align: center;
+    border-bottom: 1px solid rgba(190, 110, 255, 0.4);
+}
+
+.poster-badge-top {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #6edff6;
+    font-weight: bold;
+    margin-bottom: 6px;
+}
+
+.poster-title {
+    font-family: 'Orbitron', sans-serif;
+    margin: 0 0 10px;
+    font-size: 22px;
+    color: #ffffff;
+    letter-spacing: 1px;
+    text-shadow: 0 0 12px rgba(241, 194, 255, 0.6);
+}
+
+.poster-tags {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+
+.poster-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.poster-info-box {
+    background: rgba(140, 45, 230, 0.14);
+    border: 1px solid rgba(190, 110, 255, 0.35);
+    border-radius: 12px;
+    padding: 14px;
+    margin: 14px 0;
+}
+
+.poster-desc-box {
+    background: rgba(255, 255, 255, 0.04);
+    border-left: 3px solid #b753ff;
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: #e2d2f0;
+    line-height: 1.5;
+    flex-grow: 1;
+}
+
 
 .footer {
     background: #05020c;
@@ -854,4 +932,505 @@ body {
 /* Placeholder option */
 .auth-input option:disabled {
     color: #aaaaaa;
+}
+
+/* =========================================================
+   LIGHT THEME FOR HOME PAGE
+   ========================================================= */
+body.light-theme {
+    background: #f5f2fc;
+    color: #1f1135;
+}
+
+body.light-theme .custom-navbar {
+    background: rgba(255, 255, 255, 0.92);
+    border-bottom: 1px solid rgba(140, 60, 220, 0.18);
+    box-shadow: 0 4px 20px rgba(90, 40, 150, 0.08);
+}
+
+body.light-theme .brand-name {
+    color: #3a0ca3 !important;
+    text-shadow: none;
+}
+
+body.light-theme .nav-link {
+    color: #3b275c !important;
+}
+
+body.light-theme .nav-link:hover {
+    color: #7b2cbf !important;
+}
+
+body.light-theme .navbar-toggler {
+    border-color: rgba(123, 44, 191, 0.4);
+    background-color: rgba(123, 44, 191, 0.12);
+}
+
+body.light-theme .login-link {
+    background: rgba(123, 44, 191, 0.1);
+    color: #3a0ca3;
+    border: 1px solid rgba(123, 44, 191, 0.25);
+}
+
+body.light-theme .login-link:hover {
+    background: rgba(123, 44, 191, 0.18);
+    color: #240046;
+}
+
+body.light-theme .hero-section {
+    background:
+        radial-gradient(ellipse at 75% 30%, rgba(163, 60, 255, 0.14), transparent 48%),
+        radial-gradient(ellipse at 20% 70%, rgba(120, 80, 255, 0.12), transparent 48%),
+        linear-gradient(180deg, #faf8ff 0%, #f1eafc 100%);
+}
+
+body.light-theme .stars {
+    opacity: 0.85;
+    background-image:
+        radial-gradient(2.5px 2.5px at 20px 30px, #d97706, transparent),
+        radial-gradient(2px 2px at 120px 90px, #f59e0b, transparent),
+        radial-gradient(1.5px 1.5px at 250px 180px, #b45309, transparent),
+        radial-gradient(2.5px 2.5px at 350px 50px, #eab308, transparent),
+        radial-gradient(1.5px 1.5px at 450px 130px, #d97706, transparent),
+        radial-gradient(2px 2px at 550px 220px, #f59e0b, transparent);
+    background-size: 600px 300px;
+    animation: starMove 35s linear infinite;
+}
+
+body.light-theme .hero-tag {
+    background: rgba(123, 44, 191, 0.1);
+    border: 1px solid rgba(123, 44, 191, 0.3);
+    color: #5a189a;
+}
+
+body.light-theme .hero-title {
+    color: #1f1135;
+    text-shadow: none;
+}
+
+body.light-theme .hero-title span {
+    color: #7b2cbf;
+}
+
+body.light-theme .hero-description {
+    color: #4a3966;
+}
+
+body.light-theme .outline-btn {
+    color: #4a148c;
+    border-color: rgba(123, 44, 191, 0.45);
+    background: rgba(255, 255, 255, 0.7);
+}
+
+body.light-theme .outline-btn:hover {
+    background: rgba(123, 44, 191, 0.12);
+    color: #240046;
+}
+
+body.light-theme .hero-stats h3 {
+    color: #5a189a;
+    text-shadow: none;
+}
+
+body.light-theme .hero-stats p {
+    color: #53436e;
+}
+
+body.light-theme .dashboard-card {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(123, 44, 191, 0.22);
+    box-shadow: 0 18px 45px rgba(90, 40, 150, 0.12);
+}
+
+body.light-theme .dashboard-top,
+body.light-theme .dashboard-bottom {
+    color: #5a189a;
+}
+
+body.light-theme .dashboard-heading {
+    color: #1f1135;
+}
+
+body.light-theme .dashboard-subtitle {
+    color: #5c4b78;
+}
+
+body.light-theme .mini-event {
+    background: #f8f5ff;
+    border: 1px solid rgba(123, 44, 191, 0.18);
+}
+
+body.light-theme .mini-event:hover {
+    background: #efe7ff;
+    border-color: rgba(123, 44, 191, 0.45);
+}
+
+body.light-theme .mini-event h4 {
+    color: #1f1135;
+}
+
+body.light-theme .mini-event p {
+    color: #5c4b78;
+}
+
+body.light-theme .mini-label {
+    background: rgba(123, 44, 191, 0.12);
+    color: #5a189a;
+    border-color: rgba(123, 44, 191, 0.28);
+}
+
+body.light-theme .event-status {
+    color: #7b2cbf;
+}
+
+body.light-theme .content-section {
+    background: #f5f2fc;
+}
+
+body.light-theme .events-section {
+    background: #ede6fa;
+}
+
+body.light-theme .section-heading span {
+    color: #7b2cbf;
+}
+
+body.light-theme .section-heading h2,
+body.light-theme #events h3 {
+    color: #1f1135 !important;
+}
+
+body.light-theme .section-heading p {
+    color: #53436e;
+}
+
+body.light-theme .feature-card {
+    background: #ffffff;
+    border: 1px solid rgba(123, 44, 191, 0.18);
+    box-shadow: 0 10px 30px rgba(90, 40, 150, 0.08);
+}
+
+body.light-theme .feature-card h4 {
+    color: #1f1135;
+}
+
+body.light-theme .feature-card p {
+    color: #53436e;
+}
+
+body.light-theme .poster-card {
+    background: #ffffff;
+    border: 1px solid rgba(123, 44, 191, 0.22);
+    box-shadow: 0 12px 32px rgba(90, 40, 150, 0.1);
+}
+
+body.light-theme .poster-header {
+    background: linear-gradient(135deg, #f3e8ff, #e7d6ff);
+}
+
+body.light-theme .poster-badge-top {
+    color: #5a189a;
+}
+
+body.light-theme .poster-title {
+    color: #1f1135;
+}
+
+body.light-theme .poster-desc-box {
+    color: #3f2f59;
+    background: #f8f5ff;
+    border-color: rgba(123, 44, 191, 0.15);
+}
+
+body.light-theme .poster-info-box {
+    background: #f3ecff;
+    border-color: rgba(123, 44, 191, 0.18);
+}
+
+body.light-theme .poster-info-box div {
+    color: #2f1b4d !important;
+}
+
+body.light-theme .home-cat-pill:not(.active) {
+    background: #ffffff !important;
+    color: #3a0ca3 !important;
+    border-color: rgba(123, 44, 191, 0.35) !important;
+}
+
+body.light-theme .user-welcome-card {
+    background: rgba(255, 255, 255, 0.9) !important;
+    border: 1px solid rgba(123, 44, 191, 0.28) !important;
+    color: #1f1135 !important;
+}
+
+body.light-theme .user-welcome-card span,
+body.light-theme .user-welcome-card div {
+    color: #3b275c !important;
+}
+
+body.light-theme .user-profile-dropdown-menu {
+    background: #ffffff !important;
+    border: 1px solid rgba(123, 44, 191, 0.3) !important;
+    color: #1f1135 !important;
+}
+
+body.light-theme .user-profile-dropdown-menu div,
+body.light-theme .user-profile-dropdown-menu strong {
+    color: #3b275c !important;
+}
+
+body.light-theme .footer {
+    background: #e9e0f8;
+    color: #2e194d;
+    border-top: 1px solid rgba(123, 44, 191, 0.2);
+}
+
+body.light-theme .footer p,
+body.light-theme .footer small {
+    color: #4a3966;
+}
+
+/* =========================================================
+   DUAL THEME LOGO VISIBILITY
+   ========================================================= */
+.campverse-logo.logo-light {
+    display: none;
+}
+
+body.light-theme .campverse-logo.logo-dark {
+    display: none;
+}
+
+body.light-theme .campverse-logo.logo-light {
+    display: inline-block;
+}
+
+/* =========================================================
+   LIGHT THEME FOR AUTH PAGES (LOGIN / REGISTER / OTP)
+   ========================================================= */
+body.light-theme.auth-page {
+    background:
+        radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.14), transparent 40%),
+        radial-gradient(circle at 80% 75%, rgba(123, 44, 191, 0.14), transparent 45%),
+        linear-gradient(180deg, #faf8ff 0%, #efe8fb 100%) !important;
+    color: #1f1135;
+}
+
+body.light-theme.auth-page::before {
+    opacity: 0.78;
+    background-image:
+        radial-gradient(2.5px 2.5px at 30px 40px, #d97706, transparent),
+        radial-gradient(2px 2px at 180px 120px, #f59e0b, transparent),
+        radial-gradient(1.5px 1.5px at 300px 220px, #b45309, transparent),
+        radial-gradient(2.5px 2.5px at 430px 70px, #eab308, transparent);
+    background-size: 500px 300px;
+    animation: authStars 35s linear infinite;
+}
+
+body.light-theme .auth-card {
+    background: rgba(255, 255, 255, 0.95) !important;
+    border: 1px solid rgba(123, 44, 191, 0.25) !important;
+    box-shadow: 0 20px 50px rgba(90, 40, 150, 0.14) !important;
+    color: #1f1135 !important;
+}
+
+body.light-theme .auth-title {
+    color: #240046 !important;
+}
+
+body.light-theme .auth-subtitle,
+body.light-theme .auth-label,
+body.light-theme .auth-footer,
+body.light-theme .auth-home {
+    color: #4a3966 !important;
+}
+
+body.light-theme .auth-input {
+    background: #f6f2fc !important;
+    border: 1px solid rgba(123, 44, 191, 0.3) !important;
+    color: #1f1135 !important;
+}
+
+body.light-theme .auth-input::placeholder {
+    color: #7c6b99 !important;
+}
+
+body.light-theme .auth-input option {
+    background-color: #ffffff;
+    color: #1f1135;
+}
+
+body.light-theme .auth-footer a,
+body.light-theme .auth-home a {
+    color: #7b2cbf !important;
+}
+
+body.light-theme.auth-page .card,
+body.light-theme.auth-page .login-card,
+body.light-theme.auth-page .register-card {
+    background: rgba(255, 255, 255, 0.95) !important;
+    color: #1f1135 !important;
+    border-color: rgba(123, 44, 191, 0.25) !important;
+}
+
+body.light-theme.auth-page .form-control,
+body.light-theme.auth-page .form-select {
+    background: #f6f2fc !important;
+    color: #1f1135 !important;
+    border-color: rgba(123, 44, 191, 0.3) !important;
+}
+
+body.light-theme.auth-page .form-label,
+body.light-theme.auth-page label,
+body.light-theme.auth-page p,
+body.light-theme.auth-page h1,
+body.light-theme.auth-page h2,
+body.light-theme.auth-page h3,
+body.light-theme.auth-page h4 {
+    color: #240046;
+}
+
+/* =========================================================
+   MOVING STARS & LIGHT THEME FOR DASHBOARDS
+   ========================================================= */
+body.dash-page {
+    position: relative;
+}
+
+body.dash-page::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.45;
+    background-image:
+        radial-gradient(2px 2px at 30px 40px, #ffffff, transparent),
+        radial-gradient(2px 2px at 180px 120px, #e6aaff, transparent),
+        radial-gradient(1.5px 1.5px at 300px 220px, #ffffff, transparent),
+        radial-gradient(2px 2px at 430px 70px, #d58aff, transparent);
+    background-size: 500px 300px;
+    animation: authStars 35s linear infinite;
+}
+
+body.dash-page > * {
+    position: relative;
+    z-index: 1;
+}
+
+body.light-theme.dash-page {
+    background:
+        radial-gradient(ellipse at 15% 20%, rgba(245, 158, 11, 0.12), transparent 45%),
+        radial-gradient(ellipse at 85% 80%, rgba(123, 44, 191, 0.12), transparent 45%),
+        #f5f2fc !important;
+    color: #1f1135 !important;
+}
+
+body.light-theme.dash-page::before {
+    opacity: 0.72;
+    background-image:
+        radial-gradient(2.5px 2.5px at 30px 40px, #d97706, transparent),
+        radial-gradient(2px 2px at 180px 120px, #f59e0b, transparent),
+        radial-gradient(1.5px 1.5px at 300px 220px, #b45309, transparent),
+        radial-gradient(2.5px 2.5px at 430px 70px, #eab308, transparent);
+    background-size: 500px 300px;
+    animation: authStars 35s linear infinite;
+}
+
+body.light-theme.dash-page .dash-navbar {
+    background: rgba(255, 255, 255, 0.94) !important;
+    border-bottom: 1px solid rgba(123, 44, 191, 0.22) !important;
+    box-shadow: 0 4px 20px rgba(90, 40, 150, 0.08);
+}
+
+body.light-theme.dash-page .dash-navbar .btn-outline-light {
+    color: #3a0ca3 !important;
+    border-color: rgba(123, 44, 191, 0.45) !important;
+}
+
+body.light-theme.dash-page .dash-navbar .btn-outline-light:hover {
+    background: rgba(123, 44, 191, 0.12) !important;
+    color: #240046 !important;
+}
+
+body.light-theme.dash-page .dash-card {
+    background: rgba(255, 255, 255, 0.96) !important;
+    border: 1px solid rgba(123, 44, 191, 0.22) !important;
+    box-shadow: 0 12px 32px rgba(90, 40, 150, 0.09) !important;
+    color: #1f1135 !important;
+}
+
+body.light-theme.dash-page .dash-card h1,
+body.light-theme.dash-page .dash-card h2,
+body.light-theme.dash-page .dash-card h3,
+body.light-theme.dash-page .dash-card h4,
+body.light-theme.dash-page .dash-card h5,
+body.light-theme.dash-page .dash-card strong {
+    color: #240046 !important;
+}
+
+body.light-theme.dash-page .dash-card p,
+body.light-theme.dash-page .dash-card small,
+body.light-theme.dash-page .dash-card label,
+body.light-theme.dash-page .dash-card .text-light,
+body.light-theme.dash-page .dash-card .text-white {
+    color: #4a3966 !important;
+}
+
+body.light-theme.dash-page .stat-box {
+    background: #f5f0ff !important;
+    border: 1px solid rgba(123, 44, 191, 0.2) !important;
+}
+
+body.light-theme.dash-page .stat-number {
+    color: #6d28d9 !important;
+}
+
+body.light-theme.dash-page .nav-pills .nav-link {
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(123, 44, 191, 0.25);
+    color: #3a0ca3 !important;
+}
+
+body.light-theme.dash-page .nav-pills .nav-link.active {
+    background: linear-gradient(120deg, #a33cff, #7b2cbf) !important;
+    color: #ffffff !important;
+}
+
+body.light-theme.dash-page .form-control,
+body.light-theme.dash-page .form-select {
+    background: #f6f2fc !important;
+    border: 1px solid rgba(123, 44, 191, 0.3) !important;
+    color: #1f1135 !important;
+}
+
+body.light-theme.dash-page .form-select option {
+    background: #ffffff;
+    color: #1f1135;
+}
+
+body.light-theme.dash-page .table {
+    color: #1f1135 !important;
+}
+
+body.light-theme.dash-page .table th,
+body.light-theme.dash-page .table td {
+    border-color: rgba(123, 44, 191, 0.16) !important;
+    color: #1f1135 !important;
+}
+
+body.light-theme.dash-page .modal-content {
+    background: #ffffff !important;
+    color: #1f1135 !important;
+    border-color: rgba(123, 44, 191, 0.3) !important;
+}
+
+body.light-theme.dash-page .modal-content label,
+body.light-theme.dash-page .modal-content .form-label,
+body.light-theme.dash-page .modal-content h5 {
+    color: #240046 !important;
+}
+
+body.light-theme.dash-page .btn-close-white {
+    filter: invert(1);
 }

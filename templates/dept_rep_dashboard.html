@@ -102,13 +102,13 @@
     </style>
 </head>
 
-<body class="dashboard-body">
+<body class="dashboard-body dash-page">
 
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark custom-navbar sticky-top">
         <div class="container-fluid px-lg-5">
             <a class="navbar-brand brand-name" href="{{ url_for('dept_rep_dashboard') }}">
-                <svg class="campverse-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                <svg class="campverse-logo logo-dark" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
                     <defs>
                         <linearGradient id="planetGrad" x1="0" y1="0" x2="1" y2="1">
                             <stop offset="0%" stop-color="#f1c2ff" />
@@ -122,6 +122,20 @@
                     <circle cx="32" cy="32" r="8" fill="#e9c7ff" opacity=".35" />
                     <path d="M48 10 L51 17 L58 20 L51 23 L48 30 L45 23 L38 20 L45 17 Z" fill="#ffffff" />
                 </svg>
+                <svg class="campverse-logo logo-light" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="planetGradLight" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#fde047" />
+                            <stop offset="55%" stop-color="#f59e0b" />
+                            <stop offset="100%" stop-color="#7b2cbf" />
+                        </linearGradient>
+                    </defs>
+                    <circle cx="32" cy="32" r="15" fill="url(#planetGradLight)" />
+                    <ellipse cx="32" cy="32" rx="29" ry="11" fill="none" stroke="#d97706" stroke-width="3"
+                        transform="rotate(-25 32 32)" />
+                    <circle cx="32" cy="32" r="8" fill="#fef08a" opacity=".45" />
+                    <path d="M48 10 L51 17 L58 20 L51 23 L48 30 L45 23 L38 20 L45 17 Z" fill="#f59e0b" />
+                </svg>
                 <span>CampVerse</span>
             </a>
 
@@ -134,6 +148,14 @@
                     style="background: rgba(0, 210, 255, 0.2); border: 1px solid #00d2ff; color: #7fe6ff; font-family: 'Rajdhani', sans-serif; font-size: 14px;">
                     👤 {{ session.get('user_name') }}
                 </span>
+                <button type="button" id="themeToggleBtn" class="btn btn-outline-light btn-sm" onclick="toggleCampVerseTheme()"
+                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                    ☀️ Light
+                </button>
+                <a href="{{ url_for('home') }}" class="btn btn-outline-light btn-sm"
+                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                    ← Back to Home
+                </a>
                 <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm"
                     style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
                     Logout
@@ -1697,6 +1719,7 @@
             }
         }
     </script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 </body>
 
 </html>

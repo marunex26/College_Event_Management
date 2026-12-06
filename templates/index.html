@@ -29,7 +29,7 @@
 
 
             <a class="navbar-brand brand-name" href="/">
-                <svg class="campverse-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                <svg class="campverse-logo logo-dark" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
 
                     <defs>
                         <linearGradient id="planetGradient" x1="0" y1="0" x2="1" y2="1">
@@ -51,6 +51,23 @@
                     <circle cx="13" cy="49" r="2.5" fill="#e8baff" />
                     <circle cx="52" cy="47" r="2" fill="#ffffff" />
 
+                </svg>
+
+                <svg class="campverse-logo logo-light" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="planetGradientLight" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#fde047" />
+                            <stop offset="55%" stop-color="#f59e0b" />
+                            <stop offset="100%" stop-color="#7b2cbf" />
+                        </linearGradient>
+                    </defs>
+                    <circle cx="32" cy="32" r="15" fill="url(#planetGradientLight)" />
+                    <ellipse cx="32" cy="32" rx="29" ry="11" fill="none" stroke="#d97706" stroke-width="3"
+                        transform="rotate(-25 32 32)" />
+                    <circle cx="32" cy="32" r="8" fill="#fef08a" opacity=".45" />
+                    <path d="M48 10 L51 17 L58 20 L51 23 L48 30 L45 23 L38 20 L45 17 Z" fill="#f59e0b" />
+                    <circle cx="13" cy="49" r="2.5" fill="#7b2cbf" />
+                    <circle cx="52" cy="47" r="2" fill="#d97706" />
                 </svg>
 
                 <span>CampVerse</span>
@@ -79,11 +96,40 @@
                 </ul>
 
                 <div class="nav-buttons">
-                    <a href="{{ url_for('login') }}" class="login-link">Log In</a>
-                    <a href="{{ url_for('register') }}" class="signup-link">Sign Up</a>
-                    <a href="{{ url_for('staff_login') }}" class="login-link"
-                        style="background: rgba(140, 45, 230, 0.2); border: 1px solid rgba(190, 100, 255, 0.5); color: #f1c2ff; box-shadow: 0 0 15px rgba(163, 60, 255, 0.25);">🔑
-                        Staff Login</a>
+                    <button type="button" id="themeToggleBtn" class="login-link border-0" onclick="toggleHomeTheme()" title="Toggle Light / Dark Theme">
+                        ☀️ Light
+                    </button>
+                    {% if user_role and current_user %}
+                        <div class="dropdown">
+                            <button class="login-link dropdown-toggle border-0 d-inline-flex align-items-center gap-2" type="button" id="userProfileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                <span>👤 {{ current_user.name }}</span>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-3 user-profile-dropdown-menu" aria-labelledby="userProfileDropdown" style="min-width: 270px; background: rgba(20, 10, 38, 0.97); border: 1px solid rgba(190, 100, 255, 0.45); border-radius: 16px; box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6); color: #fff;">
+                                <div class="pb-2 mb-2" style="border-bottom: 1px solid rgba(255,255,255,0.12);">
+                                    <div style="font-family: 'Orbitron', sans-serif; font-size: 14px; color: #f1c2ff;">{{ current_user.name }}</div>
+                                    <span class="badge mt-1" style="background: rgba(163, 60, 255, 0.35); border: 1px solid rgba(190, 100, 255, 0.5); color: #f1c2ff; font-size: 11px;">{{ current_user.role_label }}</span>
+                                </div>
+                                <div style="font-size: 13px; color: #d6c8eb; line-height: 1.7;">
+                                    {% if current_user.email %}<div><strong>Email:</strong> {{ current_user.email }}</div>{% endif %}
+                                    {% if current_user.department %}<div><strong>Department:</strong> {{ current_user.department }}</div>{% endif %}
+                                    {% if current_user.usn %}<div><strong>USN:</strong> {{ current_user.usn }}</div>{% endif %}
+                                    {% if current_user.phone %}<div><strong>Phone:</strong> {{ current_user.phone }}</div>{% endif %}
+                                </div>
+                                <div class="d-grid gap-2 mt-3 pt-2" style="border-top: 1px solid rgba(255,255,255,0.12);">
+                                    <a href="{{ url_for('dashboard') }}" class="btn btn-sm text-white" style="background: linear-gradient(120deg, #a33cff, #8e48dc); border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">Dashboard</a>
+                                    <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-light" style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">Logout</a>
+                                </div>
+                            </div>
+                        </div>
+                        <a href="{{ url_for('dashboard') }}" class="signup-link">Dashboard</a>
+                        <a href="{{ url_for('logout') }}" class="login-link">Logout</a>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="login-link">Log In</a>
+                        <a href="{{ url_for('register') }}" class="signup-link">Sign Up</a>
+                        <a href="{{ url_for('staff_login') }}" class="login-link"
+                            style="background: rgba(140, 45, 230, 0.2); border: 1px solid rgba(190, 100, 255, 0.5); color: #f1c2ff; box-shadow: 0 0 15px rgba(163, 60, 255, 0.25);">🔑
+                            Staff Login</a>
+                    {% endif %}
                 </div>
 
             </div>
@@ -91,13 +137,26 @@
     </nav>
 
 
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container mt-3">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'success' if category == 'success' else 'danger' if category == 'error' else 'info' }} alert-dismissible fade show mb-2" role="alert" style="border-radius: 14px;">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
     <!-- Hero Section -->
     <section class="hero-section">
 
         <div class="stars"></div>
 
         <div class="container-fluid px-lg-5">
-            <div class="row align-items-center">
+            <div class="row align-items-start pt-lg-2">
 
                 <!-- Left Content -->
                 <div class="col-lg-6 hero-content">
@@ -117,17 +176,40 @@
                         with just a few clicks.
                     </p>
 
+                    {% if user_role and current_user %}
+                    <div class="p-3 mb-4 rounded-4 user-welcome-card" style="background: rgba(140, 45, 230, 0.16); border: 1px solid rgba(190, 100, 255, 0.4); max-width: 540px;">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+                            <span style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: #f1c2ff;">
+                                👤 Welcome, {{ current_user.name }}
+                            </span>
+                            <span class="badge" style="background: rgba(163, 60, 255, 0.4); border: 1px solid rgba(241, 194, 255, 0.4); color: #fff; font-size: 11px;">
+                                {{ current_user.role_label }}
+                            </span>
+                        </div>
+                        <div style="font-size: 14px; color: #d6c8eb;">
+                            {% if current_user.email %}<span>📧 {{ current_user.email }}</span>{% endif %}
+                            {% if current_user.department %}<span class="ms-2">• 🏛️ {{ current_user.department }}</span>{% endif %}
+                            {% if current_user.usn %}<span class="ms-2">• 🎓 {{ current_user.usn }}</span>{% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+
                     <div class="hero-buttons">
-                        <a href="{{ url_for('login') }}" class="login-link hero-btn">
-                            Log In
-                        </a>
-
-                        <a href="{{ url_for('register') }}" class="signup-link hero-btn">
-                            Sign Up
-                        </a>
-
-
-
+                        {% if user_role %}
+                            <a href="{{ url_for('dashboard') }}" class="signup-link hero-btn">
+                                Go to Dashboard
+                            </a>
+                            <a href="{{ url_for('logout') }}" class="login-link hero-btn">
+                                Logout
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('login') }}" class="login-link hero-btn">
+                                Log In
+                            </a>
+                            <a href="{{ url_for('register') }}" class="signup-link hero-btn">
+                                Sign Up
+                            </a>
+                        {% endif %}
                         <a href="#events" class="outline-btn hero-btn">
                             Explore Events
                         </a>
@@ -175,36 +257,52 @@
 
                         <div class="dashboard-grid">
 
-                            <div class="mini-event featured-event">
-                                <span class="mini-label">FEATURED</span>
-                                <div class="mini-icon">🎭</div>
-                                <h4>Cultural Fest</h4>
-                                <p>Music • Dance • Art</p>
-                                <span class="event-status">Explore Event →</span>
-                            </div>
-
-                            <div class="mini-event">
-                                <span class="mini-label">TECH</span>
+                            <div class="mini-event featured-event" role="button" tabindex="0" onclick="filterHomeEvents('Technical')" style="cursor: pointer;">
+                                <span class="mini-label">TECHNICAL</span>
                                 <div class="mini-icon">💻</div>
-                                <h4>Tech Fest</h4>
-                                <p>Code • Create</p>
-                                <span class="event-status">Explore →</span>
+                                <h4>Technical</h4>
+                                <p>Code • Innovate • Build</p>
+                                <span class="event-status">Explore Technical →</span>
                             </div>
 
-                            <div class="mini-event">
+                            <div class="mini-event" role="button" tabindex="0" onclick="filterHomeEvents('Non-Technical')" style="cursor: pointer;">
+                                <span class="mini-label">NON-TECH</span>
+                                <div class="mini-icon">🎯</div>
+                                <h4>Non-Technical</h4>
+                                <p>Logic • Fun • Strategy</p>
+                                <span class="event-status">Explore Non-Tech →</span>
+                            </div>
+
+                            <div class="mini-event" role="button" tabindex="0" onclick="filterHomeEvents('Cultural')" style="cursor: pointer;">
+                                <span class="mini-label">CULTURAL</span>
+                                <div class="mini-icon">🎭</div>
+                                <h4>Cultural</h4>
+                                <p>Music • Dance • Art</p>
+                                <span class="event-status">Explore Cultural →</span>
+                            </div>
+
+                            <div class="mini-event" role="button" tabindex="0" onclick="filterHomeEvents('Sports')" style="cursor: pointer;">
                                 <span class="mini-label">SPORTS</span>
                                 <div class="mini-icon">🏆</div>
-                                <h4>Sports Meet</h4>
+                                <h4>Sports</h4>
                                 <p>Play • Compete</p>
-                                <span class="event-status">Explore →</span>
+                                <span class="event-status">Explore Sports →</span>
                             </div>
 
-                            <div class="mini-event">
-                                <span class="mini-label">ACADEMIC</span>
-                                <div class="mini-icon">🧠</div>
-                                <h4>Quiz Arena</h4>
-                                <p>Think • Win</p>
-                                <span class="event-status">Explore →</span>
+                            <div class="mini-event" role="button" tabindex="0" onclick="filterHomeEvents('Gaming')" style="cursor: pointer;">
+                                <span class="mini-label">GAMING</span>
+                                <div class="mini-icon">🎮</div>
+                                <h4>Gaming / E-Sports</h4>
+                                <p>Arena • Tournaments</p>
+                                <span class="event-status">Explore Gaming →</span>
+                            </div>
+
+                            <div class="mini-event" role="button" tabindex="0" onclick="filterHomeEvents('Workshop')" style="cursor: pointer;">
+                                <span class="mini-label">WORKSHOP</span>
+                                <div class="mini-icon">🛠️</div>
+                                <h4>Workshop / Seminar</h4>
+                                <p>Learn • Hands-On</p>
+                                <span class="event-status">Explore Workshop →</span>
                             </div>
 
                         </div>
@@ -276,86 +374,97 @@
 
             <div class="section-heading">
                 <span>EXPLORE YOUR INTERESTS</span>
-                <h2>Events Across Every Galaxy</h2>
-                <p>Find your passion and showcase your talent.</p>
+                <h2>Campus Events</h2>
+                <p>Select an event type above or below to view related events and register.</p>
             </div>
 
-            <div class="row g-4">
-
-                <div class="col-md-3 col-6">
-                    <div class="event-category-card">
-                        <span>⚽</span>
-                        <h4>Sports</h4>
-                    </div>
-                </div>
-
-                <div class="col-md-3 col-6">
-                    <div class="event-category-card">
-                        <span>🎭</span>
-                        <h4>Cultural</h4>
-                    </div>
-                </div>
-
-                <div class="col-md-3 col-6">
-                    <div class="event-category-card">
-                        <span>💻</span>
-                        <h4>Technical</h4>
-                    </div>
-                </div>
-
-                <div class="col-md-3 col-6">
-                    <div class="event-category-card">
-                        <span>📝</span>
-                        <h4>Literary</h4>
-                    </div>
-                </div>
-
+            <div class="d-flex flex-wrap justify-content-center gap-2 mb-4" id="homeCategoryPills">
+                <button type="button" class="btn btn-sm px-3 py-2 home-cat-pill active" data-category="ALL" onclick="filterHomeEvents('ALL', false)"
+                    style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 12px; background: linear-gradient(120deg, #a33cff, #8e48dc); color: #fff; border: 1px solid rgba(190,100,255,0.6);">
+                    All Events
+                </button>
+                {% for cat in ['Technical', 'Non-Technical', 'Cultural', 'Sports', 'Gaming', 'Workshop'] %}
+                <button type="button" class="btn btn-sm px-3 py-2 home-cat-pill" data-category="{{ cat }}" onclick="filterHomeEvents('{{ cat }}', false)"
+                    style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 12px; background: rgba(255,255,255,0.08); color: #e2d4f0; border: 1px solid rgba(190,100,255,0.35);">
+                    {{ cat }}
+                </button>
+                {% endfor %}
             </div>
 
-            {% if approved_events %}
-            <div class="mt-5">
+            <div class="mt-3">
                 <div class="text-center mb-4">
-                    <span class="hero-tag">✦ CAMPUS EVENTS &amp; RECENT HIGHLIGHTS</span>
+                    <span class="hero-tag" id="homeEventsFilterBadge">✦ ALL CAMPUS EVENTS &amp; RECENT HIGHLIGHTS</span>
                     <h3 style="font-family: 'Orbitron', sans-serif; font-size: 26px; color: #fff; margin-top: 10px;">
                         Available &amp; Recently Completed Events (Last 30 Days)
                     </h3>
                 </div>
 
-                <div class="row g-4 justify-content-center">
+                {% if approved_events %}
+                <div class="row g-4 justify-content-center" id="homeEventsGrid">
                     {% for event in approved_events %}
-                    <div class="col-md-4">
-                        <div class="mini-event featured-event h-100 p-4"
-                            style="background: rgba(30, 10, 50, 0.7); border: 1px solid #b753ff; border-radius: 18px;">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="mini-label">{{ event.category|upper }}</span>
-                                {% if event.is_completed or event.status == 'completed' %}
-                                <span class="badge bg-info text-dark" style="font-size: 11px;">🏆 Completed</span>
+                    <div class="col-md-4 home-event-item" data-category="{{ event.category }}">
+                        <div class="poster-card">
+                            <div class="poster-header">
+                                <div class="poster-badge-top">✦ CAMPVERSE OFFICIAL EVENT ✦</div>
+                                <h4 class="poster-title">🎪 {{ event.title }}</h4>
+                                <div class="poster-tags">
+                                    <span class="mini-label">{{ event.category|upper }}</span>
+                                    {% if event.is_completed or event.status == 'completed' %}
+                                        <span class="badge bg-info text-dark" style="font-size: 10px;">🏆 COMPLETED</span>
+                                    {% else %}
+                                        <span class="badge bg-success" style="font-size: 10px;">🟢 OPEN</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="poster-body">
+                                <div class="poster-desc-box">{{ event.description|truncate(120) }}</div>
+
+                                <div class="poster-info-box">
+                                    <div style="color: #ffd700; font-size: 13px; margin-bottom: 4px;">📅 {{ event.date }}</div>
+                                    <div style="color: #6edff6; font-size: 13px; margin-bottom: 4px;">📍 {{ event.venue }}</div>
+                                    <div style="color: #f1c2ff; font-size: 12px;">
+                                        🏛️ {% if event.participation_scope == 'entire_college' %}All Branches{% elif event.participation_scope == 'selected_departments' %}{{ (event.allowed_departments or [event.organizing_department or 'CSE'])|join(', ') }}{% else %}{{ event.organizing_department or 'CSE' }} Branch{% endif %}
+                                    </div>
+                                </div>
+
+                                {% if (event.is_completed or event.status == 'completed') and event.results and event.results.winner %}
+                                    <div class="p-2 mb-3 rounded" style="background: rgba(255, 215, 0, 0.1); border: 1px dashed rgba(255, 215, 0, 0.3); font-size: 12px; color: #ffd700; text-align: center;">
+                                        🥇 Winner: <strong>{{ event.results.winner }}</strong>
+                                    </div>
+                                {% endif %}
+
+                                {% if user_role in ['admin', 'dept_rep', 'coordinator'] %}
+                                    <a href="{{ url_for('dashboard') }}" class="btn btn-primary w-100"
+                                        style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 13px; padding: 10px; background: linear-gradient(120deg, #a33cff, #8e48dc); border: none;">
+                                        {% if event.is_completed or event.status == 'completed' %}View Details &amp; Results →{% else %}View &amp; Modify →{% endif %}
+                                    </a>
+                                {% elif user_role %}
+                                    <a href="{{ url_for('dashboard') }}" class="btn btn-primary w-100"
+                                        style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 13px; padding: 10px; background: linear-gradient(120deg, #a33cff, #8e48dc); border: none;">
+                                        {% if event.is_completed or event.status == 'completed' %}View Results →{% else %}Register →{% endif %}
+                                    </a>
                                 {% else %}
-                                <span class="badge bg-success" style="font-size: 11px;">🟢 Open</span>
+                                    <a href="{{ url_for('login') }}" class="btn btn-primary w-100"
+                                        style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 13px; padding: 10px; background: linear-gradient(120deg, #a33cff, #8e48dc); border: none;">
+                                        {% if event.is_completed or event.status == 'completed' %}View Results →{% else %}Register →{% endif %}
+                                    </a>
                                 {% endif %}
                             </div>
-                            <h4 style="font-size: 20px; color: #fff; margin-top: 8px; margin-bottom: 8px;">{{
-                                event.title }}</h4>
-                            <p style="color: #d8c3e8; font-size: 14px; margin-bottom: 12px;">{{
-                                event.description|truncate(90) }}</p>
-                            <div class="text-light" style="font-size: 13px; margin-bottom: 12px;">
-                                📅 {{ event.date }} &bull; 📍 {{ event.venue }}
-                            </div>
-                            {% if (event.is_completed or event.status == 'completed') and event.results and event.results.winner %}
-                            <div class="p-2 mb-3 rounded" style="background: rgba(255, 215, 0, 0.12); border: 1px dashed rgba(255, 215, 0, 0.35); font-size: 12px; color: #ffd700;">
-                                🥇 Winner: <strong>{{ event.results.winner }}</strong>
-                            </div>
-                            {% endif %}
-                            <a href="{{ url_for('login') }}" class="btn btn-sm btn-primary w-100"
-                                style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px; background: linear-gradient(120deg, #a33cff, #8e48dc);">
-                                {% if event.is_completed or event.status == 'completed' %}View Details &amp; Results →{% else %}View &amp; Register →{% endif %}
-                            </a>
                         </div>
                     </div>
                     {% endfor %}
                 </div>
+                {% endif %}
+
+                <div id="noMatchingHomeEvents" class="text-center py-4 mt-3" style="display: {% if approved_events %}none{% else %}block{% endif %};">
+                    <div class="p-4 rounded-4 mx-auto" style="max-width: 520px; background: rgba(255,255,255,0.04); border: 1px dashed rgba(190,100,255,0.4);">
+                        <h5 style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">No Events Found</h5>
+                        <p class="mb-2" style="color: #c9b4db; font-size: 14px;">There are currently no events available under this category.</p>
+                        <button type="button" class="btn btn-sm btn-outline-light" style="border-radius: 20px;" onclick="filterHomeEvents('ALL', false)">Show All Events</button>
+                    </div>
+                </div>
             </div>
-            {% endif %}
 
         </div>
 
@@ -401,6 +510,50 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
     <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+    <script>
+        function filterHomeEvents(category, shouldScroll = true) {
+            const items = document.querySelectorAll('.home-event-item');
+            const pills = document.querySelectorAll('.home-cat-pill');
+            const badge = document.getElementById('homeEventsFilterBadge');
+            const emptyBox = document.getElementById('noMatchingHomeEvents');
+            const targetCat = (category || 'ALL').toLowerCase();
+
+            pills.forEach(p => {
+                const isActive = (p.dataset.category || '').toLowerCase() === targetCat;
+                p.classList.toggle('active', isActive);
+                p.style.background = isActive
+                    ? 'linear-gradient(120deg, #a33cff, #8e48dc)'
+                    : 'rgba(255,255,255,0.08)';
+                p.style.color = isActive ? '#fff' : '#e2d4f0';
+            });
+
+            if (badge) {
+                badge.textContent = targetCat === 'all'
+                    ? '✦ ALL CAMPUS EVENTS & RECENT HIGHLIGHTS'
+                    : `✦ ${category.toUpperCase()} EVENTS`;
+            }
+
+            let visibleCount = 0;
+            items.forEach(item => {
+                const itemCat = (item.dataset.category || '').toLowerCase();
+                const show = (targetCat === 'all') || (itemCat === targetCat);
+                item.style.display = show ? '' : 'none';
+                if (show) visibleCount++;
+            });
+
+            if (emptyBox) {
+                emptyBox.style.display = visibleCount === 0 ? 'block' : 'none';
+            }
+
+            if (shouldScroll) {
+                const eventsSection = document.getElementById('events');
+                if (eventsSection) {
+                    eventsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+        }
+    </script>
 
 </body>
 
