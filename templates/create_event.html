@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampVerse | Create Department Event</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        body {
+            min-height: 100vh;
+            background: radial-gradient(ellipse at 15% 20%, rgba(132,35,190,.22), transparent 45%), linear-gradient(135deg,#0a0314,#150624,#080012);
+            color: #fff;
+            font-family: 'Rajdhani', sans-serif;
+        }
+        .page-shell { max-width: 980px; margin: 0 auto; padding: 32px 16px 48px; }
+        .event-card {
+            background: linear-gradient(145deg,#1d0933,#0f031b);
+            border: 1px solid #b753ff;
+            border-radius: 20px;
+            box-shadow: 0 0 25px rgba(183,83,255,.25);
+        }
+        .event-card-header { border-bottom: 1px solid rgba(255,255,255,.18); padding: 20px 24px; }
+        .event-card-body { padding: 24px; }
+        .event-card-footer { border-top: 1px solid rgba(255,255,255,.18); padding: 18px 24px; }
+        .form-control, .form-select {
+            background: rgba(255,255,255,.08) !important;
+            border: 1px solid rgba(190,120,255,.45) !important;
+            color: #fff !important;
+            border-radius: 10px;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #c46aff !important;
+            box-shadow: 0 0 12px rgba(174,70,255,.45) !important;
+        }
+        .form-select option { background: #1b0b2b; color: #fff; }
+    </style>
+</head>
+<body class="dash-page create-event-page">
+    <main class="page-shell">
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <div>
+                <h2 class="mb-1" style="font-family:'Orbitron',sans-serif;color:#f1c2ff;">Create Department Event</h2>
+                <p class="mb-0 text-secondary">Organizing department: <strong style="color:#ffd700;">{{ rep_department }}</strong></p>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" id="themeToggleBtn" class="btn btn-outline-light" onclick="toggleCampVerseTheme()">☀️ Light</button>
+                <a href="{{ url_for('dept_rep_dashboard') }}" class="btn btn-outline-light">Back to Dashboard</a>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="event-card">
+            <div class="event-card-header">
+                <h5 class="mb-0" style="font-family:'Orbitron',sans-serif;color:#f1c2ff;">Event Details</h5>
+            </div>
+
+            <form method="POST" action="{{ url_for('dept_rep_create_event') }}" onsubmit="return guardCreateSubmit(this);">
+                <div class="event-card-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" style="color:#ffd700;font-weight:bold;">Organizing Department</label>
+                            <input type="text" class="form-control" name="organizing_department" value="{{ rep_department }}" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" style="color:#f1c2ff;">Event Title *</label>
+                            <input type="text" class="form-control" name="title" placeholder="e.g. Hackverse 2025" required>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" style="color:#6edff6;font-weight:bold;">Event Participation Scope *</label>
+                            <select class="form-select" name="participation_scope" id="scopeSelector" onchange="toggleScopeDepartments()" required>
+                                <option value="own_department">Own Department Only ({{ rep_department }} only)</option>
+                                <option value="selected_departments">Selected Departments (Custom list)</option>
+                                <option value="entire_college" selected>Entire College (All registered students)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" style="color:#f1c2ff;">Event Type</label>
+                            <select class="form-select" name="category">
+                                <option value="Technical">Technical</option>
+                                <option value="Non-Technical">Non-technical</option>
+                                <option value="Cultural">Cultural</option>
+                                <option value="Sports">Sports</option>
+                                <option value="Gaming">Gaming / E-Sports</option>
+                                <option value="Workshop">Workshop / Seminar</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="deptCheckboxesContainer" class="p-3 mb-3 rounded d-none"
+                         style="background:rgba(110,223,246,.1);border:1px dashed #6edff6;">
+                        <label class="form-label d-block mb-2" style="color:#6edff6;font-weight:bold;">Select Eligible Departments:</label>
+                        <div class="d-flex flex-wrap gap-3">
+                            {% for dept in standard_departments %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="allowed_departments[]" value="{{ dept }}" id="chk_{{ dept }}"
+                                       {% if dept == rep_department %}checked disabled{% endif %}>
+                                <label class="form-check-label text-white" for="chk_{{ dept }}">{{ dept }}{% if dept == rep_department %} (Organizing){% endif %}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <datalist id="coordNameList">{% for c in coordinators %}<option value="{{ c.name or '' }}">{{ c.email or '' }}</option>{% endfor %}</datalist>
+                    <datalist id="coordEmailList">{% for c in coordinators %}<option value="{{ c.email or '' }}">{{ c.name or '' }}</option>{% endfor %}</datalist>
+
+                    <div class="mb-3">
+                        <label class="form-label" style="color:#a8ffb2;font-weight:bold;">Assign Event Coordinators *</label>
+                        <div class="row g-2 mb-1">
+                            <div class="col-md-5"><small style="color:#f1c2ff;">Coordinator name</small></div>
+                            <div class="col-md-6"><small style="color:#f1c2ff;">Coordinator email (Secret Key will be sent here)</small></div>
+                        </div>
+                        <div id="coordinatorContainer">
+                            <div class="row g-2 mb-2 coordinator-row">
+                                <div class="col-md-5">
+                                    <input type="text" class="form-control" name="coord_name[]" list="coordNameList" placeholder="Coordinator Name" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <input type="email" class="form-control" name="coord_email[]" list="coordEmailList" placeholder="Coordinator Email" required>
+                                </div>
+                                <div class="col-md-1">
+                                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('.coordinator-row').remove()">X</button>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-outline-info btn-sm mt-2" onclick="addCoordinatorRow()">Add Another Coordinator</button>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label" style="color:#f1c2ff;">Date *</label>
+                            <input type="date" class="form-control" name="date" id="eventDateInput" required>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label" style="color:#f1c2ff;">Time</label>
+                            <div class="d-flex gap-1">
+                                <select class="form-select" id="timeHour" onchange="updateEventTime()">
+                                    <option value="">Hr</option>
+                                    {% for h in range(1,13) %}<option value="{{ h }}">{{ h }}</option>{% endfor %}
+                                </select>
+                                <select class="form-select" id="timeMinute" onchange="updateEventTime()">
+                                    {% for m in range(0,60) %}<option value="{{ '%02d' % m }}">{{ '%02d' % m }}</option>{% endfor %}
+                                </select>
+                                <select class="form-select" id="timeAmPm" onchange="updateEventTime()">
+                                    <option value="AM">AM</option>
+                                    <option value="PM">PM</option>
+                                </select>
+                            </div>
+                            <input type="hidden" name="time" id="eventTime24" value="">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" style="color:#f1c2ff;">Venue</label>
+                            <input type="text" class="form-control" name="venue" placeholder="e.g. Auditorium / Lab 3">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" style="color:#f1c2ff;">Max Seats</label>
+                            <input type="number" class="form-control" name="max_seats" id="maxSeatsInput" value="100" min="1">
+                            <div class="form-check mt-1">
+                                <input class="form-check-input" type="checkbox" name="no_seat_limit" value="1" id="noSeatLimit" onchange="toggleSeatLimit()">
+                                <label class="form-check-label text-white" for="noSeatLimit">No seat limit (unlimited)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" style="color:#f1c2ff;">Description *</label>
+                        <textarea class="form-control" name="description" rows="4" placeholder="Provide event schedule, rules, eligibility details..." required></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label mb-0" style="color:#f1c2ff;font-weight:bold;">Custom Event Fields (Optional)</label>
+                            <button type="button" class="btn btn-outline-info btn-sm" onclick="addCustomFieldBox()">Add Custom Box</button>
+                        </div>
+                        <div id="customFieldsContainer"></div>
+                    </div>
+                </div>
+
+                <div class="event-card-footer d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('dept_rep_dashboard') }}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary" style="background:linear-gradient(135deg,#a838ff,#7011d0);border:none;">
+                        Submit Event & Generate Key
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script>
+        let createSubmitting = false;
+
+        function guardCreateSubmit(form) {
+            if (createSubmitting) return false;
+            createSubmitting = true;
+            const button = form.querySelector('button[type="submit"]');
+            if (button) {
+                button.disabled = true;
+                button.textContent = 'Submitting...';
+            }
+            return true;
+        }
+
+        function toggleScopeDepartments() {
+            const scope = document.getElementById('scopeSelector').value;
+            document.getElementById('deptCheckboxesContainer').classList.toggle('d-none', scope !== 'selected_departments');
+        }
+
+        function addCoordinatorRow() {
+            const container = document.getElementById('coordinatorContainer');
+            const row = document.createElement('div');
+            row.className = 'row g-2 mb-2 coordinator-row';
+            row.innerHTML = `
+                <div class="col-md-5"><input type="text" class="form-control" name="coord_name[]" list="coordNameList" placeholder="Coordinator Name" required></div>
+                <div class="col-md-6"><input type="email" class="form-control" name="coord_email[]" list="coordEmailList" placeholder="Coordinator Email" required></div>
+                <div class="col-md-1"><button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('.coordinator-row').remove()">X</button></div>`;
+            container.appendChild(row);
+        }
+
+        function updateEventTime() {
+            const hour = document.getElementById('timeHour').value;
+            const minute = document.getElementById('timeMinute').value;
+            const ampm = document.getElementById('timeAmPm').value;
+            const output = document.getElementById('eventTime24');
+            if (!hour) { output.value = ''; return; }
+            let h = parseInt(hour, 10) % 12;
+            if (ampm === 'PM') h += 12;
+            output.value = `${String(h).padStart(2,'0')}:${minute}`;
+        }
+
+        function toggleSeatLimit() {
+            const unlimited = document.getElementById('noSeatLimit').checked;
+            const input = document.getElementById('maxSeatsInput');
+            input.disabled = unlimited;
+            input.value = unlimited ? '' : (input.value || 100);
+        }
+
+        function addCustomFieldBox() {
+            const container = document.getElementById('customFieldsContainer');
+            const box = document.createElement('div');
+            box.className = 'p-3 mb-2 rounded';
+            box.style.cssText = 'background:rgba(255,255,255,.06);border:1px solid rgba(190,120,255,.25);';
+            box.innerHTML = `
+                <div class="row g-2">
+                    <div class="col-md-4"><input type="text" class="form-control form-control-sm" name="custom_label[]" placeholder="Field label" required></div>
+                    <div class="col-md-3">
+                        <select class="form-select form-select-sm" name="custom_type[]">
+                            <option value="student_input">Student input</option>
+                            <option value="info">Information</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4"><input type="text" class="form-control form-control-sm" name="custom_reference[]" placeholder="Hint or reference"></div>
+                    <div class="col-md-1"><button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('.p-3').remove()">X</button></div>
+                </div>
+                <input type="hidden" name="custom_value[]" value="">`;
+            container.appendChild(box);
+        }
+
+        (function setDateLimits() {
+            const date = document.getElementById('eventDateInput');
+            const now = new Date();
+            const pad = n => String(n).padStart(2,'0');
+            date.min = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+            date.max = `${now.getFullYear()+5}-12-31`;
+        })();
+    </script>
+</body>
+</html>

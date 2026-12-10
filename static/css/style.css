@@ -1434,3 +1434,71 @@ body.light-theme.dash-page .modal-content h5 {
 body.light-theme.dash-page .btn-close-white {
     filter: invert(1);
 }
+
+body.light-theme .text-muted,
+body.light-theme .text-secondary {
+    color: #625471 !important;
+}
+
+body.light-theme.dash-page .table-dark {
+    --bs-table-bg: #ffffff;
+    --bs-table-color: #1f1135;
+    --bs-table-border-color: rgba(123, 44, 191, 0.16);
+    color: #1f1135 !important;
+    background-color: #ffffff !important;
+}
+
+body.light-theme.dash-page .table-dark > :not(caption) > * > * {
+    color: #1f1135 !important;
+    background-color: #ffffff !important;
+    border-color: rgba(123, 44, 191, 0.16) !important;
+}
+
+body.light-theme.dash-page .table-dark.table-hover > tbody > tr:hover > * {
+    color: #1f1135 !important;
+    background-color: #f3edfb !important;
+}
+
+body.light-theme.dash-page .modal-content .text-white:not(.btn):not(.badge),
+body.light-theme.dash-page .modal-content .text-light:not(.btn):not(.badge) {
+    color: #4a3966 !important;
+}
+
+body.light-theme.dash-page .modal-content .bg-dark {
+    background-color: #f6f2fc !important;
+}
+
+body.light-theme.create-event-page .event-card {
+    background: #ffffff !important;
+    border-color: rgba(123, 44, 191, 0.3) !important;
+    color: #1f1135 !important;
+}
+
+body.light-theme.create-event-page .event-card-header,
+body.light-theme.create-event-page .event-card-footer {
+    border-color: rgba(123, 44, 191, 0.2) !important;
+}
+
+body.light-theme.create-event-page .event-card h2,
+body.light-theme.create-event-page .event-card h5,
+body.light-theme.create-event-page .event-card .form-label,
+body.light-theme.create-event-page .event-card .form-check-label {
+    color: #302044 !important;
+}
+
+body.light-theme.create-event-page .event-card .text-white,
+body.light-theme.create-event-page .event-card .text-secondary {
+    color: #625471 !important;
+}
+
+body.light-theme.create-event-page .form-control,
+body.light-theme.create-event-page .form-select {
+    background: #f6f2fc !important;
+    border-color: rgba(123, 44, 191, 0.3) !important;
+    color: #1f1135 !important;
+}
+
+body.light-theme.create-event-page .form-select option {
+    background: #ffffff;
+    color: #1f1135;
+}

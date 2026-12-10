@@ -425,6 +425,7 @@
                                             </div>
                                             <div class="modal-footer border-top border-secondary">
                                                 <a href="{{ url_for('coordinator_event_registrations', event_id=event._id) }}" class="btn btn-outline-info btn-sm">👥 View Registrations</a>
+                                                <a href="{{ url_for('generate_event_report', event_id=event._id) }}" class="btn btn-warning btn-sm text-dark fw-bold">📄 Generate Report</a>
                                                 <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
                                             </div>
                                         </div>
@@ -741,6 +742,16 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const tab = new URLSearchParams(window.location.search).get('tab');
+        if (tab === 'students') {
+            const studentsTab = document.getElementById('students-tab');
+            if (studentsTab) {
+                bootstrap.Tab.getOrCreateInstance(studentsTab).show();
+            }
+        }
+    });
+
     function filterAdminEvents() {
         const search = document.getElementById('adminEventSearch').value.toLowerCase().trim();
         const dept = document.getElementById('adminDeptFilter').value;
