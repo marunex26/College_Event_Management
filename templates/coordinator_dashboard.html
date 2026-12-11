@@ -112,6 +112,10 @@
 </head>
 
 <body class="dashboard-body dash-page">
+    <div class="text-center py-1 fw-bold" style="background: linear-gradient(90deg, #4c1d95, #7c3aed, #4c1d95); color: #ffffff; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 1.5px;">
+        🏛️ GOVERNMENT ENGINEERING COLLEGE, MOSALEHOSAHALLI
+    </div>
+
 
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark custom-navbar sticky-top">
@@ -203,11 +207,7 @@
                     submit results.
                 </p>
             </div>
-            <button type="button" class="btn btn-primary px-4 py-2" data-bs-toggle="modal"
-                data-bs-target="#addEventModal"
-                style="background: linear-gradient(120deg, #a33cff, #8e48dc); border: none; border-radius: 30px; font-family: 'Orbitron', sans-serif; font-size: 14px; font-weight: 600; box-shadow: 0 0 20px rgba(163, 60, 255, 0.4);">
-                ➕ Propose New Event
-            </button>
+
         </div>
 
         <!-- Summary Statistics -->
@@ -320,10 +320,6 @@
                                     <td>
                                         <div style="font-weight: 700; font-size: 16px; color: #fff;">{{ event.title }}
                                         </div>
-                                        <div
-                                            style="font-size: 11px; color: #a491ba; font-family: 'Orbitron', monospace;">
-                                            ID: {{ event._id }}
-                                        </div>
                                         {% if event.custom_fields %}
                                         <div class="mt-1 d-flex flex-wrap gap-1">
                                             {% for cf in event.custom_fields %}
@@ -400,19 +396,35 @@
                                                 data-description="{{ event.description }}"
                                                 data-custom-fields='{{ event.custom_fields|default([])|tojson }}'
                                                 style="border-radius: 8px; font-size: 12px;">
-                                                ✏️ Edit
+                                                ✏️ Modify Event
                                             </button>
-                                            <a href="{{ url_for('coordinator_announce_results', event_id=event._id) }}"
-                                                class="btn btn-sm btn-outline-success"
-                                                style="border-radius: 8px; font-size: 12px;">
-                                                📢 Announce Results
-                                            </a>
                                             {% endif %}
                                             <a href="{{ url_for('coordinator_event_registrations', event_id=event._id) }}"
                                                 class="btn btn-sm btn-outline-light"
                                                 style="border-radius: 8px; font-size: 12px;">
                                                 👥 Regs
                                             </a>
+                                            {% if event.status == 'approved' %}
+                                            <a href="{{ url_for('staff_manage_judges', event_id=event._id) }}"
+                                                class="btn btn-sm btn-outline-info"
+                                                style="border-radius: 8px; font-size: 12px;">
+                                                👨‍⚖️ Assign Judge
+                                            </a>
+                                            {% endif %}
+                                            {% if event.judge_secret_key_hash %}
+                                            <button type="button" class="btn btn-sm btn-outline-warning"
+                                                onclick="openJudgeVerifyModal('{{ event._id }}', '{{ event.title }}')"
+                                                style="border-radius: 8px; font-size: 12px;">
+                                                ⚖️ Enter Marks
+                                            </button>
+                                            {% endif %}
+                                            {% if event.status == 'approved' %}
+                                            <a href="{{ url_for('staff_judge_results', event_id=event._id) }}"
+                                                class="btn btn-sm btn-outline-success"
+                                                style="border-radius: 8px; font-size: 12px;">
+                                                📊 Judge Results
+                                            </a>
+                                            {% endif %}
                                         </div>
                                     </td>
                                 </tr>
@@ -493,10 +505,6 @@
                                     <td>
                                         <div style="font-weight: 700; font-size: 16px; color: #fff;">{{ event.title }}
                                         </div>
-                                        <div
-                                            style="font-size: 11px; color: #a491ba; font-family: 'Orbitron', monospace;">
-                                            ID: {{ event._id }}
-                                        </div>
                                     </td>
                                     <td>
                                         <div style="color: #6edff6; font-size: 14px;">📅 {{ event.date }}</div>
@@ -531,11 +539,16 @@
                                                 style="border-radius: 8px;">
                                                 👁️ View Record
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-warning text-dark fw-bold"
-                                                onclick="openResultsModal('{{ event._id }}', '{{ event.title }}', {{ event.results|default({})|tojson }})"
+                                            <a href="{{ url_for('staff_judge_results', event_id=event._id) }}"
+                                                class="btn btn-sm btn-outline-success"
                                                 style="border-radius: 8px;">
-                                                🏆 {% if event.results and (event.results.status == 'published' or event.results_announced) %}Update / Resend{% else %}Send Results{% endif %}
-                                            </button>
+                                                📊 Results
+                                            </a>
+                                            <a href="{{ url_for('generate_event_report', event_id=event._id) }}"
+                                                class="btn btn-sm btn-outline-warning"
+                                                style="border-radius: 8px;">
+                                                📄 Report
+                                            </a>
                                         </div>
                                     </td>
                                 </tr>
@@ -897,6 +910,22 @@
                             </div>
                         </div>
 
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-5">
+                                <label class="form-label" style="color: #f1c2ff;">Update Action *</label>
+                                <select class="form-select" name="event_action" id="edit_event_action">
+                                    <option value="updated">Update Details (Notify Students)</option>
+                                    <option value="rescheduled">Reschedule Event (Notify Students)</option>
+                                    <option value="cancelled">Cancel Event (Notify Students)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-7">
+                                <label class="form-label" style="color: #f1c2ff;">Modification Note (Sent in Email)</label>
+                                <input type="text" class="form-control" name="update_note" id="edit_update_note"
+                                    placeholder="e.g. Venue shifted to Seminar Hall 2">
+                            </div>
+                        </div>
+
                         <div class="mb-3">
                             <label class="form-label" style="color: #f1c2ff;">Description *</label>
                             <textarea class="form-control" name="description" rows="3"
@@ -1076,11 +1105,11 @@
                 <div class="row g-2 align-items-center mb-1">
                     <div class="col-md-5">
                         <small style="color: #e5b3ff; font-size: 11px;">Box Reference / Title</small>
-                        <input type="text" class="form-control form-control-sm box-ref-input" name="custom_label[]" placeholder="e.g. GitHub Link / Team Info" required>
+                        <input type="text" class="form-control form-control-sm box-ref-input" name="custom_label[]" placeholder="e.g. GitHub Link / Team Info">
                     </div>
                     <div class="col-md-5">
                         <small style="color: #a8ffb2; font-size: 11px;">What Needs to be Filled (Hint)</small>
-                        <input type="text" class="form-control form-control-sm box-val-input" name="custom_value[]" placeholder="Hint of what user should fill..." required>
+                        <input type="text" class="form-control form-control-sm box-val-input" name="custom_value[]" placeholder="Hint of what user should fill...">
                         <input type="hidden" class="box-hidden-ref" name="custom_reference[]" value="">
                     </div>
                     <div class="col-md-2 text-end d-flex gap-1 justify-content-end mt-3">
@@ -1209,7 +1238,9 @@
             btn.addEventListener('click', function () {
                 const id = this.getAttribute('data-event-id');
                 const form = document.getElementById('editEventForm');
-                form.action = `/coordinator/events/${id}/edit`;
+                form.action = `/staff/events/${id}/modify`;
+                document.getElementById('edit_event_action').value = 'updated';
+                document.getElementById('edit_update_note').value = '';
 
                 document.getElementById('edit_title').value = this.getAttribute('data-title') || '';
                 document.getElementById('edit_category').value = this.getAttribute('data-category') || 'General';
@@ -1312,8 +1343,68 @@
             document.getElementById('coordCompletedDateFilter').value = '';
             filterCoordCompletedEvents();
         }
+
+        function openJudgeVerifyModal(eventId, eventTitle) {
+            document.getElementById('judgeVerifyEventId').value = eventId;
+            document.getElementById('judgeVerifyEventTitle').textContent = eventTitle;
+            document.getElementById('judgeVerifyKey').value = '';
+            document.getElementById('judgeVerifyError').classList.add('d-none');
+            new bootstrap.Modal(document.getElementById('judgeVerifyModal')).show();
+        }
+
+        async function submitJudgeKeyVerification(event) {
+            event.preventDefault();
+            const eventId = document.getElementById('judgeVerifyEventId').value;
+            const key = document.getElementById('judgeVerifyKey').value.trim();
+            const error = document.getElementById('judgeVerifyError');
+            const formData = new FormData();
+            formData.append('security_key', key);
+
+            try {
+                const response = await fetch(`{{ url_for('judge_verify_security_key', event_id='PLACEHOLDER') }}`.replace('PLACEHOLDER', eventId), {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    error.textContent = data.message || 'Judge key verification failed.';
+                    error.classList.remove('d-none');
+                    return;
+                }
+                window.location.href = `{{ url_for('judge_enter_marks', event_id='PLACEHOLDER') }}`.replace('PLACEHOLDER', eventId);
+            } catch (err) {
+                error.textContent = 'Unable to verify the judge key. Please try again.';
+                error.classList.remove('d-none');
+            }
+        }
+
     </script>
+
+    <div class="modal fade" id="judgeVerifyModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-bottom border-secondary">
+                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">⚖️ Verify Judge Key</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form onsubmit="submitJudgeKeyVerification(event)">
+                    <input type="hidden" id="judgeVerifyEventId">
+                    <div class="modal-body">
+                        <p class="text-muted">Enter the Judge Secret Key for <strong id="judgeVerifyEventTitle" style="color:#fff;"></strong>.</p>
+                        <input type="text" id="judgeVerifyKey" class="form-control" autocomplete="off" required
+                            style="font-family:'Orbitron', monospace; letter-spacing:2px; text-transform:uppercase;">
+                        <div id="judgeVerifyError" class="alert alert-danger mt-3 d-none"></div>
+                    </div>
+                    <div class="modal-footer border-top border-secondary">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-warning text-dark fw-bold">Unlock Marks Entry</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
     <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 </body>
 
 </html>
+

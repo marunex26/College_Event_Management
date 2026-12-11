@@ -1502,3 +1502,279 @@ body.light-theme.create-event-page .form-select option {
     background: #ffffff;
     color: #1f1135;
 }
+
+/* Comprehensive Light Theme Visibility Fixes across all dashboards & auth pages */
+body.light-theme.dash-page h1,
+body.light-theme.dash-page h2,
+body.light-theme.dash-page h3,
+body.light-theme.dash-page h4,
+body.light-theme.dash-page h5,
+body.light-theme.dash-page h6 {
+    color: #240046 !important;
+}
+
+body.light-theme.dash-page > .container-fluid p,
+body.light-theme.dash-page > .container p {
+    color: #3c2a57 !important;
+}
+
+body.light-theme.dash-page .custom-navbar,
+body.light-theme.dash-page .navbar {
+    background: rgba(255, 255, 255, 0.94) !important;
+    border-bottom: 1px solid rgba(123, 44, 191, 0.22) !important;
+    box-shadow: 0 4px 20px rgba(90, 40, 150, 0.08);
+}
+
+body.light-theme.dash-page .custom-navbar .brand-name,
+body.light-theme.dash-page .custom-navbar .brand-name span {
+    color: #240046 !important;
+}
+
+body.light-theme.dash-page .btn-outline-light {
+    color: #3a0ca3 !important;
+    border-color: rgba(123, 44, 191, 0.45) !important;
+}
+
+body.light-theme.dash-page .btn-outline-light:hover {
+    background: rgba(123, 44, 191, 0.12) !important;
+    color: #240046 !important;
+}
+
+body.light-theme.dash-page .btn-outline-info {
+    color: #0369a1 !important;
+    border-color: #0284c7 !important;
+}
+
+body.light-theme.dash-page .btn-outline-info:hover {
+    background: #0284c7 !important;
+    color: #ffffff !important;
+}
+
+body.light-theme.dash-page .btn-outline-warning {
+    color: #92400e !important;
+    border-color: #d97706 !important;
+}
+
+body.light-theme.dash-page .btn-outline-warning:hover {
+    background: #f59e0b !important;
+    color: #1f1135 !important;
+}
+
+body.light-theme.dash-page .dash-card div:not(.badge):not(.btn):not(.alert):not(.progress-bar):not(.unlocked-pill):not(.locked-pill):not(.key-badge),
+body.light-theme.dash-page .dash-card span:not(.badge):not(.btn):not(.unlocked-pill):not(.locked-pill):not(.key-badge):not(.place-badge),
+body.light-theme.dash-page .dash-card a:not(.btn):not(.badge),
+body.light-theme.dash-page .table td div:not(.badge):not(.btn):not(.unlocked-pill):not(.locked-pill):not(.key-badge),
+body.light-theme.dash-page .table td span:not(.badge):not(.btn):not(.unlocked-pill):not(.locked-pill):not(.key-badge):not(.place-badge) {
+    color: #1f1135 !important;
+}
+
+body.light-theme.dash-page .dash-card code,
+body.light-theme.dash-page .table code {
+    color: #6d28d9 !important;
+    background: rgba(109, 40, 217, 0.08);
+    padding: 2px 6px;
+    border-radius: 6px;
+}
+
+body.light-theme.dash-page .stat-label {
+    color: #4a3966 !important;
+}
+
+body.light-theme.dash-page .key-badge,
+body.light-theme.dash-page .key-display {
+    background: #f3e8ff !important;
+    color: #4c1d95 !important;
+    border: 1px solid rgba(109, 40, 217, 0.35) !important;
+}
+
+body.light-theme.dash-page .unlocked-pill {
+    background: rgba(16, 185, 129, 0.14) !important;
+    color: #065f46 !important;
+    border-color: #10b981 !important;
+}
+
+body.light-theme.dash-page .locked-pill {
+    background: rgba(245, 158, 11, 0.14) !important;
+    color: #92400e !important;
+    border-color: #d97706 !important;
+}
+
+body.light-theme.dash-page .form-control::placeholder,
+body.light-theme.dash-page .form-select::placeholder,
+body.light-theme.create-event-page .form-control::placeholder {
+    color: #6b5a82 !important;
+    opacity: 1;
+}
+
+body.light-theme.dash-page .alert {
+    background: #f6f2fc !important;
+    color: #1f1135 !important;
+    border-color: rgba(123, 44, 191, 0.35) !important;
+}
+
+body.light-theme.dash-page .alert-danger {
+    background: #fef2f2 !important;
+    color: #991b1b !important;
+    border-color: #fca5a5 !important;
+}
+
+body.light-theme.dash-page .alert-success {
+    background: #ecfdf5 !important;
+    color: #065f46 !important;
+    border-color: #6ee7b7 !important;
+}
+
+body.light-theme.dash-page .alert-warning {
+    background: #fffbeb !important;
+    color: #92400e !important;
+    border-color: #fcd34d !important;
+}
+
+body.light-theme.dash-page .total-cell {
+    color: #6d28d9 !important;
+}
+
+body.light-theme.dash-page .place-badge {
+    color: #ffffff !important;
+}
+
+body.light-theme.auth-page .staff-nav-tabs .nav-link {
+    color: #4a3966 !important;
+}
+
+body.light-theme.auth-page .staff-nav-tabs .nav-link.active {
+    color: #6d28d9 !important;
+    border-bottom-color: #6d28d9 !important;
+}
+
+body.light-theme.auth-page .badge {
+    background: rgba(123, 44, 191, 0.12) !important;
+    color: #5b21b6 !important;
+    border-color: rgba(123, 44, 191, 0.35) !important;
+}
+
+/* Additional Light Theme Fixes: Home Footer, Navbar Badges, Stat Boxes, Table Hover, Bg-Dark Badges, Auth Links */
+body.light-theme .footer {
+    background: #f5f2fc !important;
+    border-top: 1px solid rgba(123, 44, 191, 0.2) !important;
+    color: #240046 !important;
+}
+
+body.light-theme .footer-brand {
+    color: #5b21b6 !important;
+}
+
+body.light-theme .footer p,
+body.light-theme .footer .college-name,
+body.light-theme .footer small {
+    color: #3c2a57 !important;
+}
+
+body.light-theme.dash-page .custom-navbar .badge,
+body.light-theme.dash-page .dash-navbar .badge {
+    background: #f3e8ff !important;
+    color: #4c1d95 !important;
+    border: 1px solid rgba(109, 40, 217, 0.4) !important;
+}
+
+body.light-theme.dash-page .stat-box {
+    background: #f5f0ff !important;
+    border: 1px solid rgba(123, 44, 191, 0.25) !important;
+    color: #240046 !important;
+}
+
+body.light-theme.dash-page .stat-box div:not(.stat-number),
+body.light-theme.dash-page .stat-box small,
+body.light-theme.dash-page .stat-box span {
+    color: #3c2a57 !important;
+}
+
+body.light-theme.dash-page .badge.bg-dark {
+    background-color: #ede9fe !important;
+    color: #3b0764 !important;
+    border: 1px solid rgba(123, 44, 191, 0.35) !important;
+}
+
+body.light-theme.dash-page .table-dark,
+body.light-theme.dash-page .table-hover {
+    --bs-table-bg: #ffffff !important;
+    --bs-table-color: #1f1135 !important;
+    --bs-table-hover-bg: #efe6fc !important;
+    --bs-table-hover-color: #1f1135 !important;
+    --bs-table-accent-bg: transparent !important;
+}
+
+body.light-theme.dash-page .table-dark.table-hover > tbody > tr:hover,
+body.light-theme.dash-page .table-dark.table-hover > tbody > tr:hover > *,
+body.light-theme.dash-page .table-hover > tbody > tr:hover,
+body.light-theme.dash-page .table-hover > tbody > tr:hover > * {
+    background-color: #efe6fc !important;
+    color: #1f1135 !important;
+    --bs-table-accent-bg: #efe6fc !important;
+}
+
+body.light-theme.auth-page .btn-outline-light {
+    color: #3a0ca3 !important;
+    border-color: rgba(123, 44, 191, 0.5) !important;
+    background: rgba(123, 44, 191, 0.06) !important;
+}
+
+body.light-theme.auth-page .btn-outline-light:hover {
+    background: rgba(123, 44, 191, 0.14) !important;
+    color: #240046 !important;
+}
+
+body.light-theme.auth-page .btn-outline-secondary {
+    color: #3a0ca3 !important;
+    border-color: rgba(123, 44, 191, 0.45) !important;
+    background: rgba(123, 44, 191, 0.05) !important;
+}
+
+body.light-theme.auth-page .btn-outline-secondary:hover {
+    background: rgba(123, 44, 191, 0.16) !important;
+    color: #240046 !important;
+    border-color: #6d28d9 !important;
+}
+
+body.light-theme.auth-page .auth-card div:not(.alert):not(.badge),
+body.light-theme.auth-page .auth-card a:not(.btn) {
+    color: #3c2a57 !important;
+}
+
+body.light-theme.auth-page .auth-card a:not(.btn) {
+    color: #6d28d9 !important;
+}
+
+body.light-theme .login-link,
+body.light-theme .custom-navbar .login-link {
+    background: rgba(123, 44, 191, 0.1) !important;
+    border: 1px solid rgba(123, 44, 191, 0.45) !important;
+    color: #3a0ca3 !important;
+    box-shadow: none !important;
+}
+
+body.light-theme .login-link:hover,
+body.light-theme .custom-navbar .login-link:hover {
+    background: rgba(123, 44, 191, 0.18) !important;
+    color: #240046 !important;
+}
+
+body.light-theme.dash-page .dash-card .badge[style*="#7fe6ff"] {
+    background: #e0f2fe !important;
+    color: #0369a1 !important;
+    border-color: #0284c7 !important;
+}
+
+body.light-theme.dash-page .dash-card .badge[style*="#f1c2ff"] {
+    background: #ede9fe !important;
+    color: #5b21b6 !important;
+    border-color: #7c3aed !important;
+}
+
+body.light-theme.dash-page .dash-card div[style*="#ffd700"] {
+    background: #fef3c7 !important;
+    color: #92400e !important;
+    border-color: #d97706 !important;
+}
+
+

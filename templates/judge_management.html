@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampVerse | Assign Judges & Criteria</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .dashboard-body {
+            background: radial-gradient(ellipse at 15% 20%, rgba(132, 35, 190, 0.22), transparent 45%),
+                        radial-gradient(ellipse at 85% 80%, rgba(91, 20, 160, 0.25), transparent 50%),
+                        linear-gradient(135deg, #0a0314, #150624, #080012);
+            min-height: 100vh;
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+        }
+        .dash-card {
+            background: linear-gradient(145deg, #1b0a2e, #10061d);
+            border: 1px solid rgba(192, 115, 255, 0.35);
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 0 20px rgba(150, 45, 240, 0.18);
+        }
+        .form-control {
+            background: rgba(255, 255, 255, 0.08) !important;
+            border: 1px solid rgba(190, 120, 255, 0.45) !important;
+            color: white !important;
+            border-radius: 10px;
+        }
+        .key-display {
+            font-family: 'Orbitron', monospace;
+            letter-spacing: 2px;
+            color: #ffe066 !important;
+            background: rgba(0, 0, 0, 0.35) !important;
+        }
+    </style>
+</head>
+<body class="dashboard-body dash-page">
+    {% set back_url = url_for('dept_rep_dashboard' if session.get('user_role') == 'dept_rep' else 'coordinator_dashboard') %}
+    {% set already_configured = (event.judge_names and event.judge_names|length > 0) or (judging_criteria and judging_criteria|length > 0) %}
+
+    <nav class="navbar navbar-expand-lg navbar-dark custom-navbar sticky-top">
+        <div class="container-fluid px-lg-5">
+            <a class="navbar-brand brand-name" href="{{ back_url }}">
+                <span>CampVerse <small style="font-weight:400; font-size:12px; color:#b753ff;">· Judge &amp; Criteria Management</small></span>
+            </a>
+            <div class="d-flex align-items-center gap-2 ms-auto">
+                <button type="button" id="themeToggleBtn" class="btn btn-outline-light btn-sm" onclick="toggleCampVerseTheme()" style="border-radius:20px;">
+                    ☀️ Light
+                </button>
+                <a href="{{ back_url }}" class="btn btn-outline-light btn-sm" style="border-radius:20px;">
+                    ← Dashboard
+                </a>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm" style="border-radius:20px;">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-lg-5 py-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, msg in messages %}
+        <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show" role="alert">
+            {{ msg|safe }}
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+            <div>
+                <h1 style="font-family:'Orbitron',sans-serif;color:#fff;">👨‍⚖️ Assign Judges &amp; Judging Criteria</h1>
+                <p class="text-light mb-0">{{ event.title }} · {{ event.date }} · {{ event.organizing_department or 'CSE' }}</p>
+            </div>
+            <span class="badge bg-secondary px-3 py-2">2 or more judges supported</span>
+        </div>
+
+        <!-- Single Unified Form for Judges, Super Key, and Judging Criteria -->
+        <form method="POST" action="{{ url_for('staff_assign_judges', event_id=event._id) }}">
+            <div class="row g-4">
+                <!-- Left: Judge Names + Super Key Form -->
+                <div class="col-lg-6">
+                    <div class="dash-card h-100">
+                        <h5 style="font-family:'Orbitron',sans-serif;color:#f1c2ff;">1. Judges &amp; Super Key</h5>
+                        <p class="text-muted">Add or modify 2 or more judge names and set or generate the Judge Super Key for login.</p>
+                        <div id="judgeRows">
+                            {% for judge_name in judge_names %}
+                            <div class="d-flex gap-2 mb-3 judge-row">
+                                <div class="flex-grow-1">
+                                    <label class="form-label text-light">Judge {{ loop.index }}</label>
+                                    <input type="text" name="judge_name[]" class="form-control" value="{{ judge_name }}" placeholder="Enter judge name">
+                                </div>
+                                <button type="button" class="btn btn-outline-danger align-self-end" onclick="removeJudgeRow(this)">✕</button>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <button type="button" id="addJudgeButton" class="btn btn-outline-info btn-sm mb-4" onclick="addJudgeRow()">➕ Add Another Judge</button>
+
+                        <div class="p-3 rounded" style="background: rgba(163, 60, 255, 0.1); border: 1px solid rgba(192, 115, 255, 0.35);">
+                            <label class="form-label text-light fw-bold">🔑 Judge Super Key (Secret Passcode)</label>
+                            <div class="input-group mb-2">
+                                <input type="text" id="judgeSecretKey" name="judge_secret_key" class="form-control key-display"
+                                       value="{{ judge_secret_key }}" placeholder="Leave blank to auto-generate (e.g. SEC-XXXXXX)"
+                                       style="text-transform: uppercase;">
+                                {% if judge_secret_key %}
+                                <button type="button" class="btn btn-outline-info" onclick="copyJudgeKey()">Copy</button>
+                                {% endif %}
+                            </div>
+                            <small class="text-muted">Judges enter this Super Key on the Secret Passcode login tab and select their name.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Judging Criteria -->
+                <div class="col-lg-6">
+                    <div class="dash-card h-100">
+                        <h5 style="font-family:'Orbitron',sans-serif;color:#f1c2ff;">2. Judging Criteria</h5>
+                        <p class="text-muted">Define evaluation criteria and max marks. Judges will score each participant against these criteria.</p>
+                        <div id="criteriaRows">
+                            {% if judging_criteria %}
+                                {% for c in judging_criteria %}
+                                <div class="row g-2 mb-3 criteria-row align-items-end">
+                                    <div class="col-7">
+                                        <label class="form-label text-light">Criterion {{ loop.index }}</label>
+                                        <input type="text" name="criteria_name[]" class="form-control" value="{{ c.name }}" placeholder="e.g. Innovation">
+                                    </div>
+                                    <div class="col-3">
+                                        <label class="form-label text-light">Max Marks</label>
+                                        <input type="number" name="criteria_max_marks[]" class="form-control" value="{{ c.max_marks }}" min="1" step="0.5">
+                                    </div>
+                                    <div class="col-2">
+                                        <button type="button" class="btn btn-outline-danger w-100" onclick="removeCriteriaRow(this)">✕</button>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="row g-2 mb-3 criteria-row align-items-end">
+                                    <div class="col-7">
+                                        <label class="form-label text-light">Criterion 1</label>
+                                        <input type="text" name="criteria_name[]" class="form-control" placeholder="e.g. Innovation / Creativity">
+                                    </div>
+                                    <div class="col-3">
+                                        <label class="form-label text-light">Max Marks</label>
+                                        <input type="number" name="criteria_max_marks[]" class="form-control" value="25" min="1" step="0.5">
+                                    </div>
+                                    <div class="col-2">
+                                        <button type="button" class="btn btn-outline-danger w-100" onclick="removeCriteriaRow(this)">✕</button>
+                                    </div>
+                                </div>
+                                <div class="row g-2 mb-3 criteria-row align-items-end">
+                                    <div class="col-7">
+                                        <label class="form-label text-light">Criterion 2</label>
+                                        <input type="text" name="criteria_name[]" class="form-control" placeholder="e.g. Technical Execution">
+                                    </div>
+                                    <div class="col-3">
+                                        <label class="form-label text-light">Max Marks</label>
+                                        <input type="number" name="criteria_max_marks[]" class="form-control" value="25" min="1" step="0.5">
+                                    </div>
+                                    <div class="col-2">
+                                        <button type="button" class="btn btn-outline-danger w-100" onclick="removeCriteriaRow(this)">✕</button>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <button type="button" class="btn btn-outline-info btn-sm" onclick="addCriteriaRow()">➕ Add Criterion</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dash-card mt-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <a href="{{ back_url }}" class="btn btn-secondary">← Back to Dashboard</a>
+                <button type="submit" class="btn btn-warning text-dark fw-bold px-4"
+                        style="border-radius: 30px; font-family: 'Orbitron', sans-serif; font-size: 14px;">
+                    {% if already_configured %}
+                    💾 Update / Modify Changes
+                    {% else %}
+                    💾 Submit Judges &amp; Criteria
+                    {% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script>
+        function refreshJudgeRows() {
+            const rows = [...document.querySelectorAll('.judge-row')];
+            rows.forEach((row, index) => {
+                row.querySelector('label').textContent = `Judge ${index + 1}`;
+            });
+        }
+
+        function addJudgeRow() {
+            const row = document.createElement('div');
+            row.className = 'd-flex gap-2 mb-3 judge-row';
+            row.innerHTML = `
+                <div class="flex-grow-1">
+                    <label class="form-label text-light">Judge</label>
+                    <input type="text" name="judge_name[]" class="form-control" placeholder="Enter judge name">
+                </div>
+                <button type="button" class="btn btn-outline-danger align-self-end" onclick="removeJudgeRow(this)">✕</button>`;
+            document.getElementById('judgeRows').appendChild(row);
+            refreshJudgeRows();
+        }
+
+        function removeJudgeRow(button) {
+            const rows = document.querySelectorAll('.judge-row');
+            if (rows.length <= 1) return;
+            button.closest('.judge-row').remove();
+            refreshJudgeRows();
+        }
+
+        function refreshCriteriaRows() {
+            const rows = [...document.querySelectorAll('.criteria-row')];
+            rows.forEach((row, index) => {
+                row.querySelector('label').textContent = `Criterion ${index + 1}`;
+            });
+        }
+
+        function addCriteriaRow() {
+            const row = document.createElement('div');
+            row.className = 'row g-2 mb-3 criteria-row align-items-end';
+            row.innerHTML = `
+                <div class="col-7">
+                    <label class="form-label text-light">Criterion</label>
+                    <input type="text" name="criteria_name[]" class="form-control" placeholder="e.g. Presentation">
+                </div>
+                <div class="col-3">
+                    <label class="form-label text-light">Max Marks</label>
+                    <input type="number" name="criteria_max_marks[]" class="form-control" value="20" min="1" step="0.5">
+                </div>
+                <div class="col-2">
+                    <button type="button" class="btn btn-outline-danger w-100" onclick="removeCriteriaRow(this)">✕</button>
+                </div>`;
+            document.getElementById('criteriaRows').appendChild(row);
+            refreshCriteriaRows();
+        }
+
+        function removeCriteriaRow(button) {
+            button.closest('.criteria-row').remove();
+            refreshCriteriaRows();
+        }
+
+        async function copyJudgeKey() {
+            const input = document.getElementById('judgeSecretKey');
+            await navigator.clipboard.writeText(input.value);
+            input.select();
+        }
+
+        refreshJudgeRows();
+        refreshCriteriaRows();
+    </script>
+</body>
+</html>

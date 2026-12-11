@@ -58,8 +58,9 @@ pending_password_resets = database["pending_password_resets"]
 events = database["events"]
 event_registrations = database["event_registrations"]
 notifications = database["notifications"]
+judge_marks = database["judge_marks"]
 
-TEST_NOTIFICATION_USNS = {"4HG24CS019", "4HG24CS001"}
+TEST_NOTIFICATION_USNS = {"4HG24CS019", "4HG24CS037", "4HG24CS001", "4HG24CS031"}
 
 
 def _is_test_notification_recipient(record):
@@ -73,7 +74,7 @@ def _is_test_notification_recipient(record):
 
 
 # Standard Departments
-STANDARD_DEPARTMENTS = ["CSE", "ECE", "EEE", "Mechanical", "Civil","AI&ML"]
+STANDARD_DEPARTMENTS = ["CSE", "ECE", "EEE", "Mechanical", "Civil", "AI&DS"]
 
 DEPT_CODE_MAP = {
     "CS": "CSE",
@@ -81,7 +82,8 @@ DEPT_CODE_MAP = {
     "EE": "EEE",
     "ME": "Mechanical",
     "CV": "Civil",
-    "AI": "AIML",
+    "AI": "AI&DS",
+    "AD": "AI&DS",
 }
 
 def get_dept_from_usn(usn):
@@ -108,7 +110,7 @@ DEPT_ALIASES = {
     "EE": "EEE", "EEE": "EEE",
     "ME": "MECHANICAL", "MECH": "MECHANICAL", "MECHANICAL": "MECHANICAL",
     "CV": "CIVIL", "CIVIL": "CIVIL",
-    "AI": "AI&ML", "AIML": "AI&ML", "AI&ML": "AI&ML",
+    "AI": "AI&DS", "AIML": "AI&DS", "AI&ML": "AI&DS", "AD": "AI&DS", "AIDS": "AI&DS", "AI&DS": "AI&DS",
 }
 
 def _norm_dept(dept_str):
@@ -778,29 +780,38 @@ def home():
     from datetime import timedelta
     candidates = list(events.find({"status": {"$in": ["approved", "completed"]}}).sort("created_at", -1))
     now_dt = datetime.now()
-    one_month_ago_dt = now_dt - timedelta(days=30)
-    one_month_ago_ts = time.time() - (30 * 86400)
+    one_week_ago_dt = now_dt - timedelta(days=7)
+    one_week_ago_ts = time.time() - (7 * 86400)
 
     home_events = []
     for ev in candidates:
         is_completed = check_and_update_event_completion(ev)
         ev["is_completed"] = is_completed
         if not is_completed and ev.get("status") == "approved":
-            home_events.append(ev)
+            # Show approved events scheduled within 1 week ago or upcoming
+            recent_or_upcoming = True
+            try:
+                ev_dt = datetime.strptime((ev.get("date") or "").strip(), "%Y-%m-%d")
+                if ev_dt < one_week_ago_dt:
+                    recent_or_upcoming = False
+            except Exception:
+                pass
+            if recent_or_upcoming:
+                home_events.append(ev)
         elif is_completed:
-            # Show completed events from within the last 1 month only
-            within_month = False
+            # Show completed events from within the last 1 week only
+            within_week = False
             comp_ts = ev.get("completed_at")
-            if comp_ts and float(comp_ts) >= one_month_ago_ts:
-                within_month = True
+            if comp_ts and float(comp_ts) >= one_week_ago_ts:
+                within_week = True
             else:
                 try:
                     ev_dt = datetime.strptime((ev.get("date") or "").strip(), "%Y-%m-%d")
-                    if ev_dt >= one_month_ago_dt:
-                        within_month = True
+                    if ev_dt >= one_week_ago_dt:
+                        within_week = True
                 except Exception:
                     pass
-            if within_month:
+            if within_week:
                 home_events.append(ev)
 
     user_role = session.get("user_role")
@@ -1572,6 +1583,7 @@ def student_dashboard():
         "student_dashboard.html",
         approved_events=[e for e in all_events if e.get("status") != "completed"],
         all_events=all_events,
+        events_by_id=events_by_id,
         completed_events=completed_events_with_results,
         my_registered_events=my_regs,
         registered_ids=registered_ids,
@@ -1736,8 +1748,20 @@ def register_for_event(event_id):
     except (ValueError, TypeError):
         num_participants = 1
 
+    participation_mode = event.get("participation_mode", "both")
+    if participation_mode == "single":
+        num_participants = 1
+    elif participation_mode == "team" and num_participants < 2:
+        flash("This is a team event. Minimum 2 participants are required.", "danger")
+        return redirect(url_for("student_dashboard"))
+
     if not (1 <= num_participants <= 10):
         flash("Number of participants must be between 1 and 10.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    team_name = request.form.get("team_name", "").strip()
+    if num_participants > 1 and not team_name:
+        flash("Please enter a Team Name for team participation.", "danger")
         return redirect(url_for("student_dashboard"))
 
     # 1. Check if logged-in student's account is already registered for this event
@@ -1783,6 +1807,7 @@ def register_for_event(event_id):
         "participant_name": reg_name,
         "participant_usn": reg_usn,
         "num_participants": num_participants,
+        "team_name": team_name if num_participants > 1 else "",
         "team_members": team_members,
         "custom_responses": custom_responses,
         "registered_at": time.time()
@@ -1833,8 +1858,20 @@ def student_modify_registration(event_id):
     except (ValueError, TypeError):
         num_participants = 1
 
+    participation_mode = event.get("participation_mode", "both")
+    if participation_mode == "single":
+        num_participants = 1
+    elif participation_mode == "team" and num_participants < 2:
+        flash("This is a team event. Minimum 2 participants are required.", "danger")
+        return redirect(url_for("student_dashboard"))
+
     if not (1 <= num_participants <= 10):
         flash("Number of participants must be between 1 and 10.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    team_name = request.form.get("team_name", "").strip()
+    if num_participants > 1 and not team_name:
+        flash("Please enter a Team Name for team participation.", "danger")
         return redirect(url_for("student_dashboard"))
 
     team_names = request.form.getlist("team_name[]")
@@ -1853,6 +1890,7 @@ def student_modify_registration(event_id):
             "participant_usn": reg_usn,
             "student_phone": reg_phone,
             "num_participants": num_participants,
+            "team_name": team_name if num_participants > 1 else "",
             "team_members": team_members,
             "updated_at": time.time()
         }}
@@ -1999,6 +2037,10 @@ def dept_rep_create_event():
     if participation_scope not in ["own_department", "selected_departments", "entire_college"]:
         participation_scope = "entire_college"
 
+    participation_mode = request.form.get("participation_mode", "both").strip()
+    if participation_mode not in ["both", "single", "team"]:
+        participation_mode = "both"
+
     allowed_departments = []
     if participation_scope == "selected_departments":
         allowed_departments = request.form.getlist("allowed_departments[]")
@@ -2041,27 +2083,48 @@ def dept_rep_create_event():
         flash(f"Event '{title}' was already created. Duplicate submission ignored.", "info")
         return redirect(url_for("dept_rep_dashboard"))
 
-    # Generate a random passcode for this student coordinator
-    student_coord_passcode = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
+    # Create/resolve all assigned coordinators and generate a unique secret key for each
+    coord_pairs = []
+    if coord_names_list or coord_emails_list:
+        for idx, c_email in enumerate(coord_emails_list):
+            c_name = coord_names_list[idx] if idx < len(coord_names_list) else coord_name
+            if re.fullmatch(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$", c_email):
+                coord_pairs.append((c_name or c_email.split("@")[0], c_email))
+    if not coord_pairs:
+        coord_pairs = [(coord_name, coord_email)]
 
-    coord_user = users.find_one({"email": coord_email, "role": "coordinator"})
-    if not coord_user:
-        users.insert_one({
-            "name": coord_name,
-            "email": coord_email,
-            "role": "coordinator",
-            "department": rep_dept,
-            "password_hash": generate_password_hash(student_coord_passcode),
-            "email_verified": True,
-            "created_at": time.time()
+    student_coord_passcode = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
+    assigned_coordinators = []
+    for c_name, c_email in coord_pairs:
+        cu = users.find_one({"email": c_email, "role": "coordinator"})
+        if not cu:
+            c_pass = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
+            users.insert_one({
+                "name": c_name,
+                "email": c_email,
+                "role": "coordinator",
+                "department": rep_dept,
+                "password_hash": generate_password_hash(c_pass),
+                "email_verified": True,
+                "created_at": time.time()
+            })
+            cu = users.find_one({"email": c_email, "role": "coordinator"})
+        c_raw_key = generate_event_security_key()
+        assigned_coordinators.append({
+            "id": str(cu["_id"]) if cu else "",
+            "name": cu.get("name", c_name) if cu else c_name,
+            "email": c_email,
+            "security_key_raw": c_raw_key,
+            "security_key_hash": hash_security_key(c_raw_key),
         })
-        coord_user = users.find_one({"email": coord_email})
+
+    primary_coord = assigned_coordinators[0]
+    coord_user = users.find_one({"email": primary_coord["email"], "role": "coordinator"})
+    raw_security_key = primary_coord["security_key_raw"]
+    key_hash = primary_coord["security_key_hash"]
 
     # Extract dynamic custom fields
     custom_fields = _extract_custom_fields(request.form)
-
-    raw_security_key = generate_event_security_key()
-    key_hash = hash_security_key(raw_security_key)
 
     event_doc = {
         "title": title,
@@ -2074,11 +2137,13 @@ def dept_rep_create_event():
         "description": description,
         "organizing_department": rep_dept,
         "participation_scope": participation_scope,
+        "participation_mode": participation_mode,
         "allowed_departments": allowed_departments,
-        "assigned_coordinator_id": str(coord_user["_id"]) if coord_user else "",
-        "coordinator_id": str(coord_user["_id"]) if coord_user else session["user_id"],
-        "coordinator_name": coord_user.get("name") if coord_user else coord_name,
-        "coordinator_email": coord_user.get("email") if coord_user else coord_email,
+        "assigned_coordinators": assigned_coordinators,
+        "assigned_coordinator_id": primary_coord["id"],
+        "coordinator_id": primary_coord["id"] or session["user_id"],
+        "coordinator_name": ", ".join(c["name"] for c in assigned_coordinators),
+        "coordinator_email": primary_coord["email"],
         "student_coord_passcode": student_coord_passcode,
         "coordinator_contact": coord_user.get("phone", "") if coord_user else "",
         "custom_fields": custom_fields,
@@ -2104,17 +2169,15 @@ def dept_rep_create_event():
     event_id_str = str(insert_res.inserted_id)
     event_doc["_id"] = insert_res.inserted_id
 
-    # Email security key to assigned coordinator(s)
-    recipient_emails = coord_emails_list if coord_emails_list else ([coord_email] if coord_email else [])
+    # Email unique security key to ALL assigned coordinators
     email_sent_any = False
-    for idx, c_email in enumerate(recipient_emails):
-        c_name = coord_names_list[idx] if idx < len(coord_names_list) else (coord_user.get("name", "Coordinator") if coord_user else coord_name)
+    for ac in assigned_coordinators:
         sent = send_event_security_key_email(
-            c_email,
-            c_name,
+            ac["email"],
+            ac["name"],
             title,
             event_id_str,
-            raw_security_key
+            ac["security_key_raw"]
         )
         if sent:
             email_sent_any = True
@@ -2449,11 +2512,15 @@ def coordinator_dashboard():
     # Only show events assigned to this coordinator (or all for admin)
     query = {}
     if session.get("user_role") == "coordinator":
+        u_id = session["user_id"]
+        u_email = (session.get("user_email") or "").lower()
         query = {
             "$or": [
-                {"assigned_coordinator_id": session["user_id"]},
-                {"coordinator_id": session["user_id"]},
-                {"coordinator_email": session.get("user_email")}
+                {"assigned_coordinator_id": u_id},
+                {"coordinator_id": u_id},
+                {"coordinator_email": u_email},
+                {"assigned_coordinators.id": u_id},
+                {"assigned_coordinators.email": u_email},
             ]
         }
 
@@ -2468,7 +2535,10 @@ def coordinator_dashboard():
     approved_count = sum(1 for e in all_coord_events if e.get("status") == "approved")
     total_registrations = sum(e.get("registered_count", 0) for e in all_coord_events)
 
-    unlocked_events = session.get("unlocked_events", [])
+    # Assigned coordinators can modify events assigned to them directly
+    unlocked_events = list({str(e["_id"]) for e in all_coord_events} | set(session.get("unlocked_events") or []))
+    session["unlocked_events"] = unlocked_events
+    session.modified = True
 
     return render_template(
         "coordinator_dashboard.html",
@@ -2499,6 +2569,9 @@ def coordinator_add_event():
     description = request.form.get("description", "").strip()
     org_dept = request.form.get("organizing_department", session.get("user_department", "CSE")).strip()
     participation_scope = request.form.get("participation_scope", "entire_college").strip()
+    participation_mode = request.form.get("participation_mode", "both").strip()
+    if participation_mode not in ["both", "single", "team"]:
+        participation_mode = "both"
     allowed_departments = request.form.getlist("allowed_departments[]") if participation_scope == "selected_departments" else [org_dept]
 
     if not title or not date or not description:
@@ -2527,6 +2600,7 @@ def coordinator_add_event():
         "description": description,
         "organizing_department": org_dept,
         "participation_scope": participation_scope,
+        "participation_mode": participation_mode,
         "allowed_departments": allowed_departments,
         "custom_fields": custom_fields,
         "assigned_coordinator_id": session["user_id"],
@@ -2839,19 +2913,29 @@ def _build_event_update_email_message(receiver_email, receiver_name, subject, ti
 
 
 def _dispatch_event_update_emails(regs, subject, title, action_label, date_str, time_str,
-                                  venue, note, description):
-    """Send event update emails to the approved test recipients in background."""
-    if not MAIL_USERNAME or not MAIL_PASSWORD or not regs:
+                                  venue, note, description, event=None):
+    """Send event update emails only to the 4 configured test recipients during testing."""
+    if not MAIL_USERNAME or not MAIL_PASSWORD:
         return
 
     def _worker():
         recipients = {}
-        for r in regs:
+        for r in (regs or []):
             if not _is_test_notification_recipient(r):
                 continue
             em = (r.get("student_email") or "").strip().lower()
             if em and em not in recipients:
                 recipients[em] = r.get("participant_name") or r.get("student_name") or "Student"
+
+        if event is not None:
+            for stu in users.find({"role": "student"}):
+                if not _is_test_notification_recipient(stu):
+                    continue
+                em = (stu.get("email") or "").strip().lower()
+                if not em or em in recipients:
+                    continue
+                if is_student_eligible_for_event(stu, event):
+                    recipients[em] = stu.get("name") or "Student"
 
         if not recipients:
             return
@@ -2898,9 +2982,19 @@ def staff_modify_event(event_id):
         flash("Event not found.", "danger")
         return redirect(url_for(redirect_target))
 
-    if role == "dept_rep" and (event.get("organizing_department", "").upper() != session.get("user_department", "").upper()):
-        flash("Unauthorized: You can only modify events in your department.", "danger")
-        return redirect(url_for("dept_rep_dashboard"))
+    if not _verify_event_staff_access(
+        event,
+        role,
+        session["user_id"],
+        session.get("user_email", "").lower(),
+        session.get("user_department", "")
+    ):
+        flash("Unauthorized: You do not have permission to modify this event.", "danger")
+        return redirect(url_for(redirect_target))
+
+    if role == "coordinator" and str(event_id) not in (session.get("unlocked_events") or []):
+        flash("Please verify the event security key first to modify this event.", "warning")
+        return redirect(url_for("coordinator_dashboard"))
 
     if event.get("status") == "completed" or event.get("event_status") == "completed":
         flash("⚠️ Cannot modify a completed event.", "warning")
@@ -3038,7 +3132,7 @@ def staff_modify_event(event_id):
         "created_at": time.time()
     })
 
-    # Send the themed update email only to the configured test recipients.
+    # Send the themed update email to all eligible students (respected branch / entire college) and registered participants.
     regs = list(event_registrations.find({"$or": [{"event_id": str(event_id)}, {"event_id": obj_id}]}))
     email_subject = f"CampVerse Update: {title} ({action_label})"
     _dispatch_event_update_emails(
@@ -3050,10 +3144,11 @@ def staff_modify_event(event_id):
         time_val,
         venue,
         update_note,
-        description
+        description,
+        event=event
     )
 
-    flash(f"✅ Event '{title}' {action_label.lower()}! The approved test recipients have been notified by email.", "success")
+    flash(f"✅ Event '{title}' {action_label.lower()}! Eligible students have been notified by email.", "success")
     return redirect(url_for(redirect_target))
 
 
@@ -3135,7 +3230,8 @@ def coordinator_edit_event(event_id):
         time_val,
         venue,
         "",
-        description
+        description,
+        event=event
     )
 
     flash(f"Event '{title}' updated and re-submitted for admin approval.", "success")
@@ -3235,6 +3331,709 @@ def coordinator_event_registrations(event_id):
     return render_template("event_registrations.html", event=event, registrations=regs)
 
 
+# =========================================================
+# JUDGE ASSIGNMENT & MARKS (Coordinator & Dept Rep)
+# Judge name only; secret key generated per event.
+# Marks page: Judge 1 / Judge 2 / Judge 3 (optional) + Total.
+# Totals shown to Dept Rep only. Announce option publishes results.
+# =========================================================
+
+def _verify_event_staff_access(event, role, user_id, user_email, user_department):
+    """Return True if the logged-in staff can manage this event."""
+    if role == "admin":
+        return True
+    if role == "dept_rep":
+        return (event.get("organizing_department", "").upper() == (user_department or "").upper())
+    if role == "coordinator":
+        u_email = (user_email or "").lower()
+        assigned_list = event.get("assigned_coordinators") or []
+        in_assigned_list = any(
+            (ac.get("id") == user_id) or ((ac.get("email") or "").lower() == u_email)
+            for ac in assigned_list
+        )
+        return (
+            event.get("assigned_coordinator_id") == user_id or
+            event.get("coordinator_id") == user_id or
+            (event.get("coordinator_email") and event.get("coordinator_email").lower() == u_email) or
+            in_assigned_list
+        )
+    return False
+
+
+@app.route("/staff/events/<event_id>/judges")
+def staff_manage_judges(event_id):
+    if "user_id" not in session or session.get("user_role") not in ["coordinator", "dept_rep", "admin"]:
+        flash("Unauthorized action.", "danger")
+        return redirect(url_for("staff_login"))
+
+    role = session.get("user_role")
+    try:
+        event = events.find_one({"_id": ObjectId(event_id)})
+    except Exception:
+        event = None
+
+    if not event:
+        flash("Event not found.", "danger")
+        return redirect(url_for("staff_login"))
+
+    if not _verify_event_staff_access(
+        event,
+        role,
+        session["user_id"],
+        session.get("user_email", "").lower(),
+        session.get("user_department", "")
+    ):
+        flash("Access Denied.", "danger")
+        return redirect(url_for("staff_login"))
+
+    judge_names = list(event.get("judge_names") or [])
+    while len(judge_names) < 2:
+        judge_names.append("")
+
+    return render_template(
+        "judge_management.html",
+        event=event,
+        judge_names=judge_names,
+        judge_secret_key=event.get("judge_secret_key_raw", ""),
+        judging_criteria=event.get("judging_criteria") or []
+    )
+
+
+@app.route("/staff/events/<event_id>/assign-judges", methods=["POST"])
+def staff_assign_judges(event_id):
+    if "user_id" not in session or session.get("user_role") not in ["coordinator", "dept_rep", "admin"]:
+        flash("Unauthorized action.", "danger")
+        return redirect(url_for("staff_login"))
+
+    role = session.get("user_role")
+    user_id = session["user_id"]
+    user_email = session.get("user_email", "").lower()
+    user_department = session.get("user_department", "")
+
+    redirect_target = {
+        "dept_rep": "dept_rep_dashboard",
+        "admin": "admin_dashboard",
+        "coordinator": "coordinator_dashboard"
+    }.get(role, "dashboard")
+
+    try:
+        obj_id = ObjectId(event_id)
+        event = events.find_one({"_id": obj_id})
+    except Exception:
+        event = None
+
+    if not event:
+        flash("Event not found.", "danger")
+        return redirect(url_for(redirect_target))
+
+    if not _verify_event_staff_access(event, role, user_id, user_email, user_department):
+        flash("Access Denied: You can only assign judges to events in your department / assigned to you.", "danger")
+        return redirect(url_for(redirect_target))
+
+    judge_names = [n.strip() for n in request.form.getlist("judge_name[]") if n.strip()]
+    if not judge_names:
+        flash("Please enter at least one judge name.", "warning")
+        return redirect(url_for("staff_manage_judges", event_id=event_id))
+
+    custom_key = request.form.get("judge_secret_key", "").strip().upper()
+    if custom_key:
+        raw_key = custom_key
+        key_hash = hash_security_key(raw_key)
+    else:
+        raw_key = event.get("judge_secret_key_raw")
+        key_hash = event.get("judge_secret_key_hash")
+        if not raw_key or not key_hash:
+            raw_key = generate_event_security_key()
+            key_hash = hash_security_key(raw_key)
+
+    # Extract judging criteria from the same unified form
+    c_names = request.form.getlist("criteria_name[]")
+    c_max_list = request.form.getlist("criteria_max_marks[]")
+    criteria = []
+    for idx, cname in enumerate(c_names):
+        cname = (cname or "").strip()
+        if not cname:
+            continue
+        raw_max = c_max_list[idx] if idx < len(c_max_list) else "10"
+        try:
+            max_m = float(raw_max)
+            if max_m <= 0:
+                max_m = 10.0
+        except (ValueError, TypeError):
+            max_m = 10.0
+        criteria.append({"name": cname, "max_marks": max_m})
+
+    update = {
+        "judge_names": judge_names,
+        "judging_criteria": criteria,
+        "judge_secret_key_raw": raw_key,
+        "judge_secret_key_hash": key_hash,
+        "judge_key_generated_at": time.time(),
+        "judge_key_generated_by": session.get("user_name"),
+    }
+
+    events.update_one(
+        {"_id": obj_id},
+        {
+            "$set": update,
+            "$push": {
+                "activity_log": {
+                    "action": "judges_assigned",
+                    "by": session.get("user_name"),
+                    "role": role,
+                    "timestamp": time.time(),
+                    "details": f"Assigned judges: {', '.join(judge_names)} ({len(criteria)} criteria)"
+                }
+            }
+        }
+    )
+
+    flash(f"✅ Judges ({', '.join(judge_names)}) and {len(criteria)} judging criteria saved! Super Key: {raw_key}", "success")
+    return redirect(url_for(redirect_target))
+
+
+@app.route("/staff/events/<event_id>/judge-key", methods=["POST"])
+def staff_regenerate_judge_key(event_id):
+    if "user_id" not in session or session.get("user_role") not in ["coordinator", "dept_rep", "admin"]:
+        flash("Unauthorized action.", "danger")
+        return redirect(url_for("staff_login"))
+
+    role = session.get("user_role")
+    user_id = session["user_id"]
+    user_email = session.get("user_email", "").lower()
+    user_department = session.get("user_department", "")
+
+    redirect_target = {
+        "dept_rep": "dept_rep_dashboard",
+        "admin": "admin_dashboard",
+        "coordinator": "coordinator_dashboard"
+    }.get(role, "dashboard")
+
+    try:
+        obj_id = ObjectId(event_id)
+        event = events.find_one({"_id": obj_id})
+    except Exception:
+        event = None
+
+    if not event:
+        flash("Event not found.", "danger")
+        return redirect(url_for(redirect_target))
+
+    if not _verify_event_staff_access(event, role, user_id, user_email, user_department):
+        flash("Access Denied.", "danger")
+        return redirect(url_for(redirect_target))
+
+    raw_key = generate_event_security_key()
+    key_hash = hash_security_key(raw_key)
+
+    events.update_one(
+        {"_id": obj_id},
+        {
+            "$set": {
+                "judge_secret_key_raw": raw_key,
+                "judge_secret_key_hash": key_hash,
+                "judge_key_regenerated_at": time.time(),
+                "judge_key_regenerated_by": session.get("user_name"),
+            },
+            "$push": {
+                "activity_log": {
+                    "action": "judge_key_regenerated",
+                    "by": session.get("user_name"),
+                    "role": role,
+                    "timestamp": time.time(),
+                    "details": "Judge secret key regenerated"
+                }
+            }
+        }
+    )
+
+    flash("🔑 Judge Secret Key regenerated. Previous key invalidated.", "success")
+    return redirect(url_for("staff_manage_judges", event_id=event_id))
+
+
+@app.route("/staff/events/<event_id>/judging-criteria", methods=["POST"])
+def staff_save_judging_criteria(event_id):
+    if "user_id" not in session or session.get("user_role") not in ["coordinator", "dept_rep", "admin"]:
+        flash("Unauthorized action.", "danger")
+        return redirect(url_for("staff_login"))
+
+    role = session.get("user_role")
+    user_id = session["user_id"]
+    user_email = session.get("user_email", "").lower()
+    user_department = session.get("user_department", "")
+
+    try:
+        obj_id = ObjectId(event_id)
+        event = events.find_one({"_id": obj_id})
+    except Exception:
+        event = None
+
+    if not event:
+        flash("Event not found.", "danger")
+        return redirect(url_for("staff_login"))
+
+    if not _verify_event_staff_access(event, role, user_id, user_email, user_department):
+        flash("Access Denied.", "danger")
+        return redirect(url_for("staff_login"))
+
+    names = request.form.getlist("criteria_name[]")
+    max_marks_list = request.form.getlist("criteria_max_marks[]")
+    criteria = []
+    for idx, cname in enumerate(names):
+        cname = (cname or "").strip()
+        if not cname:
+            continue
+        raw_max = max_marks_list[idx] if idx < len(max_marks_list) else "10"
+        try:
+            max_m = float(raw_max)
+            if max_m <= 0:
+                max_m = 10.0
+        except (ValueError, TypeError):
+            max_m = 10.0
+        criteria.append({"name": cname, "max_marks": max_m})
+
+    events.update_one(
+        {"_id": obj_id},
+        {
+            "$set": {"judging_criteria": criteria},
+            "$push": {
+                "activity_log": {
+                    "action": "judging_criteria_updated",
+                    "by": session.get("user_name"),
+                    "role": role,
+                    "timestamp": time.time(),
+                    "details": f"Updated {len(criteria)} judging criteria"
+                }
+            }
+        }
+    )
+
+    flash(f"📋 Saved {len(criteria)} judging criteria for '{event.get('title')}'.", "success")
+    return redirect(url_for("staff_manage_judges", event_id=event_id))
+
+
+@app.route("/judge/events/<event_id>/verify-key", methods=["POST"])
+def judge_verify_security_key(event_id):
+    if "user_id" not in session or session.get("user_role") not in ["coordinator", "dept_rep", "admin"]:
+        return jsonify({"success": False, "message": "Unauthorized."}), 403
+
+    try:
+        obj_id = ObjectId(event_id)
+        event = events.find_one({"_id": obj_id})
+    except Exception:
+        return jsonify({"success": False, "message": "Invalid event ID."}), 400
+
+    if not event:
+        return jsonify({"success": False, "message": "Event not found."}), 404
+
+    entered_key = request.form.get("security_key", "").strip().upper()
+    if not entered_key:
+        return jsonify({"success": False, "message": "Enter the Judge Secret Key."}), 400
+
+    actual_hash = event.get("judge_secret_key_hash")
+    if not actual_hash or not hmac.compare_digest(hash_security_key(entered_key), actual_hash):
+        return jsonify({"success": False, "message": "Invalid Judge Secret Key."}), 401
+
+    if "unlocked_judge_events" not in session or not isinstance(session["unlocked_judge_events"], list):
+        session["unlocked_judge_events"] = []
+
+    if str(event_id) not in session["unlocked_judge_events"]:
+        session["unlocked_judge_events"].append(str(event_id))
+        session.modified = True
+
+    return jsonify({"success": True, "message": "Judge key verified. Marks entry unlocked."})
+
+
+@app.route("/judge/events/<event_id>/marks")
+def judge_enter_marks(event_id):
+    role = session.get("user_role")
+    if "user_id" not in session or role not in ["judge", "coordinator", "dept_rep", "admin"]:
+        flash("Please sign in with the Judge Secret Key to enter marks.", "warning")
+        return redirect(url_for("staff_login"))
+
+    if str(event_id) not in (session.get("unlocked_judge_events") or []):
+        flash("Please verify the Judge Secret Key first.", "warning")
+        return redirect(url_for("staff_login"))
+
+    try:
+        obj_id = ObjectId(event_id)
+        event = events.find_one({"_id": obj_id})
+    except Exception:
+        event = None
+
+    if not event:
+        flash("Event not found.", "danger")
+        return redirect(url_for("staff_login"))
+
+    judge_names = [j.strip() for j in (event.get("judge_names") or []) if j and j.strip()]
+    if not judge_names:
+        judge_names = ["Judge 1"]
+
+    if role == "judge":
+        active_judge = session.get("judge_name") or judge_names[0]
+        if active_judge not in judge_names:
+            active_judge = judge_names[0]
+    else:
+        requested_judge = request.args.get("judge", "").strip()
+        active_judge = requested_judge if requested_judge in judge_names else judge_names[0]
+
+    judging_criteria = event.get("judging_criteria") or []
+
+    registrations = list(event_registrations.find({
+        "$or": [{"event_id": str(event_id)}, {"event_id": obj_id}]
+    }).sort("registered_at", 1))
+
+    regs = []
+    seen_usns = set()
+    for registration in registrations:
+        t_name = (registration.get("team_name") or "").strip()
+        lead_label = f"Team: {t_name}" if t_name else ("Team / Lead" if registration.get("team_members") else "Solo")
+        member_label = f"Team: {t_name}" if t_name else f"Team ({registration.get('participant_name') or registration.get('student_name') or 'Lead'})"
+        participants = [{
+            "participant_name": registration.get("participant_name") or registration.get("student_name") or "Participant",
+            "participant_usn": registration.get("participant_usn") or registration.get("student_usn") or "",
+            "team_label": lead_label,
+        }]
+        for member in (registration.get("team_members") or []):
+            participants.append({
+                "participant_name": member.get("name", "Participant"),
+                "participant_usn": member.get("usn", ""),
+                "team_label": member_label,
+            })
+
+        for participant in participants:
+            usn = (participant.get("participant_usn") or "").strip().upper()
+            if not usn and registration.get("student_id"):
+                try:
+                    stu = users.find_one({"_id": ObjectId(registration["student_id"])})
+                    if stu and stu.get("usn"):
+                        usn = stu["usn"].strip().upper()
+                except Exception:
+                    pass
+
+            if not usn or usn in seen_usns:
+                continue
+
+            seen_usns.add(usn)
+            regs.append({
+                "participant_name": participant.get("participant_name") or "Participant",
+                "participant_usn": usn,
+                "team_label": participant.get("team_label", ""),
+            })
+
+    existing = judge_marks.find_one({"event_id": str(event_id)}) or {}
+    judge_submissions = existing.get("judge_submissions") or {}
+    active_entry = judge_submissions.get(active_judge) or {}
+    active_sub = active_entry.get("scores") or {}
+    is_submitted = bool(active_entry.get("locked") or (active_judge in judge_submissions))
+
+    marks_by_usn = {}
+    for p in (existing.get("participants") or []):
+        marks_by_usn[p["usn"]] = p
+
+    return render_template(
+        "judge_marks.html",
+        event=event,
+        judge_names=judge_names,
+        active_judge=active_judge,
+        is_judge_role=(role == "judge"),
+        is_submitted=is_submitted,
+        judging_criteria=judging_criteria,
+        registrations=regs,
+        active_scores=active_sub,
+        marks_by_usn=marks_by_usn,
+        judge_submissions=judge_submissions,
+    )
+
+
+@app.route("/judge/events/<event_id>/marks/save", methods=["POST"])
+def judge_save_marks(event_id):
+    role = session.get("user_role")
+    if "user_id" not in session or role not in ["judge", "coordinator", "dept_rep", "admin"]:
+        flash("Unauthorized access.", "danger")
+        return redirect(url_for("staff_login"))
+
+    if str(event_id) not in (session.get("unlocked_judge_events") or []):
+        flash("Please verify the Judge Secret Key first.", "warning")
+        return redirect(url_for("staff_login"))
+
+    try:
+        obj_id = ObjectId(event_id)
+        event = events.find_one({"_id": obj_id})
+    except Exception:
+        event = None
+
+    if not event:
+        flash("Event not found.", "danger")
+        return redirect(url_for("staff_login"))
+
+    judge_names = [j.strip() for j in (event.get("judge_names") or []) if j and j.strip()]
+    if not judge_names:
+        judge_names = ["Judge 1"]
+
+    if role == "judge":
+        active_judge = session.get("judge_name") or judge_names[0]
+    else:
+        requested = request.form.get("active_judge", "").strip()
+        active_judge = requested if requested in judge_names else judge_names[0]
+
+    judging_criteria = event.get("judging_criteria") or []
+
+    participant_usns = request.form.getlist("participant_usn[]")
+    participant_names = request.form.getlist("participant_name[]")
+
+    def _to_float(v):
+        try:
+            return float(v) if v != "" else None
+        except (ValueError, TypeError):
+            return None
+
+    existing = judge_marks.find_one({"event_id": str(event_id)}) or {}
+    judge_submissions = dict(existing.get("judge_submissions") or {})
+
+    if role == "judge" and active_judge in judge_submissions and judge_submissions[active_judge].get("locked", True):
+        flash("⚠️ Your marks have already been submitted and cannot be modified.", "warning")
+        return redirect(url_for("judge_enter_marks", event_id=event_id))
+
+    current_judge_scores = {}
+    saved_count = 0
+    for idx, usn in enumerate(participant_usns):
+        usn = (usn or "").strip().upper()
+        name = (participant_names[idx] if idx < len(participant_names) else "").strip() or "Participant"
+        if not usn:
+            continue
+
+        if judging_criteria:
+            crit_scores = {}
+            vals = []
+            for c_idx, crit in enumerate(judging_criteria):
+                raw_val = request.form.get(f"crit_{c_idx}_{usn}", "").strip()
+                val = _to_float(raw_val)
+                if val is not None:
+                    max_m = float(crit.get("max_marks", 100))
+                    if val < 0 or val > max_m:
+                        flash(f"❌ Invalid mark for {name} in '{crit['name']}': must be between 0 and {max_m}.", "danger")
+                        return redirect(url_for("judge_enter_marks", event_id=event_id, judge=active_judge))
+                    crit_scores[crit["name"]] = round(val, 2)
+                    vals.append(val)
+            j_total = round(sum(vals), 2) if vals else None
+            current_judge_scores[usn] = {
+                "name": name,
+                "criteria": crit_scores,
+                "judge_total": j_total,
+            }
+        else:
+            raw_val = request.form.get(f"overall_{usn}", "").strip()
+            val = _to_float(raw_val)
+            if val is not None and val < 0:
+                flash(f"❌ Invalid mark for {name}: cannot be negative.", "danger")
+                return redirect(url_for("judge_enter_marks", event_id=event_id, judge=active_judge))
+            j_total = round(val, 2) if val is not None else None
+            current_judge_scores[usn] = {
+                "name": name,
+                "criteria": {"Overall": j_total} if j_total is not None else {},
+                "judge_total": j_total,
+            }
+
+        if current_judge_scores[usn]["judge_total"] is not None:
+            saved_count += 1
+
+    judge_submissions[active_judge] = {
+        "submitted_at": time.time(),
+        "submitted_by": session.get("user_name"),
+        "locked": True,
+        "scores": current_judge_scores,
+    }
+
+    # Recompute aggregated participant totals across all judges
+    participants = []
+    for idx, usn in enumerate(participant_usns):
+        usn = (usn or "").strip().upper()
+        name = (participant_names[idx] if idx < len(participant_names) else "").strip() or "Participant"
+        if not usn:
+            continue
+
+        judge_scores_map = {}
+        all_vals = []
+        for jname in judge_names:
+            j_entry = ((judge_submissions.get(jname) or {}).get("scores") or {}).get(usn) or {}
+            jt = j_entry.get("judge_total")
+            if jt is not None:
+                judge_scores_map[jname] = jt
+                all_vals.append(jt)
+
+        grand_total = round(sum(all_vals), 2) if all_vals else None
+        participants.append({
+            "usn": usn,
+            "name": name,
+            "judge_scores": judge_scores_map,
+            "total": grand_total,
+        })
+
+    judge_marks.update_one(
+        {"event_id": str(event_id)},
+        {
+            "$set": {
+                "event_id": str(event_id),
+                "event_title": event.get("title", ""),
+                "judge_submissions": judge_submissions,
+                "participants": participants,
+                "saved_by": session.get("user_name"),
+                "saved_at": time.time(),
+            }
+        },
+        upsert=True
+    )
+
+    # Delete judge secret key once all assigned judges have submitted their marks
+    if all(j in judge_submissions for j in judge_names):
+        events.update_one(
+            {"_id": obj_id},
+            {"$unset": {"judge_secret_key_raw": "", "judge_secret_key_hash": ""}}
+        )
+
+    flash(f"📝 Marks submitted and locked by {active_judge} for {saved_count} participant(s) in '{event.get('title')}'.", "success")
+    return redirect(url_for("judge_enter_marks", event_id=event_id, judge=active_judge))
+
+
+@app.route("/staff/events/<event_id>/judge-results")
+def staff_judge_results(event_id):
+    role = session.get("user_role")
+    if "user_id" not in session or role not in ["dept_rep", "coordinator", "admin"]:
+        flash("Only Department Representatives and assigned Coordinators can view judge results.", "warning")
+        return redirect(url_for("staff_login"))
+
+    user_department = session.get("user_department", "")
+    user_id = session["user_id"]
+    user_email = session.get("user_email", "").lower()
+
+    try:
+        obj_id = ObjectId(event_id)
+        event = events.find_one({"_id": obj_id})
+    except Exception:
+        event = None
+
+    if not event:
+        flash("Event not found.", "danger")
+        return redirect(url_for("dept_rep_dashboard" if role == "dept_rep" else "coordinator_dashboard"))
+
+    if not _verify_event_staff_access(event, role, user_id, user_email, user_department):
+        flash("Access Denied: You do not have permission to view results for this event.", "danger")
+        return redirect(url_for("dept_rep_dashboard" if role == "dept_rep" else "coordinator_dashboard"))
+
+    existing = judge_marks.find_one({"event_id": str(event_id)}) or {}
+    participants = existing.get("participants", [])
+    scored_participants = [p for p in participants if p.get("total") is not None]
+    ranked_participants = sorted(scored_participants, key=lambda p: float(p.get("total") or 0), reverse=True)
+
+    judge_names = [j.strip() for j in (event.get("judge_names") or []) if j and j.strip()]
+    judge_submissions = existing.get("judge_submissions") or {}
+
+    return render_template(
+        "judge_results.html",
+        event=event,
+        participants=ranked_participants,
+        judge_names=judge_names,
+        judge_submissions=judge_submissions,
+    )
+
+
+@app.route("/staff/events/<event_id>/announce-results", methods=["POST"])
+def staff_announce_results(event_id):
+    if "user_id" not in session or session.get("user_role") != "dept_rep":
+        flash("Only Department Representatives can announce and publish results.", "danger")
+        return redirect(url_for("staff_login"))
+
+    role = session.get("user_role")
+    user_id = session["user_id"]
+    user_email = session.get("user_email", "").lower()
+    user_department = session.get("user_department", "")
+
+    redirect_target = "dept_rep_dashboard"
+
+    try:
+        obj_id = ObjectId(event_id)
+        event = events.find_one({"_id": obj_id})
+    except Exception:
+        event = None
+
+    if not event:
+        flash("Event not found.", "danger")
+        return redirect(url_for(redirect_target))
+
+    if not _verify_event_staff_access(event, role, user_id, user_email, user_department):
+        flash("Access Denied.", "danger")
+        return redirect(url_for(redirect_target))
+
+    existing = judge_marks.find_one({"event_id": str(event_id)})
+    participants = existing.get("participants", []) if existing else []
+    scored_participants = [p for p in participants if p.get("total") is not None]
+    if not scored_participants:
+        flash("Save at least one participant score before announcing results.", "warning")
+        return redirect(url_for(redirect_target))
+
+    # Build results summary
+    ranked = sorted(
+        scored_participants,
+        key=lambda p: p["total"],
+        reverse=True
+    )
+
+    results_data = {
+        "status": "published",
+        "winner": ranked[0]["name"] if len(ranked) >= 1 else "",
+        "winner_usn": ranked[0]["usn"] if len(ranked) >= 1 else "",
+        "winner_total": ranked[0]["total"] if len(ranked) >= 1 else None,
+        "runner_up": ranked[1]["name"] if len(ranked) >= 2 else "",
+        "runner_up_usn": ranked[1]["usn"] if len(ranked) >= 2 else "",
+        "runner_up_total": ranked[1]["total"] if len(ranked) >= 2 else None,
+        "third_place": ranked[2]["name"] if len(ranked) >= 3 else "",
+        "third_place_usn": ranked[2]["usn"] if len(ranked) >= 3 else "",
+        "third_place_total": ranked[2]["total"] if len(ranked) >= 3 else None,
+        "participants": participants,
+        "published_at": time.time(),
+        "published_by": session.get("user_name"),
+    }
+
+    events.update_one(
+        {"_id": obj_id},
+        {
+            "$set": {
+                "results": results_data,
+                "results_announced": True,
+                "status": "completed",
+                "event_status": "completed",
+                "completed_at": time.time(),
+            },
+            "$push": {
+                "activity_log": {
+                    "action": "results_announced",
+                    "by": session.get("user_name"),
+                    "role": role,
+                    "timestamp": time.time(),
+                    "details": "Results announced from judge marks"
+                }
+            }
+        }
+    )
+
+    notifications.insert_one({
+        "event_id": str(event_id),
+        "event_title": event.get("title", "Event"),
+        "type": "result_announcement",
+        "title": f"🏆 Results Announced: {event.get('title')}",
+        "recipient_usns": sorted(TEST_NOTIFICATION_USNS),
+        "message": f"Official results for '{event.get('title')}' have been published!",
+        "results": results_data,
+        "created_at": time.time()
+    })
+    send_bulk_result_notifications(event_id, event.get("title", "Campus Event"), results_data, event=event)
+
+    flash("🏆 Results announced and published from judge marks!", "success")
+    return redirect(url_for(redirect_target))
+
+
+# =========================================================
 @app.route("/staff/events/<event_id>/registrations/<reg_id>/modify", methods=["POST"])
 def staff_modify_registration(event_id, reg_id):
     if "user_id" not in session or session.get("user_role") not in ["admin", "dept_rep"]:
@@ -3251,6 +4050,10 @@ def staff_modify_registration(event_id, reg_id):
     if not event or not reg:
         flash("Event or registration record not found.", "danger")
         return redirect(url_for("dashboard"))
+
+    if event.get("status") == "completed" or event.get("event_status") == "completed":
+        flash("⚠️ Cannot modify registrations for a completed event.", "warning")
+        return redirect(url_for("coordinator_event_registrations", event_id=event_id))
 
     reg_name = request.form.get("reg_name", "").strip()
     reg_usn = request.form.get("reg_usn", "").strip().upper()
@@ -3375,8 +4178,8 @@ def coordinator_download_registrations(event_id, fmt):
 @app.route("/events/<event_id>/report")
 def generate_event_report(event_id):
     role = session.get("user_role")
-    if "user_id" not in session or role not in ["admin", "dept_rep"]:
-        flash("Please log in as an Administrator or Department Representative to generate reports.", "warning")
+    if "user_id" not in session or role not in ["admin", "dept_rep", "coordinator"]:
+        flash("Please log in as Staff to generate reports.", "warning")
         return redirect(url_for("staff_login"))
 
     try:
@@ -3390,15 +4193,40 @@ def generate_event_report(event_id):
         flash("Event not found.", "danger")
         return redirect(url_for("dashboard"))
 
-    if role == "dept_rep" and _norm_dept(event.get("organizing_department")) != _norm_dept(session.get("user_department")):
-        flash("You can only generate reports for events in your department.", "danger")
-        return redirect(url_for("dept_rep_dashboard"))
+    if not _verify_event_staff_access(
+        event,
+        role,
+        session["user_id"],
+        session.get("user_email", "").lower(),
+        session.get("user_department", "")
+    ):
+        flash("You do not have permission to generate a report for this event.", "danger")
+        return redirect(url_for("dashboard"))
 
     registrations = list(
         event_registrations.find(
             {"$or": [{"event_id": str(event_id)}, {"event_id": obj_id}]}
         ).sort("registered_at", 1)
     )
+
+    jm_doc = judge_marks.find_one({"event_id": str(event_id)}) or {}
+    marks_participants = sorted(
+        [p for p in (jm_doc.get("participants") or []) if p.get("total") is not None],
+        key=lambda p: float(p.get("total") or 0),
+        reverse=True
+    )
+    judge_names = [j.strip() for j in (event.get("judge_names") or []) if j and j.strip()]
+
+    if request.args.get("format") != "csv":
+        return render_template(
+            "event_report.html",
+            event=event,
+            results=event.get("results") or {},
+            registrations=registrations,
+            marks_participants=marks_participants,
+            judge_names=judge_names,
+            generated_at=datetime.now().strftime("%Y-%m-%d %I:%M %p"),
+        )
 
     import csv
     import io
@@ -3448,7 +4276,7 @@ def generate_event_report(event_id):
     writer.writerow([])
     writer.writerow(["PARTICIPANT REGISTRATIONS"])
     writer.writerow([
-        "S.No", "Participant Name", "USN", "Phone", "Email",
+        "S.No", "Participant Name", "USN", "Team Name", "Phone", "Email",
         "No. of Participants", "Team Members", "Registered At"
     ])
     for index, registration in enumerate(registrations, 1):
@@ -3479,12 +4307,32 @@ def generate_event_report(event_id):
             index,
             registration.get("participant_name") or registration.get("student_name", ""),
             participant_usn or "",
+            registration.get("team_name", "") or "Solo",
             registration.get("student_phone", ""),
             registration.get("student_email", ""),
             registration.get("num_participants", 1),
             team_summary,
             registered_at,
         ])
+
+    if marks_participants:
+        writer.writerow([])
+        writer.writerow(["MARKS GIVEN BY JUDGES"])
+        writer.writerow(["Rank", "Participant", "USN", *judge_names, "Total Marks"])
+        for idx, p in enumerate(marks_participants, 1):
+            jscores = p.get("judge_scores") or {}
+            writer.writerow([
+                idx,
+                p.get("name", ""),
+                p.get("usn", ""),
+                *[jscores.get(jn, "") for jn in judge_names],
+                p.get("total", ""),
+            ])
+
+    writer.writerow([])
+    writer.writerow(["SIGNATURES"])
+    writer.writerow(["Event Coordinator Signature", event.get("coordinator_name", "")])
+    writer.writerow(["Head of Department (HOD) Signature", f"{event.get('organizing_department', 'CSE')} Department"])
 
     clean_title = re.sub(r"[^a-zA-Z0-9_-]", "_", event.get("title", "event"))
     from flask import Response
@@ -3495,6 +4343,84 @@ def generate_event_report(event_id):
         headers={
             "Content-Disposition": f'attachment; filename="{clean_title}_report.csv"'
         },
+    )
+
+
+@app.route("/staff/reports/monthly")
+def staff_monthly_report():
+    role = session.get("user_role")
+    if "user_id" not in session or role not in ["admin", "dept_rep"]:
+        flash("Please log in as an Administrator or Department Representative to generate monthly reports.", "warning")
+        return redirect(url_for("staff_login"))
+
+    selected_month = request.args.get("month", "").strip()
+    if not re.fullmatch(r"\d{4}-\d{2}", selected_month):
+        selected_month = datetime.now().strftime("%Y-%m")
+
+    try:
+        month_dt = datetime.strptime(selected_month + "-01", "%Y-%m-%d")
+        month_label = month_dt.strftime("%B %Y")
+    except ValueError:
+        month_label = selected_month
+
+    query = {"date": {"$regex": f"^{re.escape(selected_month)}"}}
+    if role == "dept_rep":
+        dept = session.get("user_department", "CSE")
+        query["organizing_department"] = dept
+        scope_label = f"{dept} Department"
+    else:
+        scope_label = "All Departments (College-Wide)"
+
+    month_events = list(events.find(query).sort("date", 1))
+    report_items = []
+    for ev in month_events:
+        ev_id = str(ev["_id"])
+        regs = list(event_registrations.find({"$or": [{"event_id": ev_id}, {"event_id": ev["_id"]}]}).sort("registered_at", 1))
+        report_items.append({"event": ev, "registrations": regs})
+
+    if request.args.get("format") == "csv":
+        import csv
+        import io
+        from flask import Response
+
+        output = io.StringIO()
+        output.write("\ufeff")
+        writer = csv.writer(output)
+        writer.writerow([f"CampVerse Monthly Report - {month_label}", scope_label])
+        writer.writerow(["Generated At", datetime.now().strftime("%Y-%m-%d %H:%M:%S")])
+        writer.writerow([])
+        writer.writerow(["S.No", "Event Title", "Department", "Category", "Date", "Venue", "Status", "Coordinator", "Registrations", "1st Place", "2nd Place", "3rd Place"])
+        for idx, item in enumerate(report_items, 1):
+            ev = item["event"]
+            res = ev.get("results") or {}
+            writer.writerow([
+                idx,
+                ev.get("title", ""),
+                ev.get("organizing_department", ""),
+                ev.get("category", ""),
+                ev.get("date", ""),
+                ev.get("venue", ""),
+                ev.get("status", ""),
+                ev.get("coordinator_name", ""),
+                len(item["registrations"]),
+                res.get("winner", ""),
+                res.get("runner_up", ""),
+                res.get("third_place", ""),
+            ])
+
+        return Response(
+            output.getvalue(),
+            mimetype="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="CampVerse_Monthly_Report_{selected_month}.csv"'},
+        )
+
+    return render_template(
+        "monthly_report.html",
+        selected_month=selected_month,
+        month_label=month_label,
+        scope_label=scope_label,
+        report_items=report_items,
+        generated_at=datetime.now().strftime("%Y-%m-%d %I:%M %p"),
     )
 
 
@@ -3532,6 +4458,60 @@ def admin_dashboard():
         total_registrations=total_registrations,
         standard_departments=STANDARD_DEPARTMENTS
     )
+
+
+@app.route("/admin/dept-reps/add", methods=["POST"])
+def admin_add_dept_rep():
+    if "user_id" not in session or session.get("user_role") != "admin":
+        flash("Unauthorized action.", "danger")
+        return redirect(url_for("staff_login"))
+
+    name = request.form.get("name", "").strip()
+    email = request.form.get("email", "").strip().lower()
+    department = request.form.get("department", "CSE").strip()
+    phone = request.form.get("phone", "").strip()
+    password = request.form.get("password", "").strip()
+
+    if not name or not email or not password:
+        flash("Please fill in Name, Email, and Password for the new Department Representative.", "warning")
+        return redirect(url_for("admin_dashboard"))
+
+    if users.find_one({"email": email}):
+        flash(f"An account with email '{email}' already exists.", "warning")
+        return redirect(url_for("admin_dashboard"))
+
+    users.insert_one({
+        "name": name,
+        "email": email,
+        "phone": phone,
+        "department": department,
+        "role": "dept_rep",
+        "password_hash": generate_password_hash(password),
+        "email_verified": True,
+        "created_at": time.time(),
+    })
+    flash(f"✅ Added Department Representative '{name}' ({department}).", "success")
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/dept-reps/<rep_id>/delete", methods=["POST"])
+def admin_delete_dept_rep(rep_id):
+    if "user_id" not in session or session.get("user_role") != "admin":
+        flash("Unauthorized action.", "danger")
+        return redirect(url_for("staff_login"))
+
+    try:
+        rep = users.find_one({"_id": ObjectId(rep_id), "role": "dept_rep"})
+    except Exception:
+        rep = None
+
+    if not rep:
+        flash("Department Representative not found.", "danger")
+        return redirect(url_for("admin_dashboard"))
+
+    users.delete_one({"_id": rep["_id"]})
+    flash(f"🗑️ Removed Department Representative '{rep.get('name', rep.get('email'))}'.", "success")
+    return redirect(url_for("admin_dashboard"))
 
 
 @app.route("/staff/students/<student_id>/modify", methods=["POST"])
@@ -3745,7 +4725,7 @@ def staff_login():
                     {"$set": {"email": ADMIN_EMAIL.lower(), "password_hash": generate_password_hash(ADMIN_PASSWORD)}}
                 )
         else:
-            user = users.find_one({"email": email, "role": {"$in": ["dept_rep", "coordinator", "admin"]}})
+            user = users.find_one({"email": email, "role": {"$in": ["dept_rep", "coordinator", "admin", "judge"]}})
             if not user or not check_password_hash(user.get("password_hash", ""), password):
                 return render_template("staff_login.html", error="Invalid credentials. Please verify your staff email and password.", active_tab="individual")
 
@@ -3765,28 +4745,96 @@ def staff_login():
         if not secret_code:
             return render_template("staff_login.html", error="Enter your event secret passcode.", active_tab="secret")
 
-        # Only event-generated security keys (created by Dept Rep for assigned coordinators) are valid
-        event = events.find_one({"security_key_raw": secret_code})
+        # Check coordinator event secret passcode first (primary or any assigned_coordinators entry)
+        sc_upper = secret_code.upper()
+        event = events.find_one({"security_key_raw": {"$in": [secret_code, sc_upper]}})
+        matched_coord_entry = None
         if not event:
-            return render_template("staff_login.html", error="Invalid event secret passcode. Only assigned event coordinators can sign in with an event key.", active_tab="secret")
+            event = events.find_one({"assigned_coordinators.security_key_raw": {"$in": [secret_code, sc_upper]}})
+            if event:
+                for ac in (event.get("assigned_coordinators") or []):
+                    if (ac.get("security_key_raw") or "").upper() == sc_upper:
+                        matched_coord_entry = ac
+                        break
 
-        role = "coordinator"
-        user = users.find_one({"_id": ObjectId(event["coordinator_id"])}) if event.get("coordinator_id") else None
-        if not user and event.get("coordinator_email"):
-            user = users.find_one({"email": event.get("coordinator_email").lower(), "role": "coordinator"})
+        if event:
+            if matched_coord_entry:
+                user = users.find_one({"_id": ObjectId(matched_coord_entry["id"])}) if matched_coord_entry.get("id") else None
+                if not user and matched_coord_entry.get("email"):
+                    user = users.find_one({"email": matched_coord_entry["email"].lower(), "role": "coordinator"})
+            else:
+                user = users.find_one({"_id": ObjectId(event["coordinator_id"])}) if event.get("coordinator_id") else None
+                if not user and event.get("coordinator_email"):
+                    user = users.find_one({"email": event.get("coordinator_email").lower(), "role": "coordinator"})
 
-        if not user:
-            return render_template("staff_login.html", error="Assigned coordinator account not found for this event.", active_tab="secret")
+            if not user:
+                return render_template("staff_login.html", error="Assigned coordinator account not found for this event.", active_tab="secret")
 
-        session.clear()
-        session["user_id"] = str(user["_id"])
-        session["user_name"] = user.get("name", event.get("coordinator_name", "Coordinator"))
-        session["user_role"] = user.get("role", "coordinator")
-        session["user_email"] = user.get("email", "")
-        session["user_phone"] = user.get("phone", "")
-        session["user_department"] = user.get("department", event.get("organizing_department", "CSE"))
+            session.clear()
+            session["user_id"] = str(user["_id"])
+            session["user_name"] = user.get("name", (matched_coord_entry or {}).get("name") or event.get("coordinator_name", "Coordinator"))
+            session["user_role"] = user.get("role", "coordinator")
+            session["user_email"] = user.get("email", "")
+            session["user_phone"] = user.get("phone", "")
+            session["user_department"] = user.get("department", event.get("organizing_department", "CSE"))
+            session["unlocked_events"] = [str(event["_id"])]
 
-        return redirect(url_for("home"))
+            return redirect(url_for("coordinator_dashboard"))
+
+        # Check judge secret passcode (super key)
+        judge_event = events.find_one({"judge_secret_key_raw": secret_code.upper()})
+        if not judge_event:
+            judge_event = events.find_one({"judge_secret_key_hash": hash_security_key(secret_code)})
+
+        if judge_event:
+            all_judge_names = [j.strip() for j in (judge_event.get("judge_names") or []) if j and j.strip()]
+            if not all_judge_names:
+                return render_template("staff_login.html", error="No judges have been assigned to this event yet.", active_tab="secret")
+
+            existing_jm = judge_marks.find_one({"event_id": str(judge_event["_id"])}) or {}
+            submitted_judges = set((existing_jm.get("judge_submissions") or {}).keys())
+            logged_in_judges = set(judge_event.get("logged_in_judges") or [])
+            taken_judges = submitted_judges | logged_in_judges
+            available_judges = [j for j in all_judge_names if j not in taken_judges]
+
+            if not available_judges:
+                return render_template("staff_login.html", error="All assigned judges have already logged in or submitted marks for this event.", active_tab="secret")
+
+            selected_judge = request.form.get("selected_judge_name", "").strip()
+            if not selected_judge:
+                return render_template(
+                    "staff_login.html",
+                    active_tab="secret",
+                    judge_event=judge_event,
+                    judge_names=available_judges,
+                    entered_secret_code=secret_code
+                )
+
+            if selected_judge not in available_judges:
+                return render_template(
+                    "staff_login.html",
+                    active_tab="secret",
+                    judge_event=judge_event,
+                    judge_names=available_judges,
+                    entered_secret_code=secret_code,
+                    error="This judge has already logged in or is invalid. Please select your own name."
+                )
+
+            events.update_one(
+                {"_id": judge_event["_id"]},
+                {"$addToSet": {"logged_in_judges": selected_judge}}
+            )
+
+            session.clear()
+            session["user_id"] = f"judge:{judge_event['_id']}:{selected_judge}"
+            session["user_name"] = selected_judge
+            session["user_role"] = "judge"
+            session["judge_event_id"] = str(judge_event["_id"])
+            session["judge_name"] = selected_judge
+            session["unlocked_judge_events"] = [str(judge_event["_id"])]
+            return redirect(url_for("judge_enter_marks", event_id=str(judge_event["_id"])))
+
+        return render_template("staff_login.html", error="Invalid event secret passcode. Enter a valid Coordinator or Judge secret key.", active_tab="secret")
 
 
 # Logout

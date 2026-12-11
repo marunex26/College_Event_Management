@@ -101,6 +101,15 @@
                         </div>
                     </div>
 
+                    <div class="mb-3">
+                        <label class="form-label" style="color:#6edff6;font-weight:bold;">👥 Participation Type *</label>
+                        <select class="form-select" name="participation_mode" required>
+                            <option value="both" selected>Both Single &amp; Team Allowed</option>
+                            <option value="single">Single Participant Only (Solo)</option>
+                            <option value="team">Team Participation (2+ Participants &amp; Team Name)</option>
+                        </select>
+                    </div>
+
                     <div id="deptCheckboxesContainer" class="p-3 mb-3 rounded d-none"
                          style="background:rgba(110,223,246,.1);border:1px dashed #6edff6;">
                         <label class="form-label d-block mb-2" style="color:#6edff6;font-weight:bold;">Select Eligible Departments:</label>
@@ -256,18 +265,13 @@
             box.className = 'p-3 mb-2 rounded';
             box.style.cssText = 'background:rgba(255,255,255,.06);border:1px solid rgba(190,120,255,.25);';
             box.innerHTML = `
-                <div class="row g-2">
-                    <div class="col-md-4"><input type="text" class="form-control form-control-sm" name="custom_label[]" placeholder="Field label" required></div>
-                    <div class="col-md-3">
-                        <select class="form-select form-select-sm" name="custom_type[]">
-                            <option value="student_input">Student input</option>
-                            <option value="info">Information</option>
-                        </select>
-                    </div>
-                    <div class="col-md-4"><input type="text" class="form-control form-control-sm" name="custom_reference[]" placeholder="Hint or reference"></div>
+                <div class="row g-2 align-items-center">
+                    <div class="col-md-5"><input type="text" class="form-control form-control-sm" name="custom_label[]" placeholder="Extra Box Title / Label"></div>
+                    <div class="col-md-6"><input type="text" class="form-control form-control-sm" name="custom_value[]" placeholder="Extra Box Content / Details"></div>
                     <div class="col-md-1"><button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('.p-3').remove()">X</button></div>
                 </div>
-                <input type="hidden" name="custom_value[]" value="">`;
+                <input type="hidden" name="custom_type[]" value="info">
+                <input type="hidden" name="custom_reference[]" value="">`;
             container.appendChild(box);
         }
 

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampVerse | Monthly Event Report - {{ month_label }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: #f5f2fc;
+            color: #1f1135;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 24px 0;
+        }
+        .report-sheet {
+            max-width: 1020px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1px solid #d8ccf0;
+            border-radius: 14px;
+            padding: 36px 40px;
+            box-shadow: 0 10px 30px rgba(60, 20, 110, 0.08);
+        }
+        .report-header {
+            border-bottom: 3px solid #5b21b6;
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+        }
+        .event-block {
+            border: 1px solid #ddd6fe;
+            border-radius: 10px;
+            padding: 18px 20px;
+            margin-bottom: 22px;
+            page-break-inside: avoid;
+        }
+        .sig-line {
+            border-top: 1.5px solid #1f1135;
+            width: 240px;
+            margin: 44px auto 6px;
+        }
+        @media print {
+            body { background: #ffffff; padding: 0; }
+            .report-sheet { box-shadow: none; border: none; padding: 12px; max-width: 100%; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 no-print" style="max-width: 1020px; margin: 0 auto;">
+            <a href="{{ url_for('dept_rep_dashboard' if session.get('user_role') == 'dept_rep' else 'admin_dashboard') }}"
+               class="btn btn-outline-secondary btn-sm">← Back to Dashboard</a>
+
+            <form method="GET" action="{{ url_for('staff_monthly_report') }}" class="d-flex align-items-center gap-2">
+                <input type="month" name="month" class="form-control form-control-sm" value="{{ selected_month }}" required>
+                <button type="submit" class="btn btn-outline-primary btn-sm">Filter Month</button>
+            </form>
+
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('staff_monthly_report', month=selected_month, format='csv') }}" class="btn btn-outline-success btn-sm">📥 Download CSV</a>
+                <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">🖨️ Print / Save PDF</button>
+            </div>
+        </div>
+
+        <div class="report-sheet">
+            <div class="report-header text-center">
+                <h5 class="mb-1 text-uppercase fw-bold" style="color: #5b21b6;">Government Engineering College Mosalehosahalli</h5>
+                <div class="text-muted small mb-2">CampVerse · Monthly Events Summary &amp; Detailed Report</div>
+                <h2 class="fw-bold mb-1">Events Conducted in {{ month_label }}</h2>
+                <div class="small text-muted">
+                    Scope: {{ scope_label }} · Total Events: {{ report_items|length }} · Generated on {{ generated_at }}
+                </div>
+            </div>
+
+            {% if not report_items %}
+            <div class="text-center py-5 text-muted">
+                <h5>No events found for {{ month_label }}.</h5>
+            </div>
+            {% else %}
+                {% for item in report_items %}
+                {% set ev = item.event %}
+                {% set regs = item.registrations %}
+                {% set res = ev.results or {} %}
+                <div class="event-block">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <div>
+                            <h5 class="fw-bold mb-0" style="color: #4c1d95;">{{ loop.index }}. {{ ev.title }}</h5>
+                            <div class="small text-muted">
+                                {{ ev.organizing_department or 'CSE' }} · {{ ev.category }} · 📅 {{ ev.date }} {{ ev.time or '' }} · 📍 {{ ev.venue }}
+                            </div>
+                        </div>
+                        <span class="badge bg-secondary">{{ (ev.status or '')|upper }}</span>
+                    </div>
+
+                    <p class="small mb-2">{{ ev.description }}</p>
+
+                    <div class="row g-2 small mb-2">
+                        <div class="col-md-4"><strong>Coordinator:</strong> {{ ev.coordinator_name or '—' }}</div>
+                        <div class="col-md-4"><strong>Total Registrations:</strong> {{ regs|length }}</div>
+                        <div class="col-md-4"><strong>Scope:</strong> {{ (ev.participation_scope or 'entire_college')|replace('_', ' ')|title }}</div>
+                    </div>
+
+                    {% if res and (res.winner or res.runner_up or res.third_place) %}
+                    <div class="p-2 rounded bg-light border small mb-2">
+                        <strong>🏆 Winners:</strong>
+                        🥇 1st: {{ res.winner or '—' }} {% if res.winner_usn %}({{ res.winner_usn }}){% endif %}
+                        {% if res.runner_up %} | 🥈 2nd: {{ res.runner_up }} {% if res.runner_up_usn %}({{ res.runner_up_usn }}){% endif %}{% endif %}
+                        {% if res.third_place %} | 🥉 3rd: {{ res.third_place }} {% if res.third_place_usn %}({{ res.third_place_usn }}){% endif %}{% endif %}
+                    </div>
+                    {% endif %}
+
+                    {% if regs %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm mb-0 small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Participant / Lead</th>
+                                    <th>USN</th>
+                                    <th>Team Name</th>
+                                    <th>Team Members</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in regs %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>{{ r.participant_name or r.student_name }}</td>
+                                    <td><code>{{ r.participant_usn or r.student_usn or '—' }}</code></td>
+                                    <td>{{ r.team_name or 'Solo' }}</td>
+                                    <td>
+                                        {% if r.team_members %}
+                                            {% for tm in r.team_members %}{{ tm.name }} ({{ tm.usn }}){% if not loop.last %}, {% endif %}{% endfor %}
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% endif %}
+
+            <div class="row text-center mt-5 pt-3 border-top">
+                <div class="col-6">
+                    <div class="sig-line"></div>
+                    <div class="fw-bold">Prepared By / Coordinator Signature</div>
+                    <div class="small text-muted">{{ session.get('user_name', 'Staff') }}</div>
+                </div>
+                <div class="col-6">
+                    <div class="sig-line"></div>
+                    <div class="fw-bold">Head of Department / Principal Signature</div>
+                    <div class="small text-muted">{{ scope_label }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

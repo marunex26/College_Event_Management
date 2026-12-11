@@ -123,6 +123,10 @@
 </head>
 
 <body class="dashboard-body dash-page">
+    <div class="text-center py-1 fw-bold" style="background: linear-gradient(90deg, #4c1d95, #7c3aed, #4c1d95); color: #ffffff; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 1.5px;">
+        🏛️ GOVERNMENT ENGINEERING COLLEGE, MOSALEHOSAHALLI
+    </div>
+
 
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark custom-navbar sticky-top">
@@ -244,11 +248,7 @@
                     🎫 My Registered Events ({{ my_registered_events|length }})
                 </button>
             </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link px-4 py-2" id="results-tab" data-bs-toggle="pill" data-bs-target="#results-view" type="button" role="tab">
-                    🏆 Results &amp; History ({{ completed_events|length }})
-                </button>
-            </li>
+
             <li class="nav-item" role="presentation">
                 <button class="nav-link px-4 py-2" id="history-tab" data-bs-toggle="pill" data-bs-target="#all-history-view" type="button" role="tab">
                     📜 All Events History ({{ all_events|length }})
@@ -311,6 +311,14 @@
                             </button>
                         </div>
                     </div>
+                    <div class="row g-2 align-items-center mt-2">
+                        <div class="col-md-3 col-6">
+                            <input type="month" id="monthFilter" class="form-control form-control-sm" onchange="filterStudentEvents()" title="Filter by Month">
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <input type="date" id="dateFilter" class="form-control form-control-sm" onchange="filterStudentEvents()" title="Filter by Exact Date">
+                        </div>
+                    </div>
                 </div>
 
                 <!-- EVENT CARDS CONTAINER -->
@@ -331,10 +339,10 @@
                             <!-- Visual Poster Banner (Spec 3) -->
                             <div class="event-poster-banner">
                                 <div>
-                                    <span class="badge bg-primary badge-cat">{{ event.category|upper }}</span>
-                                    <span class="badge bg-dark border border-secondary text-light ms-1" style="font-size: 11px;">
+                                    <span class="badge bg-dark border border-secondary text-light me-1" style="font-size: 11px;">
                                         🏛️ {{ event.organizing_department or 'CSE' }}
                                     </span>
+                                    <span class="badge bg-primary badge-cat">{{ event.category|upper }}</span>
                                 </div>
                                 <div>
                                     {% if event._id|string in registered_ids %}
@@ -463,7 +471,8 @@
                                             <span style="color: #fff;">{{ my_reg.registered_by_name or my_reg.participant_name or my_reg.student_name }}</span>
                                             (<span style="font-family: 'Orbitron', sans-serif; color: #a3e635;">{{ my_reg.registered_by_usn or my_reg.participant_usn or '—' }}</span>)
                                         </div>
-                                        <div><strong>👥 Total Participants:</strong> {{ my_reg.num_participants|default(1) }}</div>
+                                        {% if my_reg.team_name %}<div><strong>🏷️ Team Name:</strong> <span style="color: #6edff6;">{{ my_reg.team_name }}</span></div>{% endif %}
+<div><strong>👥 Total Participants:</strong> {{ my_reg.num_participants|default(1) }}</div>
                                         {% if my_reg.team_members %}
                                         <div class="mt-2 pt-2 border-top border-success">
                                             <strong style="color: #a3e635; font-size: 13px;">Team Members:</strong>
@@ -475,7 +484,15 @@
                                     </div>
                                     {% endif %}
                                 </div>
-                                <div class="modal-footer border-top border-secondary">
+                                <div class="modal-footer border-top border-secondary d-flex justify-content-between">
+                                    {% if not (event.is_completed or event.is_cancelled) %}
+                                    <form method="POST" action="{{ url_for('cancel_event_registration', event_id=event._id) }}"
+                                          onsubmit="return confirm('Cancel your registration for {{ event.title }}?');">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">❌ Cancel Registration</button>
+                                    </form>
+                                    {% else %}
+                                    <span></span>
+                                    {% endif %}
                                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
                                 </div>
                             </div>
@@ -524,7 +541,7 @@
                                     <h6 style="font-family: 'Orbitron', sans-serif; color: #ffd700; margin-top: 16px;">Additional Event Details</h6>
                                     <div class="p-3 rounded" style="background: rgba(255, 255, 255, 0.05);">
                                         {% for cf in event.custom_fields %}
-                                        <div class="mb-1"><strong>{{ cf.label }}:</strong> {{ cf.value }}</div>
+                                        <div class="mb-1"><strong>{{ cf.label }}:</strong> {{ cf.value or cf.reference }}</div>
                                         {% endfor %}
                                     </div>
                                     {% endif %}
@@ -557,13 +574,29 @@
                                     <div class="modal-body p-4">
                                         <div class="alert alert-danger d-none py-2 reg-general-error" data-field="general" style="font-size: 13px;"></div>
 
+                                        {% set p_mode = event.participation_mode|default('both') %}
                                         <div class="mb-3">
-                                            <label class="form-label" style="color: #f1ddff;">Number of Participants (1 to 10) *</label>
+                                            <label class="form-label" style="color: #f1ddff;">
+                                                Number of Participants
+                                                {% if p_mode == 'single' %}(Solo Event - 1 Participant){% elif p_mode == 'team' %}(Team Event - 2 to 10){% else %}(1 to 10){% endif %} *
+                                            </label>
                                             <input type="number" name="num_participants" id="num_part_{{ event._id }}" class="form-control"
-                                                   value="1" min="1" max="10"
+                                                   value="{{ 2 if p_mode == 'team' else 1 }}"
+                                                   min="{{ 2 if p_mode == 'team' else 1 }}"
+                                                   max="{{ 1 if p_mode == 'single' else 10 }}"
+                                                   {% if p_mode == 'single' %}readonly{% endif %}
                                                    oninput="handleParticipantCountChange('{{ event._id }}', this.value)"
                                                    required>
-                                            <small style="color: rgba(255,255,255,0.6);">Select 1 for solo or > 1 for team participation. Each participant must have a valid college USN.</small>
+                                            <small style="color: rgba(255,255,255,0.6);">
+                                                {% if p_mode == 'single' %}Only 1 participant allowed for this event.{% elif p_mode == 'team' %}Team event: minimum 2 participants and a Team Name are required.{% else %}Select 1 for solo or > 1 for team participation. Each participant must have a valid college USN.{% endif %}
+                                            </small>
+                                        </div>
+
+                                        <div class="mb-3 {{ '' if p_mode == 'team' else 'd-none' }}" id="team_name_group_{{ event._id }}">
+                                            <label class="form-label" style="color: #6edff6; font-weight: bold;">🏷️ Team Name *</label>
+                                            <input type="text" name="team_name" id="team_name_input_{{ event._id }}" class="form-control"
+                                                   placeholder="Enter your team name (e.g. Code Titans)"
+                                                   {% if p_mode == 'team' %}required{% endif %}>
                                         </div>
 
                                         <!-- Participant 1 (Team Leader / Self) -->
@@ -706,13 +739,84 @@
                             </div>
                             {% else %}
                             <button type="button"
-                                    class="btn btn-outline-info w-100"
-                                    style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 12px;"
+                                    class="btn btn-outline-primary btn-sm w-100 mb-2"
+                                    style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 11px;"
                                     data-bs-toggle="modal"
-                                    data-bs-target="#modifyRegModal{{ reg._id }}">
-                                ✏️ Modify Registration
+                                    data-bs-target="#regEventDetailsModal-{{ reg._id }}">
+                                👁️ View Event Details &amp; Results
                             </button>
+                            <div class="d-flex gap-2">
+                                <button type="button"
+                                        class="btn btn-outline-info w-50"
+                                        style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 11px;"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modifyRegModal{{ reg._id }}">
+                                    ✏️ Modify
+                                </button>
+                                <form method="POST" action="{{ url_for('cancel_event_registration', event_id=reg.event_id) }}" class="w-50"
+                                      onsubmit="return confirm('Are you sure you want to cancel your registration for {{ reg.event_title }}?');">
+                                    <button type="submit" class="btn btn-outline-danger w-100"
+                                            style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 11px;">
+                                        ❌ Cancel Reg
+                                    </button>
+                                </form>
+                            </div>
                             {% endif %}
+                        </div>
+                    </div>
+
+                    {% set reg_ev = events_by_id.get(reg.event_id|string) if events_by_id else none %}
+                    <!-- Registered Event Details & Results Modal -->
+                    <div class="modal fade" id="regEventDetailsModal-{{ reg._id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered modal-lg">
+                            <div class="modal-content" style="background: #18082b; border: 1px solid #b753ff; color: #fff; border-radius: 18px;">
+                                <div class="modal-header border-bottom border-secondary">
+                                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">
+                                        🎫 {{ reg.event_title }} — Details &amp; Results
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body p-4">
+                                    {% if reg_ev %}
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-md-6">
+                                            <div><strong>🏛️ Department:</strong> {{ reg_ev.organizing_department or 'CSE' }}</div>
+                                            <div><strong>🏷️ Category:</strong> {{ reg_ev.category }}</div>
+                                            <div><strong>📅 Date &amp; Time:</strong> {{ reg_ev.date }} {{ reg_ev.time or '' }}</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div><strong>📍 Venue:</strong> {{ reg_ev.venue }}</div>
+                                            <div><strong>👤 Coordinator:</strong> {{ reg_ev.coordinator_name or '—' }}</div>
+                                            <div><strong>🌐 Conducted for:</strong> {{ reg_ev.branch_scope_label }}</div>
+                                        </div>
+                                    </div>
+                                    <h6 style="font-family: 'Orbitron', sans-serif; color: #ffd700;">About Event</h6>
+                                    <p style="white-space: pre-line;">{{ reg_ev.description }}</p>
+
+                                    <h6 style="font-family: 'Orbitron', sans-serif; color: #ffd700; margin-top: 16px;">🏆 Official Results</h6>
+                                    {% if reg_ev.results and (reg_ev.results.winner or reg_ev.results.runner_up or reg_ev.results.third_place) %}
+                                    <div class="p-3 rounded" style="background: rgba(255, 215, 0, 0.1); border: 1px solid rgba(255, 215, 0, 0.35);">
+                                        <div>🥇 <strong>1st Place:</strong> {{ reg_ev.results.winner or '—' }} {% if reg_ev.results.winner_usn %}({{ reg_ev.results.winner_usn }}){% endif %}</div>
+                                        {% if reg_ev.results.runner_up %}
+                                        <div>🥈 <strong>2nd Place:</strong> {{ reg_ev.results.runner_up }} {% if reg_ev.results.runner_up_usn %}({{ reg_ev.results.runner_up_usn }}){% endif %}</div>
+                                        {% endif %}
+                                        {% if reg_ev.results.third_place %}
+                                        <div>🥉 <strong>3rd Place:</strong> {{ reg_ev.results.third_place }} {% if reg_ev.results.third_place_usn %}({{ reg_ev.results.third_place_usn }}){% endif %}</div>
+                                        {% endif %}
+                                    </div>
+                                    {% elif reg_ev.is_cancelled %}
+                                    <p class="text-danger mb-0">🚫 This event was cancelled.</p>
+                                    {% else %}
+                                    <p class="text-muted mb-0">Results have not been announced yet.</p>
+                                    {% endif %}
+                                    {% else %}
+                                    <p class="text-muted mb-0">Event details are currently unavailable.</p>
+                                    {% endif %}
+                                </div>
+                                <div class="modal-footer border-top border-secondary">
+                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -859,9 +963,41 @@
             <!-- TAB 4: ALL EVENTS HISTORY WITH BRANCH SCOPE -->
             <div class="tab-pane fade" id="all-history-view" role="tabpanel">
                 {% if all_events %}
-                <div class="row g-4">
+                <div class="dash-card mb-4">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-4">
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent text-white border-0" style="color: #f1c2ff !important;">🔍</span>
+                                <input type="text" id="historySearchInput" class="form-control"
+                                       placeholder="Search events history..."
+                                       onkeyup="filterHistoryEvents()">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <select id="historyDeptFilter" class="form-select" onchange="filterHistoryEvents()">
+                                <option value="">All Departments</option>
+                                {% for dept in standard_departments %}
+                                <option value="{{ dept }}">{{ dept }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <input type="month" id="historyMonthFilter" class="form-control" onchange="filterHistoryEvents()" title="Filter by Month">
+                        </div>
+                        <div class="col-md-2">
+                            <input type="date" id="historyDateFilter" class="form-control" onchange="filterHistoryEvents()" title="Filter by Date">
+                        </div>
+                        <div class="col-md-1">
+                            <button class="btn btn-outline-light w-100" onclick="clearHistoryFilters()" style="border-radius: 10px;" title="Clear">✖</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="row g-4" id="historyCardsGrid">
                     {% for event in all_events %}
-                    <div class="col-md-6 col-lg-4">
+                    <div class="col-md-6 col-lg-4 history-event-card"
+                         data-dept="{{ event.organizing_department or 'CSE' }}"
+                         data-date="{{ event.date or '' }}"
+                         data-search="{{ (event.title ~ ' ' ~ (event.organizing_department or 'CSE') ~ ' ' ~ event.category ~ ' ' ~ (event.venue or '') ~ ' ' ~ (event.date or ''))|lower }}">
                         <div class="dash-card h-100" style="border-color: {% if event.is_completed %}rgba(255, 215, 0, 0.5){% elif event.is_cancelled %}rgba(220, 53, 69, 0.5){% else %}rgba(183, 83, 255, 0.45){% endif %};">
                             <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
                                 <span class="badge bg-secondary" style="font-family: 'Orbitron', sans-serif; font-size: 10px;">
@@ -898,10 +1034,66 @@
                             </div>
 
                             {% if event.is_completed and event.results and event.results.winner %}
-                                <div class="p-2 rounded" style="background: rgba(255, 215, 0, 0.1); border: 1px dashed rgba(255, 215, 0, 0.35); font-size: 12px; color: #ffd700;">
+                                <div class="p-2 rounded mb-3" style="background: rgba(255, 215, 0, 0.1); border: 1px dashed rgba(255, 215, 0, 0.35); font-size: 12px; color: #ffd700;">
                                     🥇 <strong>Winner:</strong> {{ event.results.winner }}
                                 </div>
                             {% endif %}
+
+                            <button type="button" class="btn btn-outline-info btn-sm w-100 mt-auto"
+                                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 11px;"
+                                    data-bs-toggle="modal" data-bs-target="#historyEventModal-{{ event._id }}">
+                                👁️ View About &amp; Results
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- History Event About & Results Modal -->
+                    <div class="modal fade" id="historyEventModal-{{ event._id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered modal-lg">
+                            <div class="modal-content" style="background: linear-gradient(145deg, #1d0933, #0f031b); border: 1px solid #b753ff; color: white; border-radius: 20px;">
+                                <div class="modal-header border-bottom border-secondary">
+                                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">
+                                        📜 {{ event.title }}
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body p-4">
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-md-6">
+                                            <div><strong>🏛️ Department:</strong> {{ event.organizing_department or 'CSE' }}</div>
+                                            <div><strong>🏷️ Category:</strong> {{ event.category }}</div>
+                                            <div><strong>📅 Date &amp; Time:</strong> {{ event.date }} {{ event.time or '' }}</div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div><strong>📍 Venue:</strong> {{ event.venue }}</div>
+                                            <div><strong>👤 Coordinator:</strong> {{ event.coordinator_name or '—' }}</div>
+                                            <div><strong>🌐 Conducted for:</strong> {{ event.branch_scope_label }}</div>
+                                        </div>
+                                    </div>
+                                    <h6 style="font-family: 'Orbitron', sans-serif; color: #ffd700;">About Event</h6>
+                                    <p style="white-space: pre-line;">{{ event.description }}</p>
+
+                                    <h6 style="font-family: 'Orbitron', sans-serif; color: #ffd700; margin-top: 16px;">🏆 Official Results</h6>
+                                    {% if event.results and (event.results.winner or event.results.runner_up or event.results.third_place) %}
+                                    <div class="p-3 rounded" style="background: rgba(255, 215, 0, 0.1); border: 1px solid rgba(255, 215, 0, 0.35);">
+                                        <div>🥇 <strong>1st Place:</strong> {{ event.results.winner or '—' }} {% if event.results.winner_usn %}({{ event.results.winner_usn }}){% endif %}</div>
+                                        {% if event.results.runner_up %}
+                                        <div>🥈 <strong>2nd Place:</strong> {{ event.results.runner_up }} {% if event.results.runner_up_usn %}({{ event.results.runner_up_usn }}){% endif %}</div>
+                                        {% endif %}
+                                        {% if event.results.third_place %}
+                                        <div>🥉 <strong>3rd Place:</strong> {{ event.results.third_place }} {% if event.results.third_place_usn %}({{ event.results.third_place_usn }}){% endif %}</div>
+                                        {% endif %}
+                                    </div>
+                                    {% elif event.is_cancelled %}
+                                    <p class="text-danger mb-0">🚫 This event was cancelled.</p>
+                                    {% else %}
+                                    <p class="text-muted mb-0">Results have not been announced yet.</p>
+                                    {% endif %}
+                                </div>
+                                <div class="modal-footer border-top border-secondary">
+                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     {% endfor %}
@@ -928,6 +1120,8 @@
         const search = document.getElementById('eventSearchInput').value.toLowerCase().trim();
         const dept = document.getElementById('departmentFilter').value.trim();
         const status = document.getElementById('statusFilter').value;
+        const monthVal = document.getElementById('monthFilter') ? document.getElementById('monthFilter').value : '';
+        const dateVal = document.getElementById('dateFilter') ? document.getElementById('dateFilter').value : '';
         const cards = document.querySelectorAll('.event-explore-card');
 
         let matchCount = 0;
@@ -960,7 +1154,10 @@
                 matchesStatus = true;
             }
 
-            if (matchesSearch && matchesDept && matchesStatus) {
+            const cardDate = card.getAttribute('data-date') || '';
+            const matchesMonth = !monthVal || cardDate.startsWith(monthVal);
+            const matchesDate = !dateVal || cardDate === dateVal;
+            if (matchesSearch && matchesDept && matchesStatus && matchesMonth && matchesDate) {
                 card.classList.remove('d-none');
                 matchCount++;
             } else {
@@ -1016,6 +1213,17 @@
     // Dynamic Team Member Fields
     function handleParticipantCountChange(eventId, countStr) {
         const count = parseInt(countStr) || 1;
+        const teamNameGroup = document.getElementById('team_name_group_' + eventId);
+        const teamNameInput = document.getElementById('team_name_input_' + eventId);
+        if (teamNameGroup && teamNameInput) {
+            if (count > 1) {
+                teamNameGroup.classList.remove('d-none');
+                teamNameInput.required = true;
+            } else {
+                teamNameGroup.classList.add('d-none');
+                teamNameInput.required = false;
+            }
+        }
         const container = document.getElementById('team_container_' + eventId);
         if (!container) return;
 
@@ -1108,6 +1316,38 @@
         });
         return false;
     }
+
+    function filterHistoryEvents() {
+        const q = (document.getElementById('historySearchInput')?.value || '').toLowerCase().trim();
+        const d = (document.getElementById('historyDeptFilter')?.value || '').toUpperCase().trim();
+        const m = document.getElementById('historyMonthFilter')?.value || '';
+        const dt = document.getElementById('historyDateFilter')?.value || '';
+        document.querySelectorAll('.history-event-card').forEach(card => {
+            const hay = card.getAttribute('data-search') || '';
+            const cDept = (card.getAttribute('data-dept') || '').toUpperCase();
+            const cDate = card.getAttribute('data-date') || '';
+            const ok = (!q || hay.includes(q)) && (!d || cDept === d) && (!m || cDate.startsWith(m)) && (!dt || cDate === dt);
+            card.classList.toggle('d-none', !ok);
+        });
+    }
+
+    function clearHistoryFilters() {
+        if (document.getElementById('historySearchInput')) document.getElementById('historySearchInput').value = '';
+        if (document.getElementById('historyDeptFilter')) document.getElementById('historyDeptFilter').value = '';
+        if (document.getElementById('historyMonthFilter')) document.getElementById('historyMonthFilter').value = '';
+        if (document.getElementById('historyDateFilter')) document.getElementById('historyDateFilter').value = '';
+        filterHistoryEvents();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('input[id^="num_part_"]').forEach(function (inp) {
+            const val = parseInt(inp.value) || 1;
+            if (val > 1) {
+                const evId = inp.id.replace('num_part_', '');
+                handleParticipantCountChange(evId, val);
+            }
+        });
+    });
     </script>
     <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 </body>

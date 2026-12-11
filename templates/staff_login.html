@@ -30,6 +30,10 @@
 </head>
 
 <body class="auth-page">
+    <div class="text-center py-1 fw-bold" style="background: linear-gradient(90deg, #4c1d95, #7c3aed, #4c1d95); color: #ffffff; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 1.5px;">
+        🏛️ GOVERNMENT ENGINEERING COLLEGE, MOSALEHOSAHALLI
+    </div>
+
     <button type="button" id="themeToggleBtn" class="login-link border-0" onclick="toggleCampVerseTheme()"
         style="position: fixed; top: 18px; right: 20px; z-index: 1050; padding: 8px 16px; font-size: 13px;">
         ☀️ Light
@@ -108,18 +112,36 @@
                     </form>
                 </div>
 
-                <!-- TAB 2: Event Secret Passcode Login (Assigned Coordinators Only) -->
+                <!-- TAB 2: Event Secret Passcode Login (Assigned Coordinators & Judges) -->
                 <div class="tab-pane fade {% if active_tab == 'secret' %}show active{% endif %}" id="secret-pane" role="tabpanel">
                     <form method="POST" action="{{ url_for('staff_login') }}">
                         <input type="hidden" name="auth_type" value="secret_code">
 
-                        <label class="auth-label">Event Secret Passcode</label>
+                        {% if judge_event and judge_names %}
+                        <input type="hidden" name="secret_code" value="{{ entered_secret_code }}">
+                        <div class="alert alert-info py-2 mb-3" style="font-size: 13px;">
+                            ⚖️ Judge Key verified for <strong>{{ judge_event.title }}</strong>. Select your name below to start scoring.
+                        </div>
+                        <label class="auth-label">Select Your Judge Name *</label>
+                        <select class="form-select auth-input mb-4" name="selected_judge_name" required>
+                            <option value="" disabled selected>-- Choose your name --</option>
+                            {% for jname in judge_names %}
+                            <option value="{{ jname }}">{{ jname }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="d-flex align-items-center gap-2">
+                            <a href="{{ url_for('staff_login') }}" class="btn btn-outline-secondary w-50 d-flex align-items-center justify-content-center"
+                               style="border-radius: 30px; padding: 11px 16px; font-weight: 600;">← Back</a>
+                            <button type="submit" class="auth-button w-50 mt-0">Continue as Judge</button>
+                        </div>
+                        {% else %}
+                        <label class="auth-label">Event / Judge Secret Passcode</label>
                         <div class="password-wrapper position-relative mb-4">
                             <input type="password"
                                    id="secret_code"
                                    class="form-control auth-input pe-5"
                                    name="secret_code"
-                                   placeholder="Enter event secret key"
+                                   placeholder="Enter coordinator or judge secret key"
                                    autocomplete="off"
                                    required>
                             <button type="button"
@@ -137,6 +159,7 @@
                         </div>
 
                         <button type="submit" class="auth-button">Sign In with Passcode</button>
+                        {% endif %}
                     </form>
                 </div>
 

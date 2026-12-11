@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampVerse | Judge Marks - {{ event.title if event else 'Event' }}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&display=swap"
+        rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .dashboard-body {
+            background: radial-gradient(ellipse at 15% 20%, rgba(132, 35, 190, 0.22), transparent 45%),
+                radial-gradient(ellipse at 85% 80%, rgba(91, 20, 160, 0.25), transparent 50%),
+                linear-gradient(135deg, #0a0314, #150624, #080012);
+            min-height: 100vh;
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        .dash-card {
+            background: linear-gradient(145deg, #1b0a2e, #10061d);
+            border: 1px solid rgba(192, 115, 255, 0.35);
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 0 20px rgba(150, 45, 240, 0.18);
+        }
+
+        .form-control, .form-select {
+            background: rgba(255, 255, 255, 0.08) !important;
+            border: 1px solid rgba(190, 120, 255, 0.45) !important;
+            color: white !important;
+            border-radius: 10px;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #c46aff !important;
+            box-shadow: 0 0 12px rgba(174, 70, 255, 0.45) !important;
+        }
+
+        .judge-col {
+            text-align: center;
+        }
+
+        .marks-input {
+            width: 88px;
+            margin: 0 auto;
+            font-family: 'Orbitron', monospace;
+            text-align: center;
+        }
+
+        .marks-input.is-invalid-mark {
+            border-color: #ff4d6d !important;
+            box-shadow: 0 0 8px rgba(255, 77, 109, 0.5) !important;
+        }
+
+        .mark-error-text {
+            color: #ff6b81;
+            font-size: 11px;
+            font-weight: 700;
+            margin-top: 4px;
+        }
+
+        .key-badge {
+            background: rgba(0, 210, 255, 0.15);
+            border: 1px solid #00d2ff;
+            color: #6edff6;
+            font-family: 'Orbitron', monospace;
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+
+<body class="dashboard-body dash-page">
+
+    <nav class="navbar navbar-expand-lg navbar-dark custom-navbar sticky-top">
+        <div class="container-fluid px-lg-5">
+            <a class="navbar-brand brand-name" href="{{ url_for('staff_login') }}">
+                <span>CampVerse <small style="font-weight:400; font-size:12px; color:#b753ff;">· Judge Scoring</small></span>
+            </a>
+            <div class="d-flex align-items-center gap-2 ms-auto">
+                <button type="button" id="themeToggleBtn" class="btn btn-outline-light btn-sm" onclick="toggleCampVerseTheme()" style="border-radius:20px;">
+                    ☀️ Light
+                </button>
+                {% if not is_judge_role %}
+                <a href="{{ url_for('dept_rep_dashboard' if session.get('user_role') == 'dept_rep' else 'coordinator_dashboard') }}" class="btn btn-outline-light btn-sm"
+                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                    ← Dashboard
+                </a>
+                {% endif %}
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm"
+                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                    Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-lg-5 py-4">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, msg in messages %}
+        <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show mb-4" role="alert">
+            {{ msg }}
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        {% if not event %}
+        <div class="dash-card">
+            <div class="text-center py-5 text-muted">
+                <div style="font-size: 48px; margin-bottom: 16px;">⚠️</div>
+                <p>Event not found.</p>
+            </div>
+        </div>
+        {% else %}
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+            <div>
+                <h1 style="font-family: 'Orbitron', sans-serif; font-size: 28px; font-weight: 800; color: #fff; margin-bottom: 4px;">
+                    ⚖️ Judge Marks Entry
+                </h1>
+                <p style="color: #d2bde4; font-size: 16px; margin-bottom: 0;">
+                    <strong>{{ event.title }}</strong>
+                    <span class="badge bg-secondary ms-2" style="font-size: 12px;">
+                        {{ event.date }} {% if event.time %}@ {{ event.time }}{% endif %}
+                    </span>
+                </p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge key-badge px-3 py-2">
+                    👨‍⚖️ Scoring as: {{ active_judge }}
+                </span>
+                {% if is_submitted %}
+                <span class="badge bg-success px-3 py-2">🔒 Submitted &amp; Locked</span>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if is_submitted %}
+        <div class="alert alert-success mb-4">
+            ✅ Your marks for <strong>{{ active_judge }}</strong> have been submitted and locked. Marks cannot be modified after submission.
+        </div>
+        {% endif %}
+
+        <!-- Judge Panel Info -->
+        <div class="dash-card mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h6 style="font-family: 'Orbitron', sans-serif; color: #f1c2ff; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; font-size: 13px;">
+                        Assigned Judges ({{ judge_names|length }})
+                    </h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for jname in judge_names %}
+                            {% set submitted = jname in judge_submissions %}
+                            {% if is_judge_role %}
+                            <span class="badge {{ 'bg-warning text-dark' if jname == active_judge else 'bg-secondary' }} px-3 py-2" style="font-size: 13px;">
+                                👨‍⚖️ {{ jname }} {% if jname == active_judge %}(You){% endif %} {% if submitted %}✓{% endif %}
+                            </span>
+                            {% else %}
+                            <a href="{{ url_for('judge_enter_marks', event_id=event._id, judge=jname) }}"
+                               class="btn btn-sm {{ 'btn-warning text-dark fw-bold' if jname == active_judge else 'btn-outline-info' }}"
+                               style="border-radius: 20px;">
+                                👨‍⚖️ {{ jname }} {% if submitted %}✓{% endif %}
+                            </a>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% if judging_criteria %}
+                <div class="text-end">
+                    <div class="small text-muted">Criteria Active ({{ judging_criteria|length }})</div>
+                    <div style="color: #ffe066; font-weight: 700;">
+                        Max Possible per Judge: {{ judging_criteria | sum(attribute='max_marks') }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if not registrations %}
+        <div class="dash-card">
+            <div class="text-center py-5">
+                <div style="font-size: 48px; margin-bottom: 16px;">👥</div>
+                <h4 style="color: #f1c2ff; font-family: 'Orbitron', sans-serif;">No Participants</h4>
+                <p class="text-muted">No students registered for this event yet.</p>
+            </div>
+        </div>
+        {% else %}
+        <div class="dash-card">
+            <form method="POST" id="judgeMarksForm" action="{{ url_for('judge_save_marks', event_id=event._id) }}" onsubmit="return confirmJudgeSubmit(event);">
+                <input type="hidden" name="active_judge" value="{{ active_judge }}">
+                <div id="liveValidationBanner" class="alert alert-danger d-none mb-3">
+                    ⚠️ One or more marks exceed the allowed maximum marks. Please fix the highlighted inputs before submitting.
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
+                        <thead style="border-bottom: 2px solid rgba(190, 110, 255, 0.4); font-family: 'Orbitron', sans-serif; font-size: 12px; color: #e5b3ff;">
+                            <tr>
+                                <th style="min-width: 180px;">Participant / Team</th>
+                                <th style="min-width: 120px;">USN</th>
+                                {% if judging_criteria %}
+                                    {% for crit in judging_criteria %}
+                                    <th class="judge-col">
+                                        {{ crit.name }}
+                                        <br><span style="font-size: 10px; color: #a491ba;">Max: {{ crit.max_marks }}</span>
+                                    </th>
+                                    {% endfor %}
+                                {% else %}
+                                    <th class="judge-col">
+                                        Marks
+                                        <br><span style="font-size: 10px; color: #a491ba;">Score</span>
+                                    </th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for reg in registrations %}
+                            {% set usn = reg.participant_usn or '' %}
+                            {% set name = reg.participant_name or 'Participant' %}
+                            {% set existing_entry = active_scores.get(usn, {}) %}
+                            {% set existing_crit = existing_entry.get('criteria', {}) %}
+                            <tr class="score-row">
+                                <td>
+                                    <input type="hidden" name="participant_usn[]" value="{{ usn }}">
+                                    <input type="hidden" name="participant_name[]" value="{{ name }}">
+                                    <div style="font-weight: 600; color: #fff;">{{ name }}</div>
+                                    <div style="font-size: 11px; color: #a491ba;">{{ reg.team_label or ('Reg ' + loop.index|string) }}</div>
+                                </td>
+                                <td>
+                                    <code style="color: #ffd700; font-size: 12px;">{{ usn or '—' }}</code>
+                                </td>
+                                {% if judging_criteria %}
+                                    {% for crit in judging_criteria %}
+                                    {% set c_val = existing_crit.get(crit.name) %}
+                                    <td class="judge-col">
+                                        <input type="number" name="crit_{{ loop.index0 }}_{{ usn }}"
+                                            class="form-control marks-input row-score-input"
+                                            min="0" max="{{ crit.max_marks }}" step="0.01"
+                                            data-max="{{ crit.max_marks }}"
+                                            placeholder="0"
+                                            {% if is_submitted %}readonly disabled{% endif %}
+                                            oninput="validateMarkInput(this)"
+                                            value="{{ c_val if c_val is not none else '' }}">
+                                        <div class="mark-error-text d-none"></div>
+                                    </td>
+                                    {% endfor %}
+                                {% else %}
+                                    {% set o_val = existing_entry.get('judge_total') %}
+                                    <td class="judge-col">
+                                        <input type="number" name="overall_{{ usn }}"
+                                            class="form-control marks-input row-score-input"
+                                            min="0" step="0.01"
+                                            placeholder="0"
+                                            {% if is_submitted %}readonly disabled{% endif %}
+                                            oninput="validateMarkInput(this)"
+                                            value="{{ o_val if o_val is not none else '' }}">
+                                        <div class="mark-error-text d-none"></div>
+                                    </td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-4 pt-3 border-top border-secondary">
+                    <span class="text-muted small">
+                        Team totals are hidden from judges and calculated automatically for the Department Representative &amp; Coordinator only.
+                    </span>
+                    {% if not is_submitted %}
+                    <button type="submit" id="submitMarksBtn" class="btn btn-warning text-dark fw-bold px-4"
+                        style="border-radius: 30px; font-family: 'Orbitron', sans-serif; font-size: 14px; font-weight: 700; box-shadow: 0 0 15px rgba(255, 193, 7, 0.4);">
+                        💾 Submit All Marks
+                    </button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+        {% endif %}
+        {% endif %}
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script>
+        function validateMarkInput(input) {
+            const errEl = input.nextElementSibling;
+            const valStr = input.value.trim();
+            const maxAttr = input.getAttribute('data-max');
+            const maxVal = maxAttr !== null ? parseFloat(maxAttr) : null;
+            let errorMsg = '';
+
+            if (valStr !== '') {
+                const val = parseFloat(valStr);
+                if (isNaN(val) || val < 0) {
+                    errorMsg = 'Cannot be < 0';
+                } else if (maxVal !== null && val > maxVal) {
+                    errorMsg = `Max allowed is ${maxVal}!`;
+                }
+            }
+
+            if (errorMsg) {
+                input.classList.add('is-invalid-mark');
+                if (errEl) {
+                    errEl.textContent = errorMsg;
+                    errEl.classList.remove('d-none');
+                }
+            } else {
+                input.classList.remove('is-invalid-mark');
+                if (errEl) {
+                    errEl.textContent = '';
+                    errEl.classList.add('d-none');
+                }
+            }
+
+            const hasErrors = document.querySelectorAll('.is-invalid-mark').length > 0;
+            const banner = document.getElementById('liveValidationBanner');
+            const btn = document.getElementById('submitMarksBtn');
+            if (banner) banner.classList.toggle('d-none', !hasErrors);
+            if (btn) btn.disabled = hasErrors;
+            return !hasErrors;
+        }
+
+        function confirmJudgeSubmit(e) {
+            const inputs = document.querySelectorAll('.row-score-input');
+            let valid = true;
+            inputs.forEach(inp => {
+                if (!validateMarkInput(inp)) valid = false;
+            });
+            if (!valid) {
+                e.preventDefault();
+                return false;
+            }
+            return confirm('Are you sure you want to submit all marks for {{ active_judge }}? (Yes / No)\nOnce submitted, you cannot modify the results.');
+        }
+    </script>
+</body>
+</html>
