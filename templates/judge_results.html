@@ -142,10 +142,11 @@
                     </thead>
                     <tbody>
                         {% for p in participants %}
+                        {% set r_num = p.rank|default(loop.index) %}
                         <tr>
                             <td class="total-cell">
-                                <span class="place-badge {{ 'bg-warning text-dark' if loop.index == 1 else ('bg-light text-dark' if loop.index == 2 else ('bg-danger' if loop.index == 3 else 'bg-secondary')) }}">
-                                    #{{ loop.index }}
+                                <span class="place-badge {{ 'bg-warning text-dark' if r_num == 1 else ('bg-light text-dark' if r_num == 2 else ('bg-danger' if r_num == 3 else 'bg-secondary')) }}">
+                                    #{{ r_num }}
                                 </span>
                             </td>
                             <td>
@@ -176,16 +177,18 @@
                 🥇 Top 3 Winners (Will Be Emailed to All Users)
             </h6>
             <div class="row g-3">
-                {% set top = participants[0] if participants|length >= 1 else none %}
-                {% set second = participants[1] if participants|length >= 2 else none %}
-                {% set third = participants[2] if participants|length >= 3 else none %}
+                {% set r1 = participants | selectattr('rank', 'equalto', 1) | list %}
+                {% set r2 = participants | selectattr('rank', 'equalto', 2) | list %}
+                {% set r3 = participants | selectattr('rank', 'equalto', 3) | list %}
                 <div class="col-md-4">
                     <div class="text-center p-3 rounded"
                         style="background: rgba(255, 215, 0, 0.15); border: 1px solid rgba(255, 215, 0, 0.35);">
                         <div style="color: #ffd700; font-family: 'Orbitron', sans-serif; font-size: 16px;">🥇 1st Place</div>
-                        {% if top %}
-                        <div style="font-weight: 700; color: #fff;">{{ top.name }}</div>
-                        <div style="color: #a491ba; font-size: 12px;">{{ top.usn or '—' }} • Total: {{ top.total }}</div>
+                        {% if r1 %}
+                            {% for w in r1 %}
+                            <div style="font-weight: 700; color: #fff;">{{ w.name }}</div>
+                            <div style="color: #a491ba; font-size: 12px;">{{ w.usn or '—' }} • Total: {{ w.total }}</div>
+                            {% endfor %}
                         {% else %}
                         <div class="text-muted">—</div>
                         {% endif %}
@@ -195,9 +198,11 @@
                     <div class="text-center p-3 rounded"
                         style="background: rgba(220, 220, 220, 0.12); border: 1px solid rgba(220, 220, 220, 0.25);">
                         <div style="color: #e0e0e0; font-family: 'Orbitron', sans-serif; font-size: 16px;">🥈 2nd Place</div>
-                        {% if second %}
-                        <div style="font-weight: 700; color: #fff;">{{ second.name }}</div>
-                        <div style="color: #a491ba; font-size: 12px;">{{ second.usn or '—' }} • Total: {{ second.total }}</div>
+                        {% if r2 %}
+                            {% for w in r2 %}
+                            <div style="font-weight: 700; color: #fff;">{{ w.name }}</div>
+                            <div style="color: #a491ba; font-size: 12px;">{{ w.usn or '—' }} • Total: {{ w.total }}</div>
+                            {% endfor %}
                         {% else %}
                         <div class="text-muted">—</div>
                         {% endif %}
@@ -207,9 +212,11 @@
                     <div class="text-center p-3 rounded"
                         style="background: rgba(205, 127, 50, 0.12); border: 1px solid rgba(205, 127, 50, 0.25);">
                         <div style="color: #cd7f32; font-family: 'Orbitron', sans-serif; font-size: 16px;">🥉 3rd Place</div>
-                        {% if third %}
-                        <div style="font-weight: 700; color: #fff;">{{ third.name }}</div>
-                        <div style="color: #a491ba; font-size: 12px;">{{ third.usn or '—' }} • Total: {{ third.total }}</div>
+                        {% if r3 %}
+                            {% for w in r3 %}
+                            <div style="font-weight: 700; color: #fff;">{{ w.name }}</div>
+                            <div style="color: #a491ba; font-size: 12px;">{{ w.usn or '—' }} • Total: {{ w.total }}</div>
+                            {% endfor %}
                         {% else %}
                         <div class="text-muted">—</div>
                         {% endif %}
@@ -222,7 +229,7 @@
             <button type="submit" class="btn btn-warning text-dark fw-bold px-4"
                 style="border-radius: 30px; font-family: 'Orbitron', sans-serif; font-size: 14px;
                        box-shadow: 0 0 15px rgba(255, 193, 7, 0.4);"
-                onclick="return confirm('Announce and publish the Top 3 winners? This will email all eligible users and mark the event completed.');">
+                onclick="return campVerseConfirmButton(this, 'Announce and publish the Top 3 winners? This will email all eligible users and mark the event completed.', { title: 'Announce Results?', confirmText: 'Yes, Announce', confirmClass: 'btn-warning text-dark fw-bold' });">
                 📢 Announce &amp; Publish Results (Email Top 3 Winners)
             </button>
         </form>

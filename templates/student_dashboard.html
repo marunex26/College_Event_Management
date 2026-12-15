@@ -123,12 +123,7 @@
 </head>
 
 <body class="dashboard-body dash-page">
-    <div class="text-center py-1 fw-bold" style="background: linear-gradient(90deg, #4c1d95, #7c3aed, #4c1d95); color: #ffffff; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 1.5px;">
-        🏛️ GOVERNMENT ENGINEERING COLLEGE, MOSALEHOSAHALLI
-    </div>
-
-
-    <!-- Navbar -->
+<!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark custom-navbar sticky-top">
         <div class="container-fluid px-lg-5">
             <a class="navbar-brand brand-name" href="{{ url_for('student_dashboard') }}">
@@ -158,7 +153,7 @@
                     <circle cx="32" cy="32" r="8" fill="#fef08a" opacity=".45"/>
                     <path d="M48 10 L51 17 L58 20 L51 23 L48 30 L45 23 L38 20 L45 17 Z" fill="#f59e0b"/>
                 </svg>
-                <span>CampVerse</span>
+                <span>CampVerse<small class="college-brand-sub">Government Engineering College, Mosalehosahalli</small></span>
             </a>
 
             <div class="d-flex align-items-center gap-3 ms-auto flex-wrap">
@@ -487,7 +482,7 @@
                                 <div class="modal-footer border-top border-secondary d-flex justify-content-between">
                                     {% if not (event.is_completed or event.is_cancelled) %}
                                     <form method="POST" action="{{ url_for('cancel_event_registration', event_id=event._id) }}"
-                                          onsubmit="return confirm('Cancel your registration for {{ event.title }}?');">
+                                          onsubmit="return campVerseConfirmSubmit(this, 'Cancel your registration for {{ event.title|replace("'", "") }}?\n\n⚠️ Warning: You can cancel at most 2 times and register at most 3 times for this event.', { title: 'Cancel Registration?', confirmText: 'Yes, Cancel' });">
                                         <button type="submit" class="btn btn-outline-danger btn-sm">❌ Cancel Registration</button>
                                     </form>
                                     {% else %}
@@ -575,20 +570,22 @@
                                         <div class="alert alert-danger d-none py-2 reg-general-error" data-field="general" style="font-size: 13px;"></div>
 
                                         {% set p_mode = event.participation_mode|default('both') %}
+                                        {% set min_m = event.min_team_size|default(2 if p_mode == 'team' else 1) %}
+                                        {% set max_m = event.max_team_size|default(1 if p_mode == 'single' else 10) %}
                                         <div class="mb-3">
                                             <label class="form-label" style="color: #f1ddff;">
                                                 Number of Participants
-                                                {% if p_mode == 'single' %}(Solo Event - 1 Participant){% elif p_mode == 'team' %}(Team Event - 2 to 10){% else %}(1 to 10){% endif %} *
+                                                {% if p_mode == 'single' %}(Solo Event - 1 Participant){% elif p_mode == 'team' %}(Team Event - {{ min_m }} to {{ max_m }}){% else %}(1 to {{ max_m }}){% endif %} *
                                             </label>
                                             <input type="number" name="num_participants" id="num_part_{{ event._id }}" class="form-control"
-                                                   value="{{ 2 if p_mode == 'team' else 1 }}"
-                                                   min="{{ 2 if p_mode == 'team' else 1 }}"
-                                                   max="{{ 1 if p_mode == 'single' else 10 }}"
+                                                   value="{{ min_m if p_mode == 'team' else 1 }}"
+                                                   min="{{ min_m if p_mode == 'team' else 1 }}"
+                                                   max="{{ 1 if p_mode == 'single' else max_m }}"
                                                    {% if p_mode == 'single' %}readonly{% endif %}
                                                    oninput="handleParticipantCountChange('{{ event._id }}', this.value)"
                                                    required>
                                             <small style="color: rgba(255,255,255,0.6);">
-                                                {% if p_mode == 'single' %}Only 1 participant allowed for this event.{% elif p_mode == 'team' %}Team event: minimum 2 participants and a Team Name are required.{% else %}Select 1 for solo or > 1 for team participation. Each participant must have a valid college USN.{% endif %}
+                                                {% if p_mode == 'single' %}Only 1 participant allowed for this event.{% elif p_mode == 'team' %}Team event: {{ min_m }} to {{ max_m }} participants and a Team Name are required.{% else %}Select 1 for solo or up to {{ max_m }} for team participation. Each participant must have a valid college USN.{% endif %}
                                             </small>
                                         </div>
 
@@ -597,6 +594,7 @@
                                             <input type="text" name="team_name" id="team_name_input_{{ event._id }}" class="form-control"
                                                    placeholder="Enter your team name (e.g. Code Titans)"
                                                    {% if p_mode == 'team' %}required{% endif %}>
+                                            <div class="text-danger small mt-1 d-none field-error-msg" data-field="team_name"></div>
                                         </div>
 
                                         <!-- Participant 1 (Team Leader / Self) -->
@@ -698,9 +696,29 @@
             <div class="tab-pane fade" id="registered-view" role="tabpanel">
 
                 {% if my_registered_events %}
+                <div class="dash-card mb-4">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-6">
+                            <input type="text" id="studentRegSearch" class="form-control"
+                                   placeholder="🔍 Search registered events by title, venue, team, USN..."
+                                   oninput="filterStudentRegistered()">
+                        </div>
+                        <div class="col-md-4">
+                            <input type="date" id="studentRegDateFilter" class="form-control"
+                                   onchange="filterStudentRegistered()" title="Filter by event date">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" class="btn btn-outline-light w-100" onclick="clearStudentRegisteredFilters()" style="border-radius: 10px;">
+                                Clear Filters
+                            </button>
+                        </div>
+                    </div>
+                </div>
                 <div class="row g-4">
                     {% for reg in my_registered_events %}
-                    <div class="col-md-6 col-lg-4">
+                    <div class="col-md-6 col-lg-4 student-reg-card"
+                         data-search="{{ ((reg.event_title or '') ~ ' ' ~ (reg.event_venue or '') ~ ' ' ~ (reg.team_name or '') ~ ' ' ~ (reg.participant_name or reg.student_name or '') ~ ' ' ~ (reg.participant_usn or ''))|lower }}"
+                         data-date="{{ reg.event_date or '' }}">
                         <div class="dash-card" style="border-color: #28a745;">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="badge bg-success" style="font-family: 'Orbitron', sans-serif; font-size: 11px;">
@@ -754,7 +772,7 @@
                                     ✏️ Modify
                                 </button>
                                 <form method="POST" action="{{ url_for('cancel_event_registration', event_id=reg.event_id) }}" class="w-50"
-                                      onsubmit="return confirm('Are you sure you want to cancel your registration for {{ reg.event_title }}?');">
+                                      onsubmit="return campVerseConfirmSubmit(this, 'Are you sure you want to cancel your registration for {{ reg.event_title|replace("'", "") }}?\n\n⚠️ Warning: You can cancel at most 2 times and register at most 3 times for this event.', { title: 'Cancel Registration?', confirmText: 'Yes, Cancel' });">
                                     <button type="submit" class="btn btn-outline-danger w-100"
                                             style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 11px;">
                                         ❌ Cancel Reg
@@ -879,6 +897,9 @@
                     {% endif %}
                     {% endfor %}
                 </div>
+                <div id="noStudentRegisteredMatch" class="dash-card text-center py-4 text-muted d-none mt-3">
+                    🔍 No registered events match your search.
+                </div>
                 {% else %}
                 <div class="dash-card text-center py-5">
                     <div style="font-size: 48px; margin-bottom: 12px;">🎫</div>
@@ -895,9 +916,37 @@
             <div class="tab-pane fade" id="results-view" role="tabpanel">
 
                 {% if completed_events %}
+                <div class="dash-card mb-4">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-6">
+                            <input type="text" id="studentResultsSearch" class="form-control"
+                                   placeholder="🔍 Search results by event title or winner..."
+                                   oninput="filterStudentResults()">
+                        </div>
+                        <div class="col-md-4">
+                            <select id="studentResultsDeptFilter" class="form-select" onchange="filterStudentResults()">
+                                <option value="">All Departments</option>
+                                <option value="CSE">CSE</option>
+                                <option value="AI&DS">AI&DS</option>
+                                <option value="ISE">ISE</option>
+                                <option value="ECE">ECE</option>
+                                <option value="EEE">EEE</option>
+                                <option value="MECH">MECH</option>
+                                <option value="CIVIL">CIVIL</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" class="btn btn-outline-light w-100" onclick="clearStudentResultsFilters()" style="border-radius: 10px;">
+                                Clear Filters
+                            </button>
+                        </div>
+                    </div>
+                </div>
                 <div class="row g-4">
                     {% for event in completed_events %}
-                    <div class="col-md-6">
+                    <div class="col-md-6 student-result-card"
+                         data-search="{{ (event.title ~ ' ' ~ (event.organizing_department or 'CSE') ~ ' ' ~ (event.results.winner or '') ~ ' ' ~ (event.results.runner_up or '') ~ ' ' ~ (event.results.third_place or ''))|lower }}"
+                         data-dept="{{ (event.organizing_department or 'CSE')|upper }}">
                         <div class="dash-card" style="border-color: #ffd700; background: linear-gradient(145deg, #240c38, #120320);">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="badge bg-warning text-dark fw-bold" style="font-family: 'Orbitron', sans-serif; font-size: 11px;">
@@ -947,6 +996,9 @@
                         </div>
                     </div>
                     {% endfor %}
+                </div>
+                <div id="noStudentResultsMatch" class="dash-card text-center py-4 text-muted d-none mt-3">
+                    🔍 No declared results match your search.
                 </div>
                 {% else %}
                 <div class="dash-card text-center py-5">
@@ -1283,11 +1335,14 @@
             method: 'POST',
             body: new FormData(form)
         })
-        .then(r => r.json())
+        .then(r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
         .then(data => {
             if (data.ok) {
                 form.onsubmit = null;
-                form.submit();
+                HTMLFormElement.prototype.submit.call(form);
             } else {
                 if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origText; }
                 const fieldKey = data.field || 'general';
@@ -1312,7 +1367,7 @@
         .catch(() => {
             if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origText; }
             form.onsubmit = null;
-            form.submit();
+            HTMLFormElement.prototype.submit.call(form);
         });
         return false;
     }
@@ -1337,6 +1392,50 @@
         if (document.getElementById('historyMonthFilter')) document.getElementById('historyMonthFilter').value = '';
         if (document.getElementById('historyDateFilter')) document.getElementById('historyDateFilter').value = '';
         filterHistoryEvents();
+    }
+
+    function filterStudentRegistered() {
+        const q = (document.getElementById('studentRegSearch')?.value || '').toLowerCase().trim();
+        const dt = document.getElementById('studentRegDateFilter')?.value || '';
+        const cards = document.querySelectorAll('.student-reg-card');
+        let visible = 0;
+        cards.forEach(c => {
+            const hay = c.getAttribute('data-search') || '';
+            const cDate = c.getAttribute('data-date') || '';
+            const ok = (!q || hay.includes(q)) && (!dt || cDate === dt);
+            c.classList.toggle('d-none', !ok);
+            if (ok) visible++;
+        });
+        const noMatch = document.getElementById('noStudentRegisteredMatch');
+        if (noMatch) noMatch.classList.toggle('d-none', visible > 0 || cards.length === 0);
+    }
+
+    function clearStudentRegisteredFilters() {
+        if (document.getElementById('studentRegSearch')) document.getElementById('studentRegSearch').value = '';
+        if (document.getElementById('studentRegDateFilter')) document.getElementById('studentRegDateFilter').value = '';
+        filterStudentRegistered();
+    }
+
+    function filterStudentResults() {
+        const q = (document.getElementById('studentResultsSearch')?.value || '').toLowerCase().trim();
+        const dept = (document.getElementById('studentResultsDeptFilter')?.value || '').toUpperCase().trim();
+        const cards = document.querySelectorAll('.student-result-card');
+        let visible = 0;
+        cards.forEach(c => {
+            const hay = c.getAttribute('data-search') || '';
+            const cDept = (c.getAttribute('data-dept') || '').toUpperCase();
+            const ok = (!q || hay.includes(q)) && (!dept || cDept === dept);
+            c.classList.toggle('d-none', !ok);
+            if (ok) visible++;
+        });
+        const noMatch = document.getElementById('noStudentResultsMatch');
+        if (noMatch) noMatch.classList.toggle('d-none', visible > 0 || cards.length === 0);
+    }
+
+    function clearStudentResultsFilters() {
+        if (document.getElementById('studentResultsSearch')) document.getElementById('studentResultsSearch').value = '';
+        if (document.getElementById('studentResultsDeptFilter')) document.getElementById('studentResultsDeptFilter').value = '';
+        filterStudentResults();
     }
 
     document.addEventListener('DOMContentLoaded', function () {

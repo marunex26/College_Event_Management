@@ -162,12 +162,7 @@
 </head>
 
 <body class="dashboard-body dash-page">
-    <div class="text-center py-1 fw-bold" style="background: linear-gradient(90deg, #4c1d95, #7c3aed, #4c1d95); color: #ffffff; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 1.5px;">
-        🏛️ GOVERNMENT ENGINEERING COLLEGE, MOSALEHOSAHALLI
-    </div>
-
-
-    <!-- Navbar -->
+<!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark custom-navbar sticky-top">
         <div class="container-fluid px-lg-5">
             <a class="navbar-brand brand-name" href="{{ url_for('dept_rep_dashboard') }}">
@@ -199,7 +194,7 @@
                     <circle cx="32" cy="32" r="8" fill="#fef08a" opacity=".45" />
                     <path d="M48 10 L51 17 L58 20 L51 23 L48 30 L45 23 L38 20 L45 17 Z" fill="#f59e0b" />
                 </svg>
-                <span>CampVerse</span>
+                <span>CampVerse<small class="college-brand-sub">Government Engineering College, Mosalehosahalli</small></span>
             </a>
 
             <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
@@ -254,11 +249,35 @@
                 </p>
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
-                <form method="GET" action="{{ url_for('staff_monthly_report') }}" class="d-flex align-items-center gap-2">
-                    <input type="month" name="month" class="form-control form-control-sm" value="2026-12" required style="width: 155px;">
-                    <button type="submit" class="btn btn-outline-info btn-sm px-3" style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 11px;">
-                        📅 Monthly Report
+                <form method="GET" action="{{ url_for('staff_monthly_report') }}" id="repReportForm" class="report-picker-wrap">
+                    <select name="range_type" id="repReportRangeType" class="form-select form-select-sm" style="width: 175px;">
+                        <option value="month" selected>Complete Month</option>
+                        <option value="custom">From Date → To Date</option>
+                        <option value="all">Any Time (All)</option>
+                    </select>
+                    <button type="submit" class="btn btn-outline-info btn-sm px-3" style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 11px; white-space: nowrap;">
+                        📅 Generate Report
                     </button>
+                    <div id="repReportPopover" class="report-picker-popover d-none">
+                        <div id="repMonthWrap">
+                            <label for="repRepMonth">Select Month</label>
+                            <input type="month" name="month" id="repRepMonth" class="form-control form-control-sm" value="2026-12">
+                        </div>
+                        <div id="repCustomWrap" class="d-none">
+                            <div class="mb-2">
+                                <label for="repRepStart">From Date</label>
+                                <input type="date" name="start_date" id="repRepStart" class="form-control form-control-sm">
+                            </div>
+                            <div>
+                                <label for="repRepEnd">To Date</label>
+                                <input type="date" name="end_date" id="repRepEnd" class="form-control form-control-sm">
+                            </div>
+                        </div>
+                        <div id="repReportError" class="text-danger small mt-2 d-none"></div>
+                        <div class="d-flex justify-content-end mt-2">
+                            <button type="button" id="repReportOkBtn" class="btn btn-sm btn-primary px-3" style="border-radius: 12px; font-family: 'Orbitron', sans-serif; font-size: 11px;">OK</button>
+                        </div>
+                    </div>
                 </form>
                 <a class="btn btn-primary px-4 py-2" href="{{ url_for('dept_rep_create_event_page') }}"
                     style="border-radius: 30px; font-family: 'Orbitron', sans-serif; font-weight: 700; background: linear-gradient(135deg, #a838ff, #7011d0); border: none; box-shadow: 0 0 15px rgba(168, 56, 255, 0.4);">
@@ -454,6 +473,7 @@
                                     </td>
                                     <td>
                                         <div class="d-flex gap-1">
+                                            {% if event.status != 'completed' and event.event_status != 'completed' %}
                                             <button type="button" class="btn btn-sm btn-outline-warning" style="border-radius: 8px; font-size: 12px;"
                                                 data-id="{{ event._id }}" data-title="{{ event.title }}" data-category="{{ event.category }}"
                                                 data-date="{{ event.date }}" data-time="{{ event.time or '' }}" data-venue="{{ event.venue }}"
@@ -461,6 +481,7 @@
                                                 data-coord-name="{{ event.coordinator_name or '' }}" data-coord-email="{{ event.coordinator_email or '' }}"
                                                 data-custom-fields='{{ event.custom_fields|default([])|tojson }}'
                                                 onclick="openDeptModifyModal(this)">✏️ Modify</button>
+                                            {% endif %}
                                             <a href="{{ url_for('coordinator_event_registrations', event_id=event._id) }}"
                                                 class="btn btn-sm btn-outline-info"
                                                 style="border-radius: 8px; font-size: 12px;">
@@ -472,13 +493,6 @@
                                                 style="border-radius: 8px; font-size: 12px;">
                                                 👨‍⚖️ Assign Judge
                                             </a>
-                                            {% endif %}
-                                            {% if event.judge_secret_key_hash %}
-                                            <button type="button" class="btn btn-sm btn-outline-warning"
-                                                onclick="openDeptJudgeVerifyModal('{{ event._id }}', '{{ event.title }}')"
-                                                style="border-radius: 8px; font-size: 12px;">
-                                                ⚖️ Enter Marks
-                                            </button>
                                             {% endif %}
                                             {% if event.status == 'approved' or event.judge_secret_key_hash %}
                                             <a href="{{ url_for('staff_judge_results', event_id=event._id) }}"
@@ -911,7 +925,7 @@
                                                 ✏️ Edit
                                             </button>
                                             <form method="POST" action="{{ url_for('dept_rep_delete_coordinator', coord_id=c._id) }}"
-                                                onsubmit="return confirm('Remove coordinator {{ c.name }} ({{ c.email }})?');" class="m-0">
+                                                onsubmit="return campVerseConfirmSubmit(this, 'Remove coordinator {{ (c.name or '')|replace("'", "") }} ({{ (c.email or '')|replace("'", "") }})?', { title: 'Remove Coordinator?', confirmText: 'Yes, Remove' });" class="m-0">
                                                 <button type="submit" class="btn btn-sm btn-outline-danger" style="border-radius: 8px; font-size: 12px;">
                                                     🗑️ Remove
                                                 </button>
@@ -1002,11 +1016,21 @@
 
                     <div class="mb-3">
                         <label class="form-label" style="color:#6edff6;font-weight:bold;">👥 Participation Type *</label>
-                        <select class="form-select" name="participation_mode" required>
+                        <select class="form-select" name="participation_mode" id="participationModeSelector" onchange="toggleTeamSizeLimits()" required>
                             <option value="both" selected>Both Single &amp; Team Allowed</option>
                             <option value="single">Single Participant Only (Solo)</option>
-                            <option value="team">Team Participation (2+ Participants &amp; Team Name)</option>
+                            <option value="team">Team Participation (Min / Max Members &amp; Team Name)</option>
                         </select>
+                        <div class="row g-2 mt-2" id="teamSizeLimitsRow">
+                            <div class="col-6">
+                                <label class="form-label small" style="color:#e5b3ff;">Minimum Team Members</label>
+                                <input type="number" class="form-control form-control-sm" name="min_team_size" id="minTeamSizeInput" value="2" min="1" max="20">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small" style="color:#e5b3ff;">Maximum Team Members</label>
+                                <input type="number" class="form-control form-control-sm" name="max_team_size" id="maxTeamSizeInput" value="4" min="2" max="20">
+                            </div>
+                        </div>
                     </div>
 
                         <!-- Checkboxes for Selected Departments -->
@@ -1061,11 +1085,18 @@
                             </div>
                             <button type="button" class="btn btn-outline-info btn-sm mt-2"
                                 onclick="addCoordinatorRow()">➕ Add Another Coordinator</button>
+                            <div id="coordLimitError" class="text-danger small mt-1 d-none">⚠️ Maximum 5 coordinators can be assigned to an event.</div>
                         </div>
 
                         <script>
                             function addCoordinatorRow() {
                                 const container = document.getElementById('coordinatorContainer');
+                                const errEl = document.getElementById('coordLimitError');
+                                if (container.querySelectorAll('.coordinator-row').length >= 5) {
+                                    if (errEl) errEl.classList.remove('d-none');
+                                    return;
+                                }
+                                if (errEl) errEl.classList.add('d-none');
                                 const div = document.createElement('div');
                                 div.className = 'row g-2 mb-2 coordinator-row';
                                 div.innerHTML = `
@@ -1076,7 +1107,7 @@
                                     <input type="email" class="form-control" name="coord_email[]" list="coordEmailList" placeholder="Coordinator Email" required>
                                 </div>
                                 <div class="col-md-1">
-                                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.parentElement.parentElement.remove()">❌</button>
+                                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="this.parentElement.parentElement.remove(); document.getElementById('coordLimitError')?.classList.add('d-none');">❌</button>
                                 </div>
                             `;
                                 container.appendChild(div);
@@ -1589,12 +1620,15 @@
 
     function cancelEventFromModifyModal() {
         const title = document.getElementById('mod_title').value.trim() || 'this event';
-        if (!window.confirm(`Cancel "${title}"? Registered students and the coordinator will be notified.`)) {
-            return;
-        }
-
-        document.getElementById('mod_event_action').value = 'cancelled';
-        document.getElementById('deptModifyForm').submit();
+        showCampVerseConfirm({
+            title: 'Cancel Event?',
+            message: `Cancel "${title}"? Registered students and the coordinator will be notified.`,
+            confirmText: 'Yes, Cancel Event',
+            onConfirm: function () {
+                document.getElementById('mod_event_action').value = 'cancelled';
+                document.getElementById('deptModifyForm').submit();
+            }
+        });
     }
 
     function openEditCoordinatorModal(id, name, email, phone, dept) {
@@ -1639,10 +1673,33 @@
     function openDeptDeleteModal(btn) {
         document.getElementById('deptDeleteForm').action = '/dept-rep/events/' + btn.dataset.id + '/delete';
         document.getElementById('delEventTitle').textContent = btn.dataset.title || 'this event';
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('deptDeleteModal')).show();
+        const modalEl = document.getElementById('deptDeleteModal');
+        if (modalEl && document.body && modalEl.parentElement !== document.body) {
+            document.body.appendChild(modalEl);
+        }
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
     }
 
     // Scope change handler
+        function toggleTeamSizeLimits() {
+            const sel = document.getElementById('participationModeSelector');
+            const row = document.getElementById('teamSizeLimitsRow');
+            const minInp = document.getElementById('minTeamSizeInput');
+            const maxInp = document.getElementById('maxTeamSizeInput');
+            if (!sel || !row) return;
+            if (sel.value === 'single') {
+                row.classList.add('d-none');
+            } else {
+                row.classList.remove('d-none');
+                if (sel.value === 'team' && minInp && parseInt(minInp.value || '1', 10) < 2) {
+                    minInp.value = 2;
+                }
+                if (maxInp && parseInt(maxInp.value || '4', 10) < 2) {
+                    maxInp.value = 4;
+                }
+            }
+        }
+
         function toggleScopeDepartments() {
             const scope = document.getElementById('scopeSelector').value;
             const box = document.getElementById('deptCheckboxesContainer');
@@ -1772,6 +1829,8 @@
                 }
             }
         }
+
+        // Report range popover handled by initCampVerseReportPicker('rep') in script.js
 
         function clearActiveFilters() {
             document.getElementById('activeSearchInput').value = '';

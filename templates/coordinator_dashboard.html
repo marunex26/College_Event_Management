@@ -54,6 +54,35 @@
             border-radius: 20px;
         }
 
+        #editEventModal .modal-dialog {
+            max-height: calc(100vh - 2rem);
+        }
+
+        #editEventModal .modal-content {
+            max-height: calc(100vh - 2rem);
+            overflow: hidden;
+        }
+
+        #editEventModal form {
+            min-height: 0;
+            display: flex;
+            flex: 1 1 auto;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #editEventModal .modal-body {
+            min-height: 0;
+            flex: 1 1 auto;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        #editEventModal .modal-footer {
+            flex-shrink: 0;
+        }
+
         .form-control,
         .form-select {
             background: rgba(255, 255, 255, 0.08) !important;
@@ -112,12 +141,7 @@
 </head>
 
 <body class="dashboard-body dash-page">
-    <div class="text-center py-1 fw-bold" style="background: linear-gradient(90deg, #4c1d95, #7c3aed, #4c1d95); color: #ffffff; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 1.5px;">
-        🏛️ GOVERNMENT ENGINEERING COLLEGE, MOSALEHOSAHALLI
-    </div>
-
-
-    <!-- Navbar -->
+<!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark custom-navbar sticky-top">
         <div class="container-fluid px-lg-5">
             <a class="navbar-brand brand-name" href="{{ url_for('coordinator_dashboard') }}">
@@ -149,7 +173,7 @@
                     <circle cx="32" cy="32" r="8" fill="#fef08a" opacity=".45" />
                     <path d="M48 10 L51 17 L58 20 L51 23 L48 30 L45 23 L38 20 L45 17 Z" fill="#f59e0b" />
                 </svg>
-                <span>CampVerse</span>
+                <span>CampVerse<small class="college-brand-sub">Government Engineering College, Mosalehosahalli</small></span>
             </a>
 
             <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
@@ -380,12 +404,7 @@
                                                 style="border-radius: 8px; font-size: 12px;">
                                                 🔑 Verify Key
                                             </button>
-                                            {% else %}
-                                            <button type="button" class="btn btn-sm btn-warning text-dark fw-bold"
-                                                onclick="openResultsModal('{{ event._id }}', '{{ event.title }}', {{ event.results|default({})|tojson }})"
-                                                style="border-radius: 8px; font-size: 12px;">
-                                                🏆 Manage Results
-                                            </button>
+                                            {% elif event.status != 'completed' and event.event_status != 'completed' %}
                                             <button type="button" class="btn btn-sm btn-outline-info edit-event-btn"
                                                 data-event-id="{{ event._id }}" data-title="{{ event.title }}"
                                                 data-category="{{ event.category }}" data-date="{{ event.date }}"
@@ -409,20 +428,6 @@
                                                 class="btn btn-sm btn-outline-info"
                                                 style="border-radius: 8px; font-size: 12px;">
                                                 👨‍⚖️ Assign Judge
-                                            </a>
-                                            {% endif %}
-                                            {% if event.judge_secret_key_hash %}
-                                            <button type="button" class="btn btn-sm btn-outline-warning"
-                                                onclick="openJudgeVerifyModal('{{ event._id }}', '{{ event.title }}')"
-                                                style="border-radius: 8px; font-size: 12px;">
-                                                ⚖️ Enter Marks
-                                            </button>
-                                            {% endif %}
-                                            {% if event.status == 'approved' %}
-                                            <a href="{{ url_for('staff_judge_results', event_id=event._id) }}"
-                                                class="btn btn-sm btn-outline-success"
-                                                style="border-radius: 8px; font-size: 12px;">
-                                                📊 Judge Results
                                             </a>
                                             {% endif %}
                                         </div>
@@ -539,11 +544,6 @@
                                                 style="border-radius: 8px;">
                                                 👁️ View Record
                                             </button>
-                                            <a href="{{ url_for('staff_judge_results', event_id=event._id) }}"
-                                                class="btn btn-sm btn-outline-success"
-                                                style="border-radius: 8px;">
-                                                📊 Results
-                                            </a>
                                             <a href="{{ url_for('generate_event_report', event_id=event._id) }}"
                                                 class="btn btn-sm btn-outline-warning"
                                                 style="border-radius: 8px;">
@@ -817,7 +817,7 @@
                             </button>
                             <button type="submit" name="action" value="publish"
                                 class="btn btn-warning text-dark fw-bold"
-                                onclick="return confirm('Publishing will make the results visible to students and mark the event completed. Continue?');">
+                                onclick="return campVerseConfirmButton(this, 'Publishing will make the results visible to students and mark the event completed. Continue?', { title: 'Publish Results?', confirmText: 'Yes, Publish', confirmClass: 'btn-warning text-dark fw-bold' });">
                                 🚀 Publish Results
                             </button>
                         </div>
@@ -962,7 +962,7 @@
 
     <!-- MODAL: EDIT EVENT -->
     <div class="modal fade" id="editEventModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
             <div class="modal-content">
                 <div class="modal-header border-bottom border-secondary">
                     <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #ffd700;">
@@ -1261,7 +1261,11 @@
                     cfs.forEach(cf => addCustomFieldBox('editModalCustomContainer', cf.label || '', cf.value || '', cf.box_type || 'info', cf.reference || ''));
                 } catch (e) { }
 
-                new bootstrap.Modal(document.getElementById('editEventModal')).show();
+                const editModalEl = document.getElementById('editEventModal');
+                if (editModalEl && document.body && editModalEl.parentElement !== document.body) {
+                    document.body.appendChild(editModalEl);
+                }
+                bootstrap.Modal.getOrCreateInstance(editModalEl).show();
             });
         });
 

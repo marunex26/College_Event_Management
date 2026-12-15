@@ -84,12 +84,7 @@
 </head>
 
 <body class="dashboard-body dash-page">
-    <div class="text-center py-1 fw-bold" style="background: linear-gradient(90deg, #4c1d95, #7c3aed, #4c1d95); color: #ffffff; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 1.5px;">
-        🏛️ GOVERNMENT ENGINEERING COLLEGE, MOSALEHOSAHALLI
-    </div>
-
-
-    <!-- Navbar -->
+<!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark custom-navbar sticky-top">
         <div class="container-fluid px-lg-5">
             <a class="navbar-brand brand-name" href="{{ url_for('admin_dashboard') }}">
@@ -119,7 +114,7 @@
                     <circle cx="32" cy="32" r="8" fill="#fef08a" opacity=".45"/>
                     <path d="M48 10 L51 17 L58 20 L51 23 L48 30 L45 23 L38 20 L45 17 Z" fill="#f59e0b"/>
                 </svg>
-                <span>CampVerse</span>
+                <span>CampVerse<small class="college-brand-sub">Government Engineering College, Mosalehosahalli</small></span>
             </a>
 
             <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
@@ -202,48 +197,6 @@
             </div>
         </div>
 
-        <!-- GLOBAL SEARCH & FILTER TOOLBAR (Spec 7, 8) -->
-        <div class="dash-card mb-4" style="border-color: rgba(220, 53, 69, 0.4);">
-            <div class="row g-2 align-items-center">
-                <div class="col-md-3">
-                    <div class="input-group">
-                        <span class="input-group-text bg-transparent text-white border-0" style="color: #dc3545 !important;">🔍</span>
-                        <input type="text" id="adminEventSearch" class="form-control"
-                               placeholder="Search name, venue, coordinator..."
-                               onkeyup="filterAdminEvents()">
-                    </div>
-                </div>
-                <div class="col-md-2">
-                    <select id="adminDeptFilter" class="form-select" onchange="filterAdminEvents()">
-                        <option value="">All Departments</option>
-                        {% for dept in standard_departments %}
-                        <option value="{{ dept }}">{{ dept }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <select id="adminStatusFilter" class="form-select" onchange="filterAdminEvents()">
-                        <option value="">All Statuses</option>
-                        <option value="pending">Pending Approval</option>
-                        <option value="approved">Approved & Live</option>
-                        <option value="completed">Completed</option>
-                        <option value="rejected">Rejected</option>
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <input type="month" id="adminMonthFilter" class="form-control" onchange="filterAdminEvents()" title="Filter by Month">
-                </div>
-                <div class="col-md-2">
-                    <input type="date" id="adminDateFilter" class="form-control" onchange="filterAdminEvents()" title="Filter by Date">
-                </div>
-                <div class="col-md-1">
-                    <button class="btn btn-outline-light w-100" onclick="clearAdminFilters()" style="border-radius: 10px;" title="Clear Filters">
-                        ✖
-                    </button>
-                </div>
-            </div>
-        </div>
-
         <!-- Monthly Events Report Generator -->
         <div class="dash-card mb-4">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
@@ -251,11 +204,35 @@
                     <h6 class="mb-1" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">📅 Monthly Event Report (All Departments)</h6>
                     <small class="text-muted">Select any month (e.g. December) to generate a complete detailed report of all events conducted in that month.</small>
                 </div>
-                <form method="GET" action="{{ url_for('staff_monthly_report') }}" class="d-flex align-items-center gap-2">
-                    <input type="month" name="month" class="form-control form-control-sm" value="2026-12" required style="width: 170px;">
-                    <button type="submit" class="btn btn-warning btn-sm text-dark fw-bold px-3" style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 11px;">
-                        📄 Generate Monthly Report
+                <form method="GET" action="{{ url_for('staff_monthly_report') }}" id="adminReportForm" class="report-picker-wrap">
+                    <select name="range_type" id="adminReportRangeType" class="form-select form-select-sm" style="width: 175px;">
+                        <option value="month" selected>Complete Month</option>
+                        <option value="custom">From Date → To Date</option>
+                        <option value="all">Any Time (All)</option>
+                    </select>
+                    <button type="submit" class="btn btn-warning btn-sm text-dark fw-bold px-3" style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 11px; white-space: nowrap;">
+                        📄 Generate Report
                     </button>
+                    <div id="adminReportPopover" class="report-picker-popover d-none">
+                        <div id="adminMonthWrap">
+                            <label for="adminRepMonth">Select Month</label>
+                            <input type="month" name="month" id="adminRepMonth" class="form-control form-control-sm" value="2026-12">
+                        </div>
+                        <div id="adminCustomWrap" class="d-none">
+                            <div class="mb-2">
+                                <label for="adminRepStart">From Date</label>
+                                <input type="date" name="start_date" id="adminRepStart" class="form-control form-control-sm">
+                            </div>
+                            <div>
+                                <label for="adminRepEnd">To Date</label>
+                                <input type="date" name="end_date" id="adminRepEnd" class="form-control form-control-sm">
+                            </div>
+                        </div>
+                        <div id="adminReportError" class="text-danger small mt-2 d-none"></div>
+                        <div class="d-flex justify-content-end mt-2">
+                            <button type="button" id="adminReportOkBtn" class="btn btn-sm btn-primary px-3" style="border-radius: 12px; font-family: 'Orbitron', sans-serif; font-size: 11px;">OK</button>
+                        </div>
+                    </div>
                 </form>
             </div>
         </div>
@@ -289,6 +266,44 @@
             <!-- TAB 1: ALL SUBMITTED EVENTS (Searchable & Filterable) -->
             <div class="tab-pane fade show active" id="all-events-pane" role="tabpanel">
                 <div class="dash-card">
+                    <div class="row g-2 align-items-center mb-3">
+                        <div class="col-md-3">
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent text-white border-0" style="color: #dc3545 !important;">🔍</span>
+                                <input type="text" id="adminEventSearch" class="form-control"
+                                       placeholder="Search name, venue, coordinator..."
+                                       onkeyup="filterAdminEvents()">
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <select id="adminDeptFilter" class="form-select" onchange="filterAdminEvents()">
+                                <option value="">All Departments</option>
+                                {% for dept in standard_departments %}
+                                <option value="{{ dept }}">{{ dept }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select id="adminStatusFilter" class="form-select" onchange="filterAdminEvents()">
+                                <option value="">All Statuses</option>
+                                <option value="pending">Pending Approval</option>
+                                <option value="approved">Approved & Live</option>
+                                <option value="completed">Completed</option>
+                                <option value="rejected">Rejected</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <input type="month" id="adminMonthFilter" class="form-control" onchange="filterAdminEvents()" title="Filter by Month">
+                        </div>
+                        <div class="col-md-2">
+                            <input type="date" id="adminDateFilter" class="form-control" onchange="filterAdminEvents()" title="Filter by Date">
+                        </div>
+                        <div class="col-md-1">
+                            <button class="btn btn-outline-light w-100" onclick="clearAdminFilters()" style="border-radius: 10px;" title="Clear Filters">
+                                ✖
+                            </button>
+                        </div>
+                    </div>
                     <div class="table-responsive">
                         <table class="table table-dark table-hover align-middle mb-0" id="adminEventsTable" style="background: transparent;">
                             <thead>
@@ -370,7 +385,7 @@
                                                 </button>
                                             </form>
                                             {% elif event.status == 'approved' %}
-                                            <form method="POST" action="{{ url_for('admin_reject_event', event_id=event._id) }}" onsubmit="return confirm('Unpublish this event?');">
+                                            <form method="POST" action="{{ url_for('admin_reject_event', event_id=event._id) }}" onsubmit="return campVerseConfirmSubmit(this, 'Unpublish this event?', { title: 'Unpublish Event?', confirmText: 'Yes, Unpublish' });">
                                                 <button type="submit" class="btn btn-sm btn-outline-danger" title="Unpublish">
                                                     Unpublish
                                                 </button>
@@ -479,10 +494,42 @@
                         ⏳ Pending Approval Requests ({{ pending_events|length }})
                     </h3>
 
+                    <div class="row g-2 align-items-center mb-3">
+                        <div class="col-md-4">
+                            <input type="text" id="adminPendingSearch" class="form-control"
+                                   placeholder="🔍 Search pending by title, coordinator, venue..."
+                                   oninput="filterAdminPending()">
+                        </div>
+                        <div class="col-md-3">
+                            <select id="adminPendingDeptFilter" class="form-select" onchange="filterAdminPending()">
+                                <option value="">All Departments</option>
+                                <option value="CSE">CSE</option>
+                                <option value="AI&DS">AI&DS</option>
+                                <option value="ISE">ISE</option>
+                                <option value="ECE">ECE</option>
+                                <option value="EEE">EEE</option>
+                                <option value="MECH">MECH</option>
+                                <option value="CIVIL">CIVIL</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <input type="date" id="adminPendingDateFilter" class="form-control"
+                                   onchange="filterAdminPending()" title="Filter by Date">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" class="btn btn-outline-light w-100" onclick="clearAdminPendingFilters()" style="border-radius: 10px;">
+                                Clear Filters
+                            </button>
+                        </div>
+                    </div>
+
                     {% if pending_events %}
                         <div class="row g-3">
                             {% for event in pending_events %}
-                            <div class="col-12">
+                            <div class="col-12 admin-pending-col"
+                                 data-search="{{ (event.title ~ ' ' ~ (event.coordinator_name or '') ~ ' ' ~ (event.venue or '') ~ ' ' ~ (event.category or '') ~ ' ' ~ (event.organizing_department or 'CSE'))|lower }}"
+                                 data-dept="{{ (event.organizing_department or 'CSE')|upper }}"
+                                 data-date="{{ event.date or '' }}">
                                 <div class="pending-card">
                                     <div class="row align-items-center">
                                         <div class="col-lg-8">
@@ -522,7 +569,7 @@
                                                     </button>
                                                 </form>
 
-                                                <form method="POST" action="{{ url_for('admin_reject_event', event_id=event._id) }}" onsubmit="return confirm('Reject this event?');">
+                                                <form method="POST" action="{{ url_for('admin_reject_event', event_id=event._id) }}" onsubmit="return campVerseConfirmSubmit(this, 'Reject this event?', { title: 'Reject Event?', confirmText: 'Yes, Reject' });">
                                                     <button type="submit" class="btn btn-outline-danger px-3 py-2 w-100" style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 13px;">
                                                         ✕ Reject
                                                     </button>
@@ -533,6 +580,9 @@
                                 </div>
                             </div>
                             {% endfor %}
+                        </div>
+                        <div id="noAdminPendingMatch" class="text-center py-4 text-muted d-none">
+                            🔍 No pending requests found matching your search and filter.
                         </div>
                     {% else %}
                         <div class="text-center py-4 text-light opacity-75">
@@ -548,18 +598,31 @@
             <!-- TAB 3: STUDENT DIRECTORY -->
             <div class="tab-pane fade" id="students-pane" role="tabpanel">
                 <div class="dash-card">
-                    <div class="row align-items-center g-2 mb-3">
-                        <div class="col-md-4">
-                            <h3 style="font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 0;">
-                                🎓 Verified Student Directory ({{ students|length }})
-                            </h3>
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <h3 style="font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 0;">
+                            🎓 Verified Student Directory ({{ students|length }})
+                        </h3>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <button type="button" class="btn btn-warning btn-sm text-dark fw-bold px-3"
+                                    data-bs-toggle="modal" data-bs-target="#addStudentModal"
+                                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 11px;">
+                                ➕ Add New Student
+                            </button>
+                            <button type="button" id="bulkDeleteStudentsBtn" class="btn btn-outline-danger btn-sm px-3"
+                                    onclick="submitBulkDeleteStudents()"
+                                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 11px;">
+                                🗑️ Delete Selected (<span id="selectedStudentsCount">0</span>)
+                            </button>
                         </div>
-                        <div class="col-md-4">
+                    </div>
+
+                    <div class="row align-items-center g-2 mb-3">
+                        <div class="col-md-5">
                             <input type="text" id="adminStudentSearch" class="form-control"
                                    placeholder="🔍 Search by name, USN, email, or phone..."
                                    oninput="filterAdminStudents()">
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-md-4">
                             <select id="adminStudentDeptFilter" class="form-select" onchange="filterAdminStudents()">
                                 <option value="">All Departments</option>
                                 {% for dept in standard_departments %}
@@ -567,7 +630,7 @@
                                 {% endfor %}
                             </select>
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-md-3">
                             <button type="button" class="btn btn-outline-light w-100" onclick="clearAdminStudentFilters()" style="border-radius: 10px;">
                                 Clear Filters
                             </button>
@@ -575,10 +638,14 @@
                     </div>
 
                     {% if students %}
+                    <form method="POST" id="bulkDeleteStudentsForm" action="{{ url_for('admin_delete_students') }}">
                     <div class="table-responsive">
                         <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
                             <thead>
                                 <tr style="border-bottom: 1px solid rgba(190, 100, 255, 0.3); color: #d6beeb; font-family: 'Orbitron', sans-serif; font-size: 13px;">
+                                    <th style="width: 36px;">
+                                        <input type="checkbox" class="form-check-input" id="selectAllStudents" onchange="toggleSelectAllStudents(this)" title="Select All Visible">
+                                    </th>
                                     <th>NAME</th>
                                     <th>USN</th>
                                     <th>DEPARTMENT</th>
@@ -594,6 +661,9 @@
                                     data-dept="{{ (s.department or 'CSE')|upper }}"
                                     data-search="{{ ((s.name or '') ~ ' ' ~ (s.usn or '') ~ ' ' ~ (s.department or '') ~ ' ' ~ (s.email or '') ~ ' ' ~ (s.phone or ''))|lower }}"
                                     style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+                                    <td>
+                                        <input type="checkbox" class="form-check-input student-select-chk" name="student_ids[]" value="{{ s._id }}" onchange="updateSelectedStudentsCount()">
+                                    </td>
                                     <td><strong style="color: #fff;">{{ s.name }}</strong></td>
                                     <td><span style="font-family: 'Orbitron', sans-serif; color: #a3e635;">{{ s.usn or '—' }}</span></td>
                                     <td><span class="badge bg-primary">{{ s.department or 'CSE' }}</span></td>
@@ -605,18 +675,31 @@
                                         </span>
                                     </td>
                                     <td>
-                                        <button type="button"
-                                                class="btn btn-sm btn-outline-warning"
-                                                style="border-radius: 8px; font-size: 12px;"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#adminEditStudentModal{{ s._id }}">
-                                            ✏️ Modify
-                                        </button>
+                                        <div class="d-flex gap-1">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-warning"
+                                                    style="border-radius: 8px; font-size: 12px;"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#adminEditStudentModal{{ s._id }}">
+                                                ✏️ Modify
+                                            </button>
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    style="border-radius: 8px; font-size: 12px;"
+                                                    onclick="deleteSingleStudent('{{ s._id }}', '{{ (s.name or s.usn)|replace("'", "") }}')">
+                                                🗑️ Delete
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
                         </table>
+                    </div>
+                    </form>
+                    <form method="POST" id="singleDeleteStudentForm" action="{{ url_for('admin_delete_students') }}" class="d-none">
+                        <input type="hidden" name="student_id" id="singleDeleteStudentId">
+                    </form>
                         <div id="noAdminStudentsMatch" class="text-center py-4 text-muted d-none">
                             🔍 No students found matching your search.
                         </div>
@@ -692,6 +775,39 @@
                         </button>
                     </div>
                     {% if staff_members %}
+                    <div class="row g-2 align-items-center mb-3">
+                        <div class="col-md-4">
+                            <input type="text" id="adminStaffSearch" class="form-control"
+                                   placeholder="🔍 Search staff by name, email, phone..."
+                                   oninput="filterAdminStaff()">
+                        </div>
+                        <div class="col-md-3">
+                            <select id="adminStaffRoleFilter" class="form-select" onchange="filterAdminStaff()">
+                                <option value="">All Roles</option>
+                                <option value="admin">Administrator</option>
+                                <option value="dept_rep">Dept Representative</option>
+                                <option value="coordinator">Coordinator</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select id="adminStaffDeptFilter" class="form-select" onchange="filterAdminStaff()">
+                                <option value="">All Departments</option>
+                                <option value="CSE">CSE</option>
+                                <option value="AI&DS">AI&DS</option>
+                                <option value="ISE">ISE</option>
+                                <option value="ECE">ECE</option>
+                                <option value="EEE">EEE</option>
+                                <option value="MECH">MECH</option>
+                                <option value="CIVIL">CIVIL</option>
+                                <option value="ALL">All</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" class="btn btn-outline-light w-100" onclick="clearAdminStaffFilters()" style="border-radius: 10px;">
+                                Clear Filters
+                            </button>
+                        </div>
+                    </div>
                     <div class="table-responsive">
                         <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
                             <thead>
@@ -706,7 +822,11 @@
                             </thead>
                             <tbody>
                                 {% for st in staff_members %}
-                                <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+                                <tr class="admin-staff-row"
+                                    data-search="{{ ((st.name or '') ~ ' ' ~ (st.email or '') ~ ' ' ~ (st.phone or '') ~ ' ' ~ (st.department or '') ~ ' ' ~ (st.role or ''))|lower }}"
+                                    data-role="{{ (st.role or '')|lower }}"
+                                    data-dept="{{ (st.department or 'All')|upper }}"
+                                    style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
                                     <td><strong style="color: #fff;">{{ st.name or '—' }}</strong></td>
                                     <td>
                                         {% if st.role == 'admin' %}
@@ -723,7 +843,7 @@
                                     <td>
                                         {% if st.role == 'dept_rep' %}
                                         <form method="POST" action="{{ url_for('admin_delete_dept_rep', rep_id=st._id) }}"
-                                              onsubmit="return confirm('Remove Department Representative {{ st.name or st.email }}? Click OK to confirm or Cancel.');">
+                                              onsubmit="return campVerseConfirmSubmit(this, 'Remove Department Representative {{ (st.name or st.email)|replace("'", "") }}?', { title: 'Remove Department Rep?', confirmText: 'Yes, Remove' });">
                                             <button type="submit" class="btn btn-sm btn-outline-danger">🗑️ Remove</button>
                                         </form>
                                         {% else %}
@@ -734,10 +854,9 @@
                                 {% endfor %}
                             </tbody>
                         </table>
-                        <div id="noAdminStudentsMatch" class="text-center py-4 text-muted d-none">
-                            🔍 No students found matching your search and department filter.
+                        <div id="noAdminStaffMatch" class="text-center py-4 text-muted d-none">
+                            🔍 No staff members found matching your search and filter.
                         </div>
-                    </div>
                     {% endif %}
                 </div>
             </div>
@@ -779,6 +898,56 @@
                         <button type="submit" class="btn btn-danger px-4" style="font-family: 'Orbitron', sans-serif; font-weight: 700;">
                             Update Admin Passcode
                         </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add New Student Modal (Admin Only) -->
+    <div class="modal fade" id="addStudentModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background: #18082b; border: 1px solid #b753ff; color: #fff; border-radius: 18px;">
+                <div class="modal-header border-bottom border-secondary">
+                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">
+                        ➕ Add New Student / Lateral Entry
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="{{ url_for('admin_add_student') }}">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Full Name *</label>
+                            <input type="text" name="name" class="form-control" placeholder="e.g. Kiran Kumar" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">USN *</label>
+                            <input type="text" name="usn" class="form-control" placeholder="e.g. 4HG26CS401" style="text-transform: uppercase;" oninput="this.value=this.value.toUpperCase()" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email Address *</label>
+                            <input type="email" name="email" class="form-control" placeholder="e.g. student@gmail.com" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Department *</label>
+                            <select name="department" class="form-select" required>
+                                {% for dept in standard_departments %}
+                                <option value="{{ dept }}">{{ dept }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Phone Number</label>
+                            <input type="text" name="phone" class="form-control" placeholder="10-digit mobile number">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Initial Password</label>
+                            <input type="text" name="password" class="form-control" value="Student@123" placeholder="Default: Student@123">
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top border-secondary">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-warning btn-sm text-dark fw-bold">Add Student</button>
                     </div>
                 </form>
             </div>
@@ -882,6 +1051,8 @@
         }
     }
 
+    // Report range popover handled by initCampVerseReportPicker('admin') in script.js
+
     function clearAdminFilters() {
         document.getElementById('adminEventSearch').value = '';
         document.getElementById('adminDeptFilter').value = '';
@@ -919,12 +1090,106 @@
         }
     }
 
+    function updateSelectedStudentsCount() {
+        const count = document.querySelectorAll('.student-select-chk:checked').length;
+        const el = document.getElementById('selectedStudentsCount');
+        if (el) el.textContent = count;
+    }
+
+    function toggleSelectAllStudents(master) {
+        document.querySelectorAll('.admin-student-row').forEach(row => {
+            if (!row.classList.contains('d-none')) {
+                const chk = row.querySelector('.student-select-chk');
+                if (chk) chk.checked = master.checked;
+            }
+        });
+        updateSelectedStudentsCount();
+    }
+
+    function submitBulkDeleteStudents() {
+        const count = document.querySelectorAll('.student-select-chk:checked').length;
+        if (count === 0) {
+            alert('Please select at least one student to delete.');
+            return;
+        }
+        showCampVerseConfirm({
+            title: 'Delete Selected Students?',
+            message: `Are you sure you want to permanently delete ${count} selected student(s)?`,
+            confirmText: 'Yes, Delete',
+            onConfirm: function () {
+                document.getElementById('bulkDeleteStudentsForm').submit();
+            }
+        });
+    }
+
+    function deleteSingleStudent(studentId, studentLabel) {
+        showCampVerseConfirm({
+            title: 'Delete Student?',
+            message: `Are you sure you want to delete student "${studentLabel}"?`,
+            confirmText: 'Yes, Delete',
+            onConfirm: function () {
+                document.getElementById('singleDeleteStudentId').value = studentId;
+                document.getElementById('singleDeleteStudentForm').submit();
+            }
+        });
+    }
+
     function clearAdminStudentFilters() {
         const searchEl = document.getElementById('adminStudentSearch');
         const deptEl = document.getElementById('adminStudentDeptFilter');
         if (searchEl) searchEl.value = '';
         if (deptEl) deptEl.value = '';
         filterAdminStudents();
+    }
+
+    function filterAdminPending() {
+        const search = (document.getElementById('adminPendingSearch')?.value || '').toLowerCase().trim();
+        const dept = (document.getElementById('adminPendingDeptFilter')?.value || '').toUpperCase().trim();
+        const dateVal = document.getElementById('adminPendingDateFilter')?.value || '';
+        const cards = document.querySelectorAll('.admin-pending-col');
+        let visible = 0;
+        cards.forEach(c => {
+            const hay = c.getAttribute('data-search') || '';
+            const cDept = (c.getAttribute('data-dept') || '').toUpperCase();
+            const cDate = c.getAttribute('data-date') || '';
+            const ok = (!search || hay.includes(search)) && (!dept || cDept === dept) && (!dateVal || cDate === dateVal);
+            c.classList.toggle('d-none', !ok);
+            if (ok) visible++;
+        });
+        const noMatch = document.getElementById('noAdminPendingMatch');
+        if (noMatch) noMatch.classList.toggle('d-none', visible > 0 || cards.length === 0);
+    }
+
+    function clearAdminPendingFilters() {
+        if (document.getElementById('adminPendingSearch')) document.getElementById('adminPendingSearch').value = '';
+        if (document.getElementById('adminPendingDeptFilter')) document.getElementById('adminPendingDeptFilter').value = '';
+        if (document.getElementById('adminPendingDateFilter')) document.getElementById('adminPendingDateFilter').value = '';
+        filterAdminPending();
+    }
+
+    function filterAdminStaff() {
+        const search = (document.getElementById('adminStaffSearch')?.value || '').toLowerCase().trim();
+        const role = (document.getElementById('adminStaffRoleFilter')?.value || '').toLowerCase().trim();
+        const dept = (document.getElementById('adminStaffDeptFilter')?.value || '').toUpperCase().trim();
+        const rows = document.querySelectorAll('.admin-staff-row');
+        let visible = 0;
+        rows.forEach(r => {
+            const hay = r.getAttribute('data-search') || '';
+            const rRole = (r.getAttribute('data-role') || '').toLowerCase();
+            const rDept = (r.getAttribute('data-dept') || '').toUpperCase();
+            const ok = (!search || hay.includes(search)) && (!role || rRole === role) && (!dept || rDept === dept);
+            r.classList.toggle('d-none', !ok);
+            if (ok) visible++;
+        });
+        const noMatch = document.getElementById('noAdminStaffMatch');
+        if (noMatch) noMatch.classList.toggle('d-none', visible > 0 || rows.length === 0);
+    }
+
+    function clearAdminStaffFilters() {
+        if (document.getElementById('adminStaffSearch')) document.getElementById('adminStaffSearch').value = '';
+        if (document.getElementById('adminStaffRoleFilter')) document.getElementById('adminStaffRoleFilter').value = '';
+        if (document.getElementById('adminStaffDeptFilter')) document.getElementById('adminStaffDeptFilter').value = '';
+        filterAdminStaff();
     }
     </script>
     <script src="{{ url_for('static', filename='js/script.js') }}"></script>

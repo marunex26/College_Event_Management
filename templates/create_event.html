@@ -103,11 +103,21 @@
 
                     <div class="mb-3">
                         <label class="form-label" style="color:#6edff6;font-weight:bold;">👥 Participation Type *</label>
-                        <select class="form-select" name="participation_mode" required>
+                        <select class="form-select" name="participation_mode" id="participationModeSelector" onchange="toggleTeamSizeLimits()" required>
                             <option value="both" selected>Both Single &amp; Team Allowed</option>
                             <option value="single">Single Participant Only (Solo)</option>
-                            <option value="team">Team Participation (2+ Participants &amp; Team Name)</option>
+                            <option value="team">Team Participation (Min / Max Members &amp; Team Name)</option>
                         </select>
+                        <div class="row g-2 mt-2" id="teamSizeLimitsRow">
+                            <div class="col-6">
+                                <label class="form-label small" style="color:#e5b3ff;">Minimum Team Members</label>
+                                <input type="number" class="form-control form-control-sm" name="min_team_size" id="minTeamSizeInput" value="2" min="1" max="20">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small" style="color:#e5b3ff;">Maximum Team Members</label>
+                                <input type="number" class="form-control form-control-sm" name="max_team_size" id="maxTeamSizeInput" value="4" min="2" max="20">
+                            </div>
+                        </div>
                     </div>
 
                     <div id="deptCheckboxesContainer" class="p-3 mb-3 rounded d-none"
@@ -147,6 +157,7 @@
                             </div>
                         </div>
                         <button type="button" class="btn btn-outline-info btn-sm mt-2" onclick="addCoordinatorRow()">Add Another Coordinator</button>
+                        <div id="coordLimitError" class="text-danger small mt-1 d-none">⚠️ Maximum 5 coordinators can be assigned to an event.</div>
                     </div>
 
                     <div class="row g-3 mb-3">
@@ -225,6 +236,25 @@
             return true;
         }
 
+        function toggleTeamSizeLimits() {
+            const sel = document.getElementById('participationModeSelector');
+            const row = document.getElementById('teamSizeLimitsRow');
+            const minInp = document.getElementById('minTeamSizeInput');
+            const maxInp = document.getElementById('maxTeamSizeInput');
+            if (!sel || !row) return;
+            if (sel.value === 'single') {
+                row.classList.add('d-none');
+            } else {
+                row.classList.remove('d-none');
+                if (sel.value === 'team' && minInp && parseInt(minInp.value || '1', 10) < 2) {
+                    minInp.value = 2;
+                }
+                if (maxInp && parseInt(maxInp.value || '4', 10) < 2) {
+                    maxInp.value = 4;
+                }
+            }
+        }
+
         function toggleScopeDepartments() {
             const scope = document.getElementById('scopeSelector').value;
             document.getElementById('deptCheckboxesContainer').classList.toggle('d-none', scope !== 'selected_departments');
@@ -232,12 +262,18 @@
 
         function addCoordinatorRow() {
             const container = document.getElementById('coordinatorContainer');
+            const errEl = document.getElementById('coordLimitError');
+            if (container.querySelectorAll('.coordinator-row').length >= 5) {
+                if (errEl) errEl.classList.remove('d-none');
+                return;
+            }
+            if (errEl) errEl.classList.add('d-none');
             const row = document.createElement('div');
             row.className = 'row g-2 mb-2 coordinator-row';
             row.innerHTML = `
                 <div class="col-md-5"><input type="text" class="form-control" name="coord_name[]" list="coordNameList" placeholder="Coordinator Name" required></div>
                 <div class="col-md-6"><input type="email" class="form-control" name="coord_email[]" list="coordEmailList" placeholder="Coordinator Email" required></div>
-                <div class="col-md-1"><button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('.coordinator-row').remove()">X</button></div>`;
+                <div class="col-md-1"><button type="button" class="btn btn-outline-danger btn-sm" onclick="this.closest('.coordinator-row').remove(); document.getElementById('coordLimitError')?.classList.add('d-none');">X</button></div>`;
             container.appendChild(row);
         }
 

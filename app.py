@@ -59,6 +59,82 @@ events = database["events"]
 event_registrations = database["event_registrations"]
 notifications = database["notifications"]
 judge_marks = database["judge_marks"]
+email_queue = database["email_queue"]
+registration_attempts = database["registration_attempts"]
+
+
+def trigger_nodemailer_worker():
+    """Ensure the resumable Node.js Nodemailer auto-resume daemon is running in the background."""
+    import subprocess
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    worker_path = os.path.join(base_dir, "mailer", "send_queue.js")
+    pid_path = os.path.join(base_dir, "mailer", "worker.pid")
+    if not os.path.exists(worker_path):
+        print("[NodeMailer] Worker script not found:", worker_path)
+        return False
+    if os.path.exists(pid_path):
+        try:
+            pid = int(open(pid_path, "r", encoding="utf-8").read().strip())
+            os.kill(pid, 0)
+            return True  # Already running
+        except Exception:
+            pass
+    try:
+        subprocess.Popen(
+            ["node", worker_path, "--watch"],
+            cwd=base_dir,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        return True
+    except Exception as e:
+        print("[NodeMailer] Failed to spawn worker:", e)
+        return False
+
+
+def enqueue_emails_and_dispatch(job_id, items):
+    """Persist email tasks to MongoDB email_queue (deduplicated per job_id + email) and trigger Nodemailer."""
+    if not items:
+        return 0
+    now_ts = time.time()
+    queued = 0
+    for item in items:
+        em = (item.get("recipient_email") or "").strip().lower()
+        if not em:
+            continue
+        res = email_queue.update_one(
+            {"job_id": str(job_id), "recipient_email": em},
+            {
+                "$setOnInsert": {
+                    "job_id": str(job_id),
+                    "recipient_email": em,
+                    "subject": item.get("subject", ""),
+                    "text": item.get("text", ""),
+                    "html": item.get("html", ""),
+                    "status": "pending",
+                    "attempts": 0,
+                    "created_at": now_ts,
+                }
+            },
+            upsert=True,
+        )
+        if res.upserted_id is not None:
+            queued += 1
+    trigger_nodemailer_worker()
+    try:
+        import subprocess
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        worker_path = os.path.join(base_dir, "mailer", "send_queue.js")
+        if os.path.exists(worker_path):
+            subprocess.Popen(
+                ["node", worker_path],
+                cwd=base_dir,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+    except Exception as e:
+        print("[NodeMailer] Immediate dispatch warning:", e)
+    return queued
 
 TEST_NOTIFICATION_USNS = {"4HG24CS019", "4HG24CS037", "4HG24CS001", "4HG24CS031"}
 
@@ -342,10 +418,15 @@ GOVERNMENT ENGINEERING COLLEGE MOSALEHOSAHALLI
 </html>"""
     message.add_alternative(html_content, subtype="html")
 
-    with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
-        server.starttls()
-        server.login(MAIL_USERNAME, MAIL_PASSWORD)
-        server.send_message(message)
+    enqueue_emails_and_dispatch(
+        f"otp:{purpose}:{receiver_email}:{int(time.time())}",
+        [{
+            "recipient_email": receiver_email,
+            "subject": message["Subject"],
+            "text": text_content,
+            "html": html_content,
+        }],
+    )
 
 
 def _build_result_email_message(receiver_email, receiver_name, event_title, results):
@@ -444,10 +525,15 @@ def send_result_notification_email(receiver_email, receiver_name, event_title, r
         return False
     try:
         message = _build_result_email_message(receiver_email, receiver_name, event_title, results)
-        with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
-            server.starttls()
-            server.login(MAIL_USERNAME, MAIL_PASSWORD)
-            server.send_message(message)
+        enqueue_emails_and_dispatch(
+            f"result_single:{event_title}:{receiver_email}:{int(time.time())}",
+            [{
+                "recipient_email": receiver_email,
+                "subject": f"CampVerse - 🏆 Results Announced: {event_title}",
+                "text": message.get_body(preferencelist=("plain",)).get_content() if message.is_multipart() else message.get_content(),
+                "html": message.get_body(preferencelist=("html",)).get_content() if message.is_multipart() else "",
+            }],
+        )
         return True
     except Exception as e:
         print(f"[Email] Failed sending result to {receiver_email}:", e)
@@ -499,17 +585,24 @@ def send_bulk_result_notifications(event_id, event_title, results, event=None):
                 print(f"[NotificationWorker] No eligible recipients found for {event_title}.")
                 return
 
-            print(f"[NotificationWorker] Sending '{event_title}' results to {len(recipients)} student(s)...")
-            with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as server:
-                server.starttls()
-                server.login(MAIL_USERNAME, MAIL_PASSWORD)
-                for email, name in recipients.items():
-                    try:
-                        msg = _build_result_email_message(email, name, event_title, results)
-                        server.send_message(msg)
-                    except Exception as send_err:
-                        print(f"[NotificationWorker] Failed sending to {email}: {send_err}")
-            print(f"[NotificationWorker] Completed sending '{event_title}' results.")
+            print(f"[NotificationWorker] Queueing '{event_title}' results for {len(recipients)} student(s) via Nodemailer...")
+            job_id = f"results:{event_id}:{int(time.time())}"
+            queue_items = []
+            for email, name in recipients.items():
+                try:
+                    msg = _build_result_email_message(email, name, event_title, results)
+                    html_part = msg.get_body(preferencelist=("html",))
+                    text_part = msg.get_body(preferencelist=("plain",))
+                    queue_items.append({
+                        "recipient_email": email,
+                        "subject": msg["Subject"],
+                        "text": text_part.get_content() if text_part else "",
+                        "html": html_part.get_content() if html_part else "",
+                    })
+                except Exception as build_err:
+                    print(f"[NotificationWorker] Failed building email for {email}: {build_err}")
+            enqueue_emails_and_dispatch(job_id, queue_items)
+            print(f"[NotificationWorker] Queued '{event_title}' results ({len(queue_items)} email(s)).")
         except Exception as e:
             print("[NotificationWorker] Error in background result email dispatcher:", e)
 
@@ -574,6 +667,23 @@ def send_bulk_new_event_notifications(event_doc):
             subject = f"CampVerse - 🎪 New Event Poster: {title} ({org_dept})"
 
             import html as html_lib
+            custom_fields = event_doc.get("custom_fields") or []
+            cf_text_lines = [
+                f"{cf.get('label', 'Info')}: {cf.get('value') or cf.get('reference') or ''}"
+                for cf in custom_fields if cf.get("label") and (cf.get("value") or cf.get("reference"))
+            ]
+            cf_text_block = ("\nExtra Details:\n" + "\n".join(cf_text_lines) + "\n") if cf_text_lines else ""
+            cf_html_rows = "".join(
+                f"<tr><td style=\"color:#6edff6;font-weight:bold;padding:4px 0;width:42%;\">{html_lib.escape(str(cf.get('label', '')))}:</td>"
+                f"<td style=\"color:#f1e6ff;padding:4px 0;\">{html_lib.escape(str(cf.get('value') or cf.get('reference') or ''))}</td></tr>"
+                for cf in custom_fields if cf.get("label") and (cf.get("value") or cf.get("reference"))
+            )
+            cf_html_block = (
+                f'<div style="background: rgba(0, 210, 255, 0.08); border: 1px solid rgba(0, 210, 255, 0.35); border-radius: 12px; padding: 14px 16px; margin-bottom: 18px;">'
+                f'<div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #6edff6; font-weight: bold; margin-bottom: 8px;">Additional Event Details</div>'
+                f'<table width="100%" cellpadding="4" cellspacing="0" style="font-size: 13px;">{cf_html_rows}</table></div>'
+                if cf_html_rows else ""
+            )
             safe_title = html_lib.escape(title)
             safe_org = html_lib.escape(org_dept)
             safe_cat = html_lib.escape(category_str)
@@ -585,28 +695,22 @@ def send_bulk_new_event_notifications(event_doc):
             safe_seats = html_lib.escape(seats_str)
             safe_desc = html_lib.escape(description_str).replace("\n", "<br>")
 
-            with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as server:
-                server.starttls()
-                server.login(MAIL_USERNAME, MAIL_PASSWORD)
-                for email, name in recipients.items():
-                    try:
-                        safe_name = html_lib.escape(name)
-                        msg = EmailMessage()
-                        msg["Subject"] = subject
-                        msg["From"] = MAIL_USERNAME
-                        msg["To"] = email
-                        msg.set_content(
-                            f"Hello {name},\n\n"
-                            f"A new campus event '{title}' has been launched by {org_dept} ({scope_label})!\n\n"
-                            f"Category: {category_str}\n"
-                            f"Date: {date_str}\nTime: {time_str}\nVenue: {venue_str}\n"
-                            f"Coordinator: {coord_name_str}\nCapacity: {seats_str}\n\n"
-                            f"{description_str}\n\n"
-                            f"Log in to CampVerse Student Dashboard to view details and register.\n\n"
-                            f"Regards,\nCampVerse Team\nGovernment Engineering College Mosalehosahalli"
-                        )
-
-                        poster_html = f"""<!DOCTYPE html>
+            queue_items = []
+            for email, name in recipients.items():
+                try:
+                    safe_name = html_lib.escape(name)
+                    text_body = (
+                        f"Hello {name},\n\n"
+                        f"A new campus event '{title}' has been launched by {org_dept} ({scope_label})!\n\n"
+                        f"Category: {category_str}\n"
+                        f"Date: {date_str}\nTime: {time_str}\nVenue: {venue_str}\n"
+                        f"Coordinator: {coord_name_str}\nCapacity: {seats_str}\n\n"
+                        f"{description_str}\n"
+                        f"{cf_text_block}\n"
+                        f"Log in to CampVerse Student Dashboard to view details and register.\n\n"
+                        f"Regards,\nCampVerse Team\nGovernment Engineering College Mosalehosahalli"
+                    )
+                    poster_html = f"""<!DOCTYPE html>
 <html>
 <body style="margin: 0; padding: 24px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #090114; color: #ffffff;">
     <div style="max-width: 580px; margin: 0 auto; background: linear-gradient(145deg, #1b0a2e, #0c0418); border: 2px solid #b753ff; border-radius: 22px; overflow: hidden; box-shadow: 0 0 32px rgba(183, 83, 255, 0.4);">
@@ -674,6 +778,8 @@ def send_bulk_new_event_notifications(event_doc):
                 </div>
             </div>
 
+            {cf_html_block}
+
             <!-- CTA Banner -->
             <div style="text-align: center; margin: 22px 0 8px;">
                 <div style="display: inline-block; background: linear-gradient(135deg, #a838ff, #7011d0); border: 1px solid #d58aff; color: #ffffff; padding: 12px 28px; border-radius: 30px; font-size: 14px; font-weight: bold; letter-spacing: 1px;">
@@ -694,10 +800,16 @@ def send_bulk_new_event_notifications(event_doc):
     </div>
 </body>
 </html>"""
-                        msg.add_alternative(poster_html, subtype="html")
-                        server.send_message(msg)
-                    except Exception as send_err:
-                        print(f"[NewEventNotif] Failed sending to {email}: {send_err}")
+                    queue_items.append({
+                        "recipient_email": email,
+                        "subject": subject,
+                        "text": text_body,
+                        "html": poster_html,
+                    })
+                except Exception as send_err:
+                    print(f"[NewEventNotif] Failed building email for {email}: {send_err}")
+            job_id = f"new_event:{event_doc.get('_id', '')}:{int(time.time())}"
+            enqueue_emails_and_dispatch(job_id, queue_items)
         except Exception as e:
             print("[NewEventNotif] Error in background dispatcher:", e)
 
@@ -764,10 +876,15 @@ Government Engineering College Mosalehosahalli
 </html>"""
         message.add_alternative(html_content, subtype="html")
 
-        with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
-            server.starttls()
-            server.login(MAIL_USERNAME, MAIL_PASSWORD)
-            server.send_message(message)
+        enqueue_emails_and_dispatch(
+            f"coord_key:{event_id}:{receiver_email}:{int(time.time())}",
+            [{
+                "recipient_email": receiver_email,
+                "subject": f"CampVerse - 🔑 Event Security Key: {event_title}",
+                "text": text_content,
+                "html": html_content,
+            }],
+        )
         return True
     except Exception as e:
         print("[Email] Error sending security key email:", e)
@@ -815,6 +932,24 @@ def home():
                 home_events.append(ev)
 
     user_role = session.get("user_role")
+    registered_event_ids = set()
+    if session.get("user_id") and user_role == "student":
+        st_id = session["user_id"]
+        st_email = (session.get("user_email") or "").strip().lower()
+        st_usn = (session.get("user_usn") or "").strip().upper()
+        st_match = [{"student_id": st_id}]
+        if st_email:
+            st_match.append({"student_email": st_email})
+        if st_usn:
+            st_match.append({"participant_usn": st_usn})
+            st_match.append({"team_members.usn": st_usn})
+        for reg in event_registrations.find({"$or": st_match}, {"event_id": 1}):
+            if reg.get("event_id"):
+                registered_event_ids.add(str(reg["event_id"]))
+
+    for ev in home_events:
+        ev["is_registered"] = str(ev["_id"]) in registered_event_ids
+
     current_user = None
     if session.get("user_id") and user_role:
         role_labels = {
@@ -1697,8 +1832,20 @@ def validate_student_registration_ajax(event_id):
     except (ValueError, TypeError):
         num_participants = 1
 
-    if not (1 <= num_participants <= 10):
-        return jsonify({"ok": False, "field": "general", "error": "Number of participants must be between 1 and 10."})
+    participation_mode = event.get("participation_mode", "both")
+    min_size = int(event.get("min_team_size") or (2 if participation_mode == "team" else 1))
+    max_size = int(event.get("max_team_size") or (1 if participation_mode == "single" else 10))
+    if participation_mode == "single":
+        num_participants = 1
+    elif participation_mode == "team" and num_participants < min_size:
+        return jsonify({"ok": False, "field": "general", "error": f"⚠️ This is a team event. Minimum {min_size} participants are required."})
+
+    if not (1 <= num_participants <= max_size):
+        return jsonify({"ok": False, "field": "general", "error": f"Number of participants must be between {min_size if participation_mode == 'team' else 1} and {max_size}."})
+
+    team_name = request.form.get("team_name", "").strip()
+    if num_participants > 1 and not team_name:
+        return jsonify({"ok": False, "field": "team_name", "error": "⚠️ Please enter a Team Name for team participation."})
 
     team_names = request.form.getlist("team_name[]")
     team_usns = request.form.getlist("team_usn[]")
@@ -1749,19 +1896,30 @@ def register_for_event(event_id):
         num_participants = 1
 
     participation_mode = event.get("participation_mode", "both")
+    min_size = int(event.get("min_team_size") or (2 if participation_mode == "team" else 1))
+    max_size = int(event.get("max_team_size") or (1 if participation_mode == "single" else 10))
     if participation_mode == "single":
         num_participants = 1
-    elif participation_mode == "team" and num_participants < 2:
-        flash("This is a team event. Minimum 2 participants are required.", "danger")
+    elif participation_mode == "team" and num_participants < min_size:
+        flash(f"This is a team event. Minimum {min_size} participants are required.", "danger")
         return redirect(url_for("student_dashboard"))
 
-    if not (1 <= num_participants <= 10):
-        flash("Number of participants must be between 1 and 10.", "danger")
+    if not (1 <= num_participants <= max_size):
+        flash(f"Number of participants must be between {min_size if participation_mode == 'team' else 1} and {max_size}.", "danger")
         return redirect(url_for("student_dashboard"))
 
     team_name = request.form.get("team_name", "").strip()
     if num_participants > 1 and not team_name:
         flash("Please enter a Team Name for team participation.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    # Check max 3 registration attempts per student per event
+    attempt_doc = registration_attempts.find_one({
+        "event_id": str(event["_id"]),
+        "student_id": session["user_id"],
+    }) or {}
+    if int(attempt_doc.get("register_count") or 0) >= 3:
+        flash("⚠️ Registration limit reached! You cannot register more than 3 times for this event.", "danger")
         return redirect(url_for("student_dashboard"))
 
     # 1. Check if logged-in student's account is already registered for this event
@@ -1812,12 +1970,112 @@ def register_for_event(event_id):
         "custom_responses": custom_responses,
         "registered_at": time.time()
     })
+    registration_attempts.update_one(
+        {"event_id": str(event["_id"]), "student_id": session["user_id"]},
+        {"$inc": {"register_count": 1}},
+        upsert=True,
+    )
 
     # Increment registered count on the event
     events.update_one(
         {"_id": ObjectId(event_id)},
         {"$inc": {"registered_count": 1}}
     )
+
+    # Send "Thank You for Registering" email to student and all team members
+    try:
+        ev_title = event.get("title", "Campus Event")
+        ev_date = event.get("date", "TBD")
+        ev_time = event.get("time", "") or "TBD"
+        ev_venue = event.get("venue", "Campus Venue TBD")
+        ev_dept = event.get("organizing_department", "CSE")
+        ev_coord = event.get("coordinator_name", "Coordinator")
+        ev_desc = (event.get("description") or "").strip()
+
+        reg_recipients = {}
+        primary_em = (session.get("user_email") or "").strip().lower()
+        if primary_em:
+            reg_recipients[primary_em] = reg_name
+
+        all_team_lines = [f"{reg_name} ({reg_usn}) [Leader]"]
+        for tm in team_members:
+            tm_usn = (tm.get("usn") or "").strip().upper()
+            tm_name = tm.get("name", "Member")
+            all_team_lines.append(f"{tm_name} ({tm_usn})")
+            if tm_usn:
+                tm_user = users.find_one({"role": "student", "usn": {"$regex": f"^{re.escape(tm_usn)}$", "$options": "i"}})
+                if tm_user and tm_user.get("email"):
+                    tm_em = tm_user["email"].strip().lower()
+                    if tm_em not in reg_recipients:
+                        reg_recipients[tm_em] = tm_name
+
+        if num_participants > 1:
+            team_text = (
+                f"\nTeam Name: {team_name}\n"
+                f"Registered By: {reg_name} ({reg_usn})\n"
+                f"Team Members:\n- " + "\n- ".join(all_team_lines) + "\n"
+            )
+            members_html = "".join(f"<li>{html_lib.escape(line)}</li>" for line in all_team_lines)
+            team_html = (
+                f'<div style="background: rgba(0, 210, 255, 0.1); border: 1px solid #00d2ff; border-radius: 12px; padding: 14px; margin: 16px 0;">'
+                f'<div><strong>🏷️ Team Name:</strong> {html_lib.escape(team_name)}</div>'
+                f'<div><strong>👤 Registered By:</strong> {html_lib.escape(reg_name)} ({html_lib.escape(reg_usn)})</div>'
+                f'<div style="margin-top:8px;"><strong>👥 Team Members:</strong><ul style="margin:6px 0 0 18px;">{members_html}</ul></div>'
+                f'</div>'
+            )
+        else:
+            team_text = f"\nParticipant: {reg_name} ({reg_usn}) [Solo]\n"
+            team_html = (
+                f'<div style="background: rgba(163, 60, 255, 0.12); border: 1px solid #b753ff; border-radius: 12px; padding: 14px; margin: 16px 0;">'
+                f'<div><strong>👤 Participant:</strong> {html_lib.escape(reg_name)} ({html_lib.escape(reg_usn)}) (Solo)</div>'
+                f'</div>'
+            )
+
+        queue_items = []
+        for rec_email, rec_name in reg_recipients.items():
+            text_body = (
+                f"Hello {rec_name},\n\n"
+                f"Thank you for registering for '{ev_title}'!\n\n"
+                f"Event Details:\n"
+                f"Title: {ev_title}\n"
+                f"Department: {ev_dept}\n"
+                f"Date: {ev_date}\n"
+                f"Time: {ev_time}\n"
+                f"Venue: {ev_venue}\n"
+                f"Coordinator: {ev_coord}\n"
+                f"{team_text}\n"
+                f"About: {ev_desc}\n\n"
+                f"Regards,\nCampVerse Team\nGovernment Engineering College, Mosalehosahalli"
+            )
+            html_body = f"""<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:24px;font-family:'Segoe UI',sans-serif;background:#0d0219;color:#fff;">
+  <div style="max-width:560px;margin:0 auto;background:linear-gradient(145deg,#1b0a2e,#0c0618);border:1px solid #b753ff;border-radius:18px;padding:28px;">
+    <h2 style="color:#75f096;margin-top:0;">🎟️ Thank You for Registering!</h2>
+    <p>Hello <strong>{html_lib.escape(rec_name)}</strong>,</p>
+    <p>Your registration for <strong>{html_lib.escape(ev_title)}</strong> is confirmed.</p>
+    <div style="background:rgba(163,60,255,0.12);border:1px solid rgba(192,115,255,0.35);border-radius:12px;padding:16px;margin:16px 0;">
+      <div><strong>🏛️ Department:</strong> {html_lib.escape(ev_dept)}</div>
+      <div><strong>📅 Date:</strong> {html_lib.escape(str(ev_date))}</div>
+      <div><strong>⏰ Time:</strong> {html_lib.escape(str(ev_time))}</div>
+      <div><strong>📍 Venue:</strong> {html_lib.escape(str(ev_venue))}</div>
+      <div><strong>👤 Coordinator:</strong> {html_lib.escape(str(ev_coord))}</div>
+    </div>
+    {team_html}
+    <p style="font-size:13px;color:#d6c8eb;white-space:pre-line;">{html_lib.escape(ev_desc)}</p>
+    <p style="font-size:12px;color:#9a84b8;margin-bottom:0;">CampVerse • Government Engineering College, Mosalehosahalli</p>
+  </div>
+</body>
+</html>"""
+            queue_items.append({
+                "recipient_email": rec_email,
+                "subject": f"CampVerse - Thank You for Registering: {ev_title}",
+                "text": text_body,
+                "html": html_body,
+            })
+        enqueue_emails_and_dispatch(f"reg_confirm:{event['_id']}:{int(time.time())}", queue_items)
+    except Exception as reg_mail_err:
+        print("[RegConfirmMail] Error queueing confirmation:", reg_mail_err)
 
     flash(f"🎉 Successfully registered for {event.get('title')}! Entry pass is generated for {reg_name} ({reg_usn}).", "success")
     return redirect(url_for("student_dashboard"))
@@ -1859,14 +2117,16 @@ def student_modify_registration(event_id):
         num_participants = 1
 
     participation_mode = event.get("participation_mode", "both")
+    min_size = int(event.get("min_team_size") or (2 if participation_mode == "team" else 1))
+    max_size = int(event.get("max_team_size") or (1 if participation_mode == "single" else 10))
     if participation_mode == "single":
         num_participants = 1
-    elif participation_mode == "team" and num_participants < 2:
-        flash("This is a team event. Minimum 2 participants are required.", "danger")
+    elif participation_mode == "team" and num_participants < min_size:
+        flash(f"This is a team event. Minimum {min_size} participants are required.", "danger")
         return redirect(url_for("student_dashboard"))
 
-    if not (1 <= num_participants <= 10):
-        flash("Number of participants must be between 1 and 10.", "danger")
+    if not (1 <= num_participants <= max_size):
+        flash(f"Number of participants must be between {min_size if participation_mode == 'team' else 1} and {max_size}.", "danger")
         return redirect(url_for("student_dashboard"))
 
     team_name = request.form.get("team_name", "").strip()
@@ -1904,7 +2164,62 @@ def cancel_event_registration(event_id):
     if "user_id" not in session or session.get("user_role") != "student":
         return redirect(url_for("login"))
 
-    flash("⚠️ Registration cancellation is not allowed. You can only modify your registration details.", "warning")
+    try:
+        obj_id = ObjectId(event_id)
+        event = events.find_one({"_id": obj_id})
+    except Exception:
+        event = None
+
+    if not event:
+        flash("Event not found.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    if check_and_update_event_completion(event) or event.get("status") in ("completed", "cancelled") or event.get("event_status") in ("completed", "cancelled"):
+        flash("⚠️ Cannot cancel registration because this event is already completed or cancelled.", "warning")
+        return redirect(url_for("student_dashboard"))
+
+    student_id = session["user_id"]
+    student_email = (session.get("user_email") or "").strip().lower()
+    student_usn = (session.get("user_usn") or "").strip().upper()
+
+    student_match = [{"student_id": student_id}]
+    if student_email:
+        student_match.append({"student_email": student_email})
+    if student_usn:
+        student_match.append({"participant_usn": student_usn})
+        student_match.append({"team_members.usn": student_usn})
+
+    reg = event_registrations.find_one({
+        "$and": [
+            {"$or": [{"event_id": str(event_id)}, {"event_id": obj_id}]},
+            {"$or": student_match},
+        ]
+    })
+
+    if not reg:
+        flash("No active registration found for this event.", "warning")
+        return redirect(url_for("student_dashboard"))
+
+    attempt_doc = registration_attempts.find_one({
+        "event_id": str(event["_id"]),
+        "student_id": student_id,
+    }) or {}
+    cancel_count = int(attempt_doc.get("cancel_count") or 0)
+    if cancel_count >= 2:
+        flash("⚠️ Cancellation limit reached! You have already cancelled 2 times for this event and cannot cancel again.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    event_registrations.delete_one({"_id": reg["_id"]})
+    registration_attempts.update_one(
+        {"event_id": str(event["_id"]), "student_id": student_id},
+        {"$inc": {"cancel_count": 1}},
+        upsert=True,
+    )
+    flash(
+        f"❌ Registration cancelled for {event.get('title', 'the event')}. "
+        f"(Cancellations used: {cancel_count + 1}/2 — max 3 registrations allowed per event.)",
+        "info",
+    )
     return redirect(url_for("student_dashboard"))
 
 
@@ -2041,6 +2356,23 @@ def dept_rep_create_event():
     if participation_mode not in ["both", "single", "team"]:
         participation_mode = "both"
 
+    try:
+        min_team_size = int(request.form.get("min_team_size", 2 if participation_mode == "team" else 1) or 1)
+    except (ValueError, TypeError):
+        min_team_size = 2 if participation_mode == "team" else 1
+    try:
+        max_team_size = int(request.form.get("max_team_size", 1 if participation_mode == "single" else 4) or 4)
+    except (ValueError, TypeError):
+        max_team_size = 1 if participation_mode == "single" else 4
+    if participation_mode == "single":
+        min_team_size, max_team_size = 1, 1
+    elif participation_mode == "team":
+        min_team_size = max(2, min_team_size)
+        max_team_size = max(min_team_size, min(20, max_team_size))
+    else:
+        min_team_size = 1
+        max_team_size = max(2, min(20, max_team_size))
+
     allowed_departments = []
     if participation_scope == "selected_departments":
         allowed_departments = request.form.getlist("allowed_departments[]")
@@ -2054,6 +2386,10 @@ def dept_rep_create_event():
     # Assigned Coordinator Email & Name (supports coord_name[]/coord_email[] from form or single fallback)
     coord_names_list = [n.strip() for n in request.form.getlist("coord_name[]") if n.strip()]
     coord_emails_list = [e.strip().lower() for e in request.form.getlist("coord_email[]") if e.strip()]
+
+    if len(coord_names_list) > 5 or len(coord_emails_list) > 5:
+        flash("⚠️ Maximum 5 coordinators can be assigned to an event.", "danger")
+        return redirect(url_for("dept_rep_dashboard"))
 
     coord_name = coord_names_list[0] if coord_names_list else request.form.get("coordinator_name", "").strip()
     coord_email = coord_emails_list[0] if coord_emails_list else request.form.get("coordinator_email", "").strip().lower()
@@ -2138,6 +2474,8 @@ def dept_rep_create_event():
         "organizing_department": rep_dept,
         "participation_scope": participation_scope,
         "participation_mode": participation_mode,
+        "min_team_size": min_team_size,
+        "max_team_size": max_team_size,
         "allowed_departments": allowed_departments,
         "assigned_coordinators": assigned_coordinators,
         "assigned_coordinator_id": primary_coord["id"],
@@ -2572,6 +2910,23 @@ def coordinator_add_event():
     participation_mode = request.form.get("participation_mode", "both").strip()
     if participation_mode not in ["both", "single", "team"]:
         participation_mode = "both"
+
+    try:
+        min_team_size = int(request.form.get("min_team_size", 2 if participation_mode == "team" else 1) or 1)
+    except (ValueError, TypeError):
+        min_team_size = 2 if participation_mode == "team" else 1
+    try:
+        max_team_size = int(request.form.get("max_team_size", 1 if participation_mode == "single" else 4) or 4)
+    except (ValueError, TypeError):
+        max_team_size = 1 if participation_mode == "single" else 4
+    if participation_mode == "single":
+        min_team_size, max_team_size = 1, 1
+    elif participation_mode == "team":
+        min_team_size = max(2, min_team_size)
+        max_team_size = max(min_team_size, min(20, max_team_size))
+    else:
+        min_team_size = 1
+        max_team_size = max(2, min(20, max_team_size))
     allowed_departments = request.form.getlist("allowed_departments[]") if participation_scope == "selected_departments" else [org_dept]
 
     if not title or not date or not description:
@@ -2601,6 +2956,8 @@ def coordinator_add_event():
         "organizing_department": org_dept,
         "participation_scope": participation_scope,
         "participation_mode": participation_mode,
+        "min_team_size": min_team_size,
+        "max_team_size": max_team_size,
         "allowed_departments": allowed_departments,
         "custom_fields": custom_fields,
         "assigned_coordinator_id": session["user_id"],
@@ -2834,7 +3191,14 @@ def coordinator_delete_event(event_id):
 
 
 def _build_event_update_email_message(receiver_email, receiver_name, subject, title, action_label,
-                                      date_str, time_str, venue, note, description):
+                                      date_str, time_str, venue, note, description, custom_fields=None):
+    cf_list = custom_fields or []
+    cf_text_lines = [
+        f"{cf.get('label', 'Info')}: {cf.get('value') or cf.get('reference') or ''}"
+        for cf in cf_list if cf.get("label") and (cf.get("value") or cf.get("reference"))
+    ]
+    cf_text_block = ("\nAdditional Event Details:\n" + "\n".join(cf_text_lines) + "\n") if cf_text_lines else ""
+
     message = EmailMessage()
     message["Subject"] = subject
     message["From"] = MAIL_USERNAME
@@ -2843,7 +3207,8 @@ def _build_event_update_email_message(receiver_email, receiver_name, subject, ti
         f"Hello {receiver_name},\n\n"
         f"The event '{title}' has been {action_label.lower()}.\n\n"
         f"Date: {date_str}\nTime: {time_str or 'TBD'}\nVenue: {venue}\n"
-        f"{f'Note: {note}' if note else ''}\n\n"
+        f"{f'Note: {note}' if note else ''}\n"
+        f"{cf_text_block}\n"
         f"Please check your CampVerse Student Dashboard for the latest updates.\n\n"
         f"Regards,\nCampVerse Team\nGovernment Engineering College Mosalehosahalli"
     )
@@ -2862,6 +3227,17 @@ def _build_event_update_email_message(receiver_email, receiver_name, subject, ti
         f'border-radius: 8px; padding: 14px 16px; margin: 18px 0;">'
         f'<strong style="color: #ff9aae;">Update Note:</strong><br>{safe_note}</div>'
         if note else ""
+    )
+    cf_html_rows = "".join(
+        f"<tr><td style=\"color:#6edff6;font-weight:bold;padding:4px 0;width:42%;\">{html_lib.escape(str(cf.get('label', '')))}:</td>"
+        f"<td style=\"color:#f1e6ff;padding:4px 0;\">{html_lib.escape(str(cf.get('value') or cf.get('reference') or ''))}</td></tr>"
+        for cf in cf_list if cf.get("label") and (cf.get("value") or cf.get("reference"))
+    )
+    cf_html_block = (
+        f'<div style="background: rgba(0, 210, 255, 0.08); border: 1px solid rgba(0, 210, 255, 0.35); border-radius: 12px; padding: 14px 16px; margin-top: 16px;">'
+        f'<div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #6edff6; font-weight: bold; margin-bottom: 8px;">Additional Event Details</div>'
+        f'<table width="100%" cellpadding="4" cellspacing="0" style="font-size: 13px;">{cf_html_rows}</table></div>'
+        if cf_html_rows else ""
     )
 
     html_content = f"""<!DOCTYPE html>
@@ -2895,6 +3271,7 @@ def _build_event_update_email_message(receiver_email, receiver_name, subject, ti
                 <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #d58aff; font-weight: bold; margin-bottom: 6px;">Event Details</div>
                 <div style="font-size: 14px; color: #e2d2f0; line-height: 1.55;">{safe_description or 'No additional description.'}</div>
             </div>
+            {cf_html_block}
             <div style="text-align: center; margin: 22px 0 8px;">
                 <div style="display: inline-block; background: linear-gradient(135deg, #a838ff, #7011d0); border: 1px solid #d58aff; color: #ffffff; padding: 12px 28px; border-radius: 30px; font-size: 14px; font-weight: bold; letter-spacing: 1px;">
                     Log in to CampVerse Student Dashboard
@@ -2940,21 +3317,26 @@ def _dispatch_event_update_emails(regs, subject, title, action_label, date_str, 
         if not recipients:
             return
 
-        try:
-            with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
-                server.starttls()
-                server.login(MAIL_USERNAME, MAIL_PASSWORD)
-                for to_email, receiver_name in recipients.items():
-                    try:
-                        msg = _build_event_update_email_message(
-                            to_email, receiver_name, subject, title, action_label,
-                            date_str, time_str, venue, note, description
-                        )
-                        server.send_message(msg)
-                    except Exception as e:
-                        print(f"[EventUpdateMail] Failed to send to {to_email}: {e}")
-        except Exception as e:
-            print(f"[EventUpdateMail] SMTP connection failed: {e}")
+        queue_items = []
+        for to_email, receiver_name in recipients.items():
+            try:
+                msg = _build_event_update_email_message(
+                    to_email, receiver_name, subject, title, action_label,
+                    date_str, time_str, venue, note, description,
+                    custom_fields=(event.get("custom_fields") if event is not None else None)
+                )
+                html_part = msg.get_body(preferencelist=("html",))
+                text_part = msg.get_body(preferencelist=("plain",))
+                queue_items.append({
+                    "recipient_email": to_email,
+                    "subject": msg["Subject"],
+                    "text": text_part.get_content() if text_part else "",
+                    "html": html_part.get_content() if html_part else "",
+                })
+            except Exception as e:
+                print(f"[EventUpdateMail] Failed building email for {to_email}: {e}")
+        ev_id = str(event.get("_id", "")) if event is not None else "update"
+        enqueue_emails_and_dispatch(f"event_update:{ev_id}:{int(time.time())}", queue_items)
 
     threading.Thread(target=_worker, daemon=True).start()
 
@@ -2996,7 +3378,7 @@ def staff_modify_event(event_id):
         flash("Please verify the event security key first to modify this event.", "warning")
         return redirect(url_for("coordinator_dashboard"))
 
-    if event.get("status") == "completed" or event.get("event_status") == "completed":
+    if check_and_update_event_completion(event) or event.get("status") == "completed" or event.get("event_status") == "completed":
         flash("⚠️ Cannot modify a completed event.", "warning")
         return redirect(url_for(redirect_target))
 
@@ -3122,33 +3504,37 @@ def staff_modify_event(event_id):
     else:
         notif_msg = f"📢 Event '{title}' details updated ({date} at {venue}).{note_suffix}"
 
-    notifications.insert_one({
-        "type": "event_update",
-        "event_id": str(event_id),
-        "event_title": title,
-        "recipient_usns": sorted(TEST_NOTIFICATION_USNS),
-        "action": event_action,
-        "message": notif_msg,
-        "created_at": time.time()
-    })
+    # Only send update notifications/emails if the event was already approved
+    if event.get("status") == "approved":
+        notifications.insert_one({
+            "type": "event_update",
+            "event_id": str(event_id),
+            "event_title": title,
+            "recipient_usns": sorted(TEST_NOTIFICATION_USNS),
+            "action": event_action,
+            "message": notif_msg,
+            "created_at": time.time()
+        })
 
-    # Send the themed update email to all eligible students (respected branch / entire college) and registered participants.
-    regs = list(event_registrations.find({"$or": [{"event_id": str(event_id)}, {"event_id": obj_id}]}))
-    email_subject = f"CampVerse Update: {title} ({action_label})"
-    _dispatch_event_update_emails(
-        regs,
-        email_subject,
-        title,
-        action_label,
-        date,
-        time_val,
-        venue,
-        update_note,
-        description,
-        event=event
-    )
-
-    flash(f"✅ Event '{title}' {action_label.lower()}! Eligible students have been notified by email.", "success")
+        # Send the themed update email to eligible test recipients.
+        updated_event = events.find_one({"_id": obj_id}) or event
+        regs = list(event_registrations.find({"$or": [{"event_id": str(event_id)}, {"event_id": obj_id}]}))
+        email_subject = f"CampVerse Update: {title} ({action_label})"
+        _dispatch_event_update_emails(
+            regs,
+            email_subject,
+            title,
+            action_label,
+            date,
+            time_val,
+            venue,
+            update_note,
+            description,
+            event=updated_event
+        )
+        flash(f"✅ Event '{title}' {action_label.lower()}! Eligible students have been notified by email.", "success")
+    else:
+        flash(f"✅ Event '{title}' {action_label.lower()} (pending approval — no student emails sent).", "success")
     return redirect(url_for(redirect_target))
 
 
@@ -3208,31 +3594,32 @@ def coordinator_edit_event(event_id):
         }}
     )
 
-    # Send updated notification to registered students
-    regs = list(event_registrations.find({"$or": [{"event_id": str(event_id)}, {"event_id": obj_id}]}))
-    notif_msg = f"📢 Event '{title}' details have been modified by the coordinator and re-submitted for admin approval."
-    notifications.insert_one({
-        "type": "event_update",
-        "event_id": str(event_id),
-        "event_title": title,
-        "recipient_usns": sorted(TEST_NOTIFICATION_USNS),
-        "action": "updated",
-        "message": notif_msg,
-        "created_at": time.time()
-    })
-    email_subject = f"CampVerse Update: {title} (MODIFIED)"
-    _dispatch_event_update_emails(
-        regs,
-        email_subject,
-        title,
-        "UPDATED",
-        date,
-        time_val,
-        venue,
-        "",
-        description,
-        event=event
-    )
+    # Only send updated notification if the event was already approved
+    if event.get("status") == "approved":
+        regs = list(event_registrations.find({"$or": [{"event_id": str(event_id)}, {"event_id": obj_id}]}))
+        notif_msg = f"📢 Event '{title}' details have been modified by the coordinator and re-submitted for admin approval."
+        notifications.insert_one({
+            "type": "event_update",
+            "event_id": str(event_id),
+            "event_title": title,
+            "recipient_usns": sorted(TEST_NOTIFICATION_USNS),
+            "action": "updated",
+            "message": notif_msg,
+            "created_at": time.time()
+        })
+        email_subject = f"CampVerse Update: {title} (MODIFIED)"
+        _dispatch_event_update_emails(
+            regs,
+            email_subject,
+            title,
+            "UPDATED",
+            date,
+            time_val,
+            venue,
+            "",
+            description,
+            event=event
+        )
 
     flash(f"Event '{title}' updated and re-submitted for admin approval.", "success")
     return redirect(url_for("coordinator_dashboard"))
@@ -3387,16 +3774,77 @@ def staff_manage_judges(event_id):
         return redirect(url_for("staff_login"))
 
     judge_names = list(event.get("judge_names") or [])
-    while len(judge_names) < 2:
-        judge_names.append("")
+    judge_emails = list(event.get("judge_emails") or [])
+    judges_meta = list(event.get("judges") or [])
+    if judges_meta:
+        judge_pairs = [(j.get("name", ""), j.get("email", "")) for j in judges_meta]
+    else:
+        judge_pairs = [
+            (judge_names[i], judge_emails[i] if i < len(judge_emails) else "")
+            for i in range(len(judge_names))
+        ]
+    while len(judge_pairs) < 2:
+        judge_pairs.append(("", ""))
 
     return render_template(
         "judge_management.html",
         event=event,
-        judge_names=judge_names,
+        judge_pairs=judge_pairs,
         judge_secret_key=event.get("judge_secret_key_raw", ""),
         judging_criteria=event.get("judging_criteria") or []
     )
+
+
+def send_judge_secret_key_email(receiver_email, judge_name, event_title, event_date, event_venue, raw_key):
+    if not MAIL_USERNAME or not MAIL_PASSWORD or not receiver_email:
+        return False
+    try:
+        text_content = (
+            f"Hello {judge_name},\n\n"
+            f"You have been assigned as a Judge for '{event_title}' at Government Engineering College, Mosalehosahalli.\n\n"
+            f"Date: {event_date}\n"
+            f"Venue: {event_venue}\n"
+            f"Judge Secret Key: {raw_key}\n\n"
+            f"To enter marks, open Staff Portal -> Secret Passcode, enter this Secret Key, and select your name ({judge_name}).\n\n"
+            f"Regards,\nCampVerse Team"
+        )
+        safe_name = html_lib.escape(judge_name)
+        safe_title = html_lib.escape(event_title)
+        safe_date = html_lib.escape(str(event_date or "TBD"))
+        safe_venue = html_lib.escape(str(event_venue or "Campus Venue"))
+        safe_key = html_lib.escape(raw_key)
+        html_content = f"""<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:24px;font-family:'Segoe UI',sans-serif;background:#0d0219;color:#fff;">
+  <div style="max-width:540px;margin:0 auto;background:linear-gradient(145deg,#1b0a2e,#0c0618);border:1px solid #b753ff;border-radius:18px;padding:28px;">
+    <h2 style="color:#f1c2ff;margin-top:0;">⚖️ Judge Assignment — CampVerse</h2>
+    <p>Hello <strong>{safe_name}</strong>,</p>
+    <p>You have been assigned as a Judge for <strong>{safe_title}</strong>.</p>
+    <div style="background:rgba(163,60,255,0.15);border:1px solid rgba(192,115,255,0.4);border-radius:12px;padding:16px;margin:16px 0;">
+      <div><strong>📅 Date:</strong> {safe_date}</div>
+      <div><strong>📍 Venue:</strong> {safe_venue}</div>
+      <div style="margin-top:10px;"><strong>🔑 Judge Secret Key:</strong>
+        <span style="font-family:monospace;font-size:18px;color:#ffe066;letter-spacing:2px;">{safe_key}</span>
+      </div>
+    </div>
+    <p style="font-size:13px;color:#d6c8eb;">Sign in at <strong>Staff Portal → Secret Passcode</strong>, enter the key above, and select your name to score participants.</p>
+    <p style="font-size:12px;color:#9a84b8;margin-bottom:0;">Government Engineering College, Mosalehosahalli</p>
+  </div>
+</body>
+</html>"""
+        enqueue_emails_and_dispatch(
+            f"judge_key:{event_title}:{receiver_email}:{int(time.time())}",
+            [{
+                "recipient_email": receiver_email,
+                "subject": f"CampVerse - ⚖️ Judge Assignment & Secret Key: {event_title}",
+                "text": text_content,
+                "html": html_content,
+            }],
+        )
+        return True
+    except Exception as e:
+        print(f"[JudgeEmail] Failed sending key to {receiver_email}: {e}")
+        return False
 
 
 @app.route("/staff/events/<event_id>/assign-judges", methods=["POST"])
@@ -3430,25 +3878,39 @@ def staff_assign_judges(event_id):
         flash("Access Denied: You can only assign judges to events in your department / assigned to you.", "danger")
         return redirect(url_for(redirect_target))
 
-    judge_names = [n.strip() for n in request.form.getlist("judge_name[]") if n.strip()]
+    raw_names = request.form.getlist("judge_name[]")
+    raw_emails = request.form.getlist("judge_email[]")
+    judges_list = []
+    judge_names = []
+    judge_emails = []
+    for idx, n in enumerate(raw_names):
+        n_clean = (n or "").strip()
+        if not n_clean:
+            continue
+        e_clean = (raw_emails[idx] if idx < len(raw_emails) else "").strip().lower()
+        judges_list.append({"name": n_clean, "email": e_clean})
+        judge_names.append(n_clean)
+        judge_emails.append(e_clean)
+
     if not judge_names:
         flash("Please enter at least one judge name.", "warning")
         return redirect(url_for("staff_manage_judges", event_id=event_id))
 
-    custom_key = request.form.get("judge_secret_key", "").strip().upper()
-    if custom_key:
-        raw_key = custom_key
-        key_hash = hash_security_key(raw_key)
+    # Preserve existing secret key on modification; only generate/set if none exists yet
+    existing_raw = event.get("judge_secret_key_raw")
+    existing_hash = event.get("judge_secret_key_hash")
+    if existing_raw and existing_hash:
+        raw_key = existing_raw
+        key_hash = existing_hash
     else:
-        raw_key = event.get("judge_secret_key_raw")
-        key_hash = event.get("judge_secret_key_hash")
-        if not raw_key or not key_hash:
-            raw_key = generate_event_security_key()
-            key_hash = hash_security_key(raw_key)
+        custom_key = request.form.get("judge_secret_key", "").strip().upper()
+        raw_key = custom_key or generate_event_security_key()
+        key_hash = hash_security_key(raw_key)
 
-    # Extract judging criteria from the same unified form
+    # Extract judging criteria from the same unified form (with priority)
     c_names = request.form.getlist("criteria_name[]")
     c_max_list = request.form.getlist("criteria_max_marks[]")
+    c_prio_list = request.form.getlist("criteria_priority[]")
     criteria = []
     for idx, cname in enumerate(c_names):
         cname = (cname or "").strip()
@@ -3461,15 +3923,42 @@ def staff_assign_judges(event_id):
                 max_m = 10.0
         except (ValueError, TypeError):
             max_m = 10.0
-        criteria.append({"name": cname, "max_marks": max_m})
+        raw_prio = c_prio_list[idx] if idx < len(c_prio_list) else str(idx + 1)
+        try:
+            prio = int(raw_prio)
+            if prio < 1:
+                prio = idx + 1
+        except (ValueError, TypeError):
+            prio = idx + 1
+        criteria.append({"name": cname, "max_marks": max_m, "priority": prio})
+
+    previously_notified = set((e or "").strip().lower() for e in (event.get("judge_notified_emails") or []))
+    newly_notified = []
+    for j in judges_list:
+        je = j["email"]
+        if je and re.fullmatch(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$", je):
+            if je not in previously_notified:
+                if send_judge_secret_key_email(
+                    je,
+                    j["name"],
+                    event.get("title", "Event"),
+                    event.get("date", ""),
+                    event.get("venue", ""),
+                    raw_key,
+                ):
+                    previously_notified.add(je)
+                    newly_notified.append(je)
 
     update = {
+        "judges": judges_list,
         "judge_names": judge_names,
+        "judge_emails": judge_emails,
+        "judge_notified_emails": sorted(previously_notified),
         "judging_criteria": criteria,
         "judge_secret_key_raw": raw_key,
         "judge_secret_key_hash": key_hash,
-        "judge_key_generated_at": time.time(),
-        "judge_key_generated_by": session.get("user_name"),
+        "judge_key_generated_at": event.get("judge_key_generated_at") or time.time(),
+        "judge_key_generated_by": event.get("judge_key_generated_by") or session.get("user_name"),
     }
 
     events.update_one(
@@ -3488,7 +3977,8 @@ def staff_assign_judges(event_id):
         }
     )
 
-    flash(f"✅ Judges ({', '.join(judge_names)}) and {len(criteria)} judging criteria saved! Super Key: {raw_key}", "success")
+    email_note = f" Sent key via email to {', '.join(newly_notified)}." if newly_notified else ""
+    flash(f"✅ Judges ({', '.join(judge_names)}) and {len(criteria)} judging criteria saved! Super Key: {raw_key}.{email_note}", "success")
     return redirect(url_for(redirect_target))
 
 
@@ -3686,40 +4176,40 @@ def judge_enter_marks(event_id):
     regs = []
     seen_usns = set()
     for registration in registrations:
+        lead_name = registration.get("participant_name") or registration.get("student_name") or "Participant"
+        lead_usn = (registration.get("participant_usn") or registration.get("student_usn") or "").strip().upper()
+        if not lead_usn and registration.get("student_id"):
+            try:
+                stu = users.find_one({"_id": ObjectId(registration["student_id"])})
+                if stu and stu.get("usn"):
+                    lead_usn = stu["usn"].strip().upper()
+            except Exception:
+                pass
+        if not lead_usn:
+            lead_usn = str(registration["_id"]).upper()
+
+        if lead_usn in seen_usns:
+            continue
+        seen_usns.add(lead_usn)
+
         t_name = (registration.get("team_name") or "").strip()
-        lead_label = f"Team: {t_name}" if t_name else ("Team / Lead" if registration.get("team_members") else "Solo")
-        member_label = f"Team: {t_name}" if t_name else f"Team ({registration.get('participant_name') or registration.get('student_name') or 'Lead'})"
-        participants = [{
-            "participant_name": registration.get("participant_name") or registration.get("student_name") or "Participant",
-            "participant_usn": registration.get("participant_usn") or registration.get("student_usn") or "",
-            "team_label": lead_label,
-        }]
-        for member in (registration.get("team_members") or []):
-            participants.append({
-                "participant_name": member.get("name", "Participant"),
-                "participant_usn": member.get("usn", ""),
-                "team_label": member_label,
-            })
+        members = registration.get("team_members") or []
+        if members or t_name:
+            display_name = t_name or f"{lead_name}'s Team"
+            all_members_str = ", ".join(
+                [f"{lead_name} ({lead_usn})"]
+                + [f"{m.get('name', 'Member')} ({(m.get('usn') or '').upper()})" for m in members]
+            )
+            team_label = f"Team ({len(members) + 1} members): {all_members_str}"
+        else:
+            display_name = lead_name
+            team_label = "Solo Participant"
 
-        for participant in participants:
-            usn = (participant.get("participant_usn") or "").strip().upper()
-            if not usn and registration.get("student_id"):
-                try:
-                    stu = users.find_one({"_id": ObjectId(registration["student_id"])})
-                    if stu and stu.get("usn"):
-                        usn = stu["usn"].strip().upper()
-                except Exception:
-                    pass
-
-            if not usn or usn in seen_usns:
-                continue
-
-            seen_usns.add(usn)
-            regs.append({
-                "participant_name": participant.get("participant_name") or "Participant",
-                "participant_usn": usn,
-                "team_label": participant.get("team_label", ""),
-            })
+        regs.append({
+            "participant_name": display_name,
+            "participant_usn": lead_usn,
+            "team_label": team_label,
+        })
 
     existing = judge_marks.find_one({"event_id": str(event_id)}) or {}
     judge_submissions = existing.get("judge_submissions") or {}
@@ -3803,6 +4293,19 @@ def judge_save_marks(event_id):
         if not usn:
             continue
 
+        attendance = request.form.get(f"attendance_{usn}", "present").strip().lower()
+        if attendance not in ("present", "absent"):
+            attendance = "present"
+
+        if attendance == "absent":
+            current_judge_scores[usn] = {
+                "name": name,
+                "attendance": "absent",
+                "criteria": {},
+                "judge_total": None,
+            }
+            continue
+
         if judging_criteria:
             crit_scores = {}
             vals = []
@@ -3819,6 +4322,7 @@ def judge_save_marks(event_id):
             j_total = round(sum(vals), 2) if vals else None
             current_judge_scores[usn] = {
                 "name": name,
+                "attendance": "present",
                 "criteria": crit_scores,
                 "judge_total": j_total,
             }
@@ -3831,12 +4335,18 @@ def judge_save_marks(event_id):
             j_total = round(val, 2) if val is not None else None
             current_judge_scores[usn] = {
                 "name": name,
+                "attendance": "present",
                 "criteria": {"Overall": j_total} if j_total is not None else {},
                 "judge_total": j_total,
             }
 
         if current_judge_scores[usn]["judge_total"] is not None:
             saved_count += 1
+
+    if saved_count == 0:
+        events.update_one({"_id": obj_id}, {"$pull": {"logged_in_judges": active_judge}})
+        flash("⚠️ No marks were entered. Please enter marks for at least one present participant/team before submitting. You can log in again anytime.", "warning")
+        return redirect(url_for("judge_enter_marks", event_id=event_id, judge=active_judge))
 
     judge_submissions[active_judge] = {
         "submitted_at": time.time(),
@@ -3855,18 +4365,23 @@ def judge_save_marks(event_id):
 
         judge_scores_map = {}
         all_vals = []
+        criteria_totals = {}
         for jname in judge_names:
             j_entry = ((judge_submissions.get(jname) or {}).get("scores") or {}).get(usn) or {}
             jt = j_entry.get("judge_total")
             if jt is not None:
                 judge_scores_map[jname] = jt
                 all_vals.append(jt)
+            for c_k, c_v in (j_entry.get("criteria") or {}).items():
+                if c_v is not None:
+                    criteria_totals[c_k] = round(criteria_totals.get(c_k, 0.0) + float(c_v), 2)
 
         grand_total = round(sum(all_vals), 2) if all_vals else None
         participants.append({
             "usn": usn,
             "name": name,
             "judge_scores": judge_scores_map,
+            "criteria_totals": criteria_totals,
             "total": grand_total,
         })
 
@@ -3894,6 +4409,34 @@ def judge_save_marks(event_id):
 
     flash(f"📝 Marks submitted and locked by {active_judge} for {saved_count} participant(s) in '{event.get('title')}'.", "success")
     return redirect(url_for("judge_enter_marks", event_id=event_id, judge=active_judge))
+
+
+def _rank_participants_with_ties(scored_participants, judging_criteria):
+    """Sort by total descending, break ties by criteria priority, and assign shared rank when all scores match."""
+    ordered_criteria = sorted(
+        judging_criteria or [],
+        key=lambda c: int(c.get("priority", 999))
+    )
+
+    def _score_tuple(p):
+        total = round(float(p.get("total") or 0), 4)
+        ctotals = p.get("criteria_totals") or {}
+        prio_scores = tuple(round(float(ctotals.get(c["name"], 0) or 0), 4) for c in ordered_criteria)
+        return (total,) + prio_scores
+
+    sorted_list = sorted(scored_participants, key=_score_tuple, reverse=True)
+    ranked = []
+    prev_tuple = None
+    current_rank = 0
+    for idx, p in enumerate(sorted_list):
+        st = _score_tuple(p)
+        if st != prev_tuple:
+            current_rank = idx + 1
+            prev_tuple = st
+        p_copy = dict(p)
+        p_copy["rank"] = current_rank
+        ranked.append(p_copy)
+    return ranked
 
 
 @app.route("/staff/events/<event_id>/judge-results")
@@ -3924,7 +4467,7 @@ def staff_judge_results(event_id):
     existing = judge_marks.find_one({"event_id": str(event_id)}) or {}
     participants = existing.get("participants", [])
     scored_participants = [p for p in participants if p.get("total") is not None]
-    ranked_participants = sorted(scored_participants, key=lambda p: float(p.get("total") or 0), reverse=True)
+    ranked_participants = _rank_participants_with_ties(scored_participants, event.get("judging_criteria") or [])
 
     judge_names = [j.strip() for j in (event.get("judge_names") or []) if j and j.strip()]
     judge_submissions = existing.get("judge_submissions") or {}
@@ -3972,25 +4515,24 @@ def staff_announce_results(event_id):
         flash("Save at least one participant score before announcing results.", "warning")
         return redirect(url_for(redirect_target))
 
-    # Build results summary
-    ranked = sorted(
-        scored_participants,
-        key=lambda p: p["total"],
-        reverse=True
-    )
+    # Build results summary with priority tie-breaking and shared rank for equal scores
+    ranked = _rank_participants_with_ties(scored_participants, event.get("judging_criteria") or [])
+    rank1 = [p for p in ranked if p["rank"] == 1]
+    rank2 = [p for p in ranked if p["rank"] == 2]
+    rank3 = [p for p in ranked if p["rank"] == 3]
 
     results_data = {
         "status": "published",
-        "winner": ranked[0]["name"] if len(ranked) >= 1 else "",
-        "winner_usn": ranked[0]["usn"] if len(ranked) >= 1 else "",
-        "winner_total": ranked[0]["total"] if len(ranked) >= 1 else None,
-        "runner_up": ranked[1]["name"] if len(ranked) >= 2 else "",
-        "runner_up_usn": ranked[1]["usn"] if len(ranked) >= 2 else "",
-        "runner_up_total": ranked[1]["total"] if len(ranked) >= 2 else None,
-        "third_place": ranked[2]["name"] if len(ranked) >= 3 else "",
-        "third_place_usn": ranked[2]["usn"] if len(ranked) >= 3 else "",
-        "third_place_total": ranked[2]["total"] if len(ranked) >= 3 else None,
-        "participants": participants,
+        "winner": " & ".join(p["name"] for p in rank1) if rank1 else "",
+        "winner_usn": ", ".join(p["usn"] for p in rank1) if rank1 else "",
+        "winner_total": rank1[0]["total"] if rank1 else None,
+        "runner_up": " & ".join(p["name"] for p in rank2) if rank2 else "",
+        "runner_up_usn": ", ".join(p["usn"] for p in rank2) if rank2 else "",
+        "runner_up_total": rank2[0]["total"] if rank2 else None,
+        "third_place": " & ".join(p["name"] for p in rank3) if rank3 else "",
+        "third_place_usn": ", ".join(p["usn"] for p in rank3) if rank3 else "",
+        "third_place_total": rank3[0]["total"] if rank3 else None,
+        "participants": ranked,
         "published_at": time.time(),
         "published_by": session.get("user_name"),
     }
@@ -4175,6 +4717,52 @@ def coordinator_download_registrations(event_id, fmt):
         return redirect(url_for("coordinator_event_registrations", event_id=event_id))
 
 
+def _build_reg_members_list(reg):
+    """Return deduplicated [{'name': ..., 'usn': ...}] starting with lead, plus team_members."""
+    members = []
+    seen = set()
+    lead_name = (reg.get("participant_name") or reg.get("student_name") or "").strip()
+    lead_usn = (reg.get("participant_usn") or reg.get("student_usn") or "").strip().upper()
+    if lead_name or lead_usn:
+        key = lead_usn or lead_name.lower()
+        seen.add(key)
+        members.append({"name": lead_name or "Participant", "usn": lead_usn})
+    for tm in (reg.get("team_members") or []):
+        if isinstance(tm, dict):
+            t_name = (tm.get("name") or "").strip()
+            t_usn = (tm.get("usn") or "").strip().upper()
+        else:
+            t_name = str(tm).strip()
+            t_usn = ""
+        if not t_name and not t_usn:
+            continue
+        key = t_usn or t_name.lower()
+        if key not in seen:
+            seen.add(key)
+            members.append({"name": t_name or "Member", "usn": t_usn})
+    return members
+
+
+def _enrich_registrations_for_report(regs, jm_doc=None):
+    usn_to_reg = {}
+    usn_to_total = {}
+    for p in ((jm_doc or {}).get("participants") or []):
+        p_usn = (p.get("usn") or "").strip().upper()
+        if p_usn and p.get("total") is not None:
+            usn_to_total[p_usn] = p.get("total")
+    for r in regs:
+        members = _build_reg_members_list(r)
+        r["members_list"] = members
+        r["is_team"] = bool((r.get("team_name") or "").strip()) or len(members) > 1
+        r["total_marks"] = None
+        for m in members:
+            if m["usn"]:
+                usn_to_reg[m["usn"]] = r
+                if r["total_marks"] is None and m["usn"] in usn_to_total:
+                    r["total_marks"] = usn_to_total[m["usn"]]
+    return usn_to_reg
+
+
 @app.route("/events/<event_id>/report")
 def generate_event_report(event_id):
     role = session.get("user_role")
@@ -4208,13 +4796,24 @@ def generate_event_report(event_id):
             {"$or": [{"event_id": str(event_id)}, {"event_id": obj_id}]}
         ).sort("registered_at", 1)
     )
-
     jm_doc = judge_marks.find_one({"event_id": str(event_id)}) or {}
-    marks_participants = sorted(
-        [p for p in (jm_doc.get("participants") or []) if p.get("total") is not None],
-        key=lambda p: float(p.get("total") or 0),
-        reverse=True
-    )
+    usn_to_reg = _enrich_registrations_for_report(registrations, jm_doc)
+    is_team_event = (event.get("participation_mode") == "team") or any(r.get("is_team") for r in registrations)
+
+    raw_scored = [p for p in (jm_doc.get("participants") or []) if p.get("total") is not None]
+    marks_participants = _rank_participants_with_ties(raw_scored, event.get("judging_criteria") or [])
+    for p in marks_participants:
+        p_usn = (p.get("usn") or "").strip().upper()
+        matched_reg = usn_to_reg.get(p_usn)
+        if matched_reg:
+            p["team_name"] = (matched_reg.get("team_name") or "").strip()
+            p["is_team"] = matched_reg.get("is_team", False)
+            p["members_list"] = matched_reg.get("members_list") or [{"name": p.get("name", "Participant"), "usn": p_usn}]
+        else:
+            p["team_name"] = ""
+            p["is_team"] = False
+            p["members_list"] = [{"name": p.get("name", "Participant"), "usn": p_usn}]
+
     judge_names = [j.strip() for j in (event.get("judge_names") or []) if j and j.strip()]
 
     if request.args.get("format") != "csv":
@@ -4223,6 +4822,7 @@ def generate_event_report(event_id):
             event=event,
             results=event.get("results") or {},
             registrations=registrations,
+            is_team_event=is_team_event,
             marks_participants=marks_participants,
             judge_names=judge_names,
             generated_at=datetime.now().strftime("%Y-%m-%d %I:%M %p"),
@@ -4353,17 +4953,34 @@ def staff_monthly_report():
         flash("Please log in as an Administrator or Department Representative to generate monthly reports.", "warning")
         return redirect(url_for("staff_login"))
 
+    range_type = request.args.get("range_type", "month").strip()
     selected_month = request.args.get("month", "").strip()
+    start_date = request.args.get("start_date", "").strip()
+    end_date = request.args.get("end_date", "").strip()
+
     if not re.fullmatch(r"\d{4}-\d{2}", selected_month):
         selected_month = datetime.now().strftime("%Y-%m")
 
-    try:
-        month_dt = datetime.strptime(selected_month + "-01", "%Y-%m-%d")
-        month_label = month_dt.strftime("%B %Y")
-    except ValueError:
-        month_label = selected_month
+    query = {}
+    if range_type == "custom" and (start_date or end_date):
+        date_filter = {}
+        if start_date:
+            date_filter["$gte"] = start_date
+        if end_date:
+            date_filter["$lte"] = end_date
+        query["date"] = date_filter
+        month_label = f"{start_date or 'Start'} to {end_date or 'Latest'}"
+    elif range_type == "all":
+        month_label = "All Time (All Events)"
+    else:
+        range_type = "month"
+        try:
+            month_dt = datetime.strptime(selected_month + "-01", "%Y-%m-%d")
+            month_label = month_dt.strftime("%B %Y")
+        except ValueError:
+            month_label = selected_month
+        query["date"] = {"$regex": f"^{re.escape(selected_month)}"}
 
-    query = {"date": {"$regex": f"^{re.escape(selected_month)}"}}
     if role == "dept_rep":
         dept = session.get("user_department", "CSE")
         query["organizing_department"] = dept
@@ -4376,7 +4993,10 @@ def staff_monthly_report():
     for ev in month_events:
         ev_id = str(ev["_id"])
         regs = list(event_registrations.find({"$or": [{"event_id": ev_id}, {"event_id": ev["_id"]}]}).sort("registered_at", 1))
-        report_items.append({"event": ev, "registrations": regs})
+        jm_doc = judge_marks.find_one({"event_id": ev_id}) or {}
+        _enrich_registrations_for_report(regs, jm_doc)
+        is_team_ev = (ev.get("participation_mode") == "team") or any(r.get("is_team") for r in regs)
+        report_items.append({"event": ev, "registrations": regs, "is_team_event": is_team_ev})
 
     if request.args.get("format") == "csv":
         import csv
@@ -4416,7 +5036,10 @@ def staff_monthly_report():
 
     return render_template(
         "monthly_report.html",
+        range_type=range_type,
         selected_month=selected_month,
+        start_date=start_date,
+        end_date=end_date,
         month_label=month_label,
         scope_label=scope_label,
         report_items=report_items,
@@ -4456,8 +5079,91 @@ def admin_dashboard():
         staff_members=staff_members,
         total_students=len(students),
         total_registrations=total_registrations,
-        standard_departments=STANDARD_DEPARTMENTS
+        standard_departments=STANDARD_DEPARTMENTS,
     )
+
+
+@app.route("/admin/mailer/resume", methods=["POST"])
+def admin_resume_mailer():
+    if "user_id" not in session or session.get("user_role") != "admin":
+        flash("Unauthorized action.", "danger")
+        return redirect(url_for("staff_login"))
+
+    pending_cnt = email_queue.count_documents({"status": {"$in": ["pending", "paused_quota"]}})
+    if pending_cnt == 0:
+        flash("No pending or paused emails in the queue.", "info")
+    else:
+        trigger_nodemailer_worker()
+        flash(f"📧 Nodemailer worker started to resume {pending_cnt} remaining email(s) without repeating sent ones.", "success")
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/students/add", methods=["POST"])
+def admin_add_student():
+    if "user_id" not in session or session.get("user_role") != "admin":
+        flash("Only Administrators can add students.", "danger")
+        return redirect(url_for("staff_login"))
+
+    name = request.form.get("name", "").strip()
+    usn = request.form.get("usn", "").strip().upper()
+    email = request.form.get("email", "").strip().lower()
+    phone = request.form.get("phone", "").strip()
+    department = request.form.get("department", "CSE").strip()
+    password = request.form.get("password", "").strip() or "Student@123"
+
+    if not name or not usn or not email:
+        flash("Please fill in Name, USN, and Email.", "warning")
+        return redirect(url_for("admin_dashboard") + "?tab=students")
+
+    if not re.fullmatch(r"^4[A-Za-z]{2}\d{2}[A-Za-z]{2,3}\d{3}[A-Za-z]*$", usn, re.IGNORECASE):
+        flash(f"Invalid USN format: '{usn}'.", "danger")
+        return redirect(url_for("admin_dashboard") + "?tab=students")
+
+    if users.find_one({"$or": [{"email": email}, {"usn": {"$regex": f"^{re.escape(usn)}$", "$options": "i"}}]}):
+        flash(f"A student with USN '{usn}' or email '{email}' already exists.", "warning")
+        return redirect(url_for("admin_dashboard") + "?tab=students")
+
+    users.insert_one({
+        "name": name,
+        "usn": usn,
+        "email": email,
+        "phone": phone,
+        "department": department,
+        "role": "student",
+        "password_hash": generate_password_hash(password),
+        "email_verified": True,
+        "created_at": time.time(),
+    })
+    flash(f"✅ Added student '{name}' ({usn}) to {department}.", "success")
+    return redirect(url_for("admin_dashboard") + "?tab=students")
+
+
+@app.route("/admin/students/delete", methods=["POST"])
+def admin_delete_students():
+    if "user_id" not in session or session.get("user_role") != "admin":
+        flash("Only Administrators can delete students.", "danger")
+        return redirect(url_for("staff_login"))
+
+    raw_ids = request.form.getlist("student_ids[]")
+    if not raw_ids:
+        single_id = request.form.get("student_id", "").strip()
+        if single_id:
+            raw_ids = [single_id]
+
+    obj_ids = []
+    for sid in raw_ids:
+        try:
+            obj_ids.append(ObjectId(sid))
+        except Exception:
+            pass
+
+    if not obj_ids:
+        flash("Please select at least one student to delete.", "warning")
+        return redirect(url_for("admin_dashboard") + "?tab=students")
+
+    res = users.delete_many({"_id": {"$in": obj_ids}, "role": "student"})
+    flash(f"🗑️ Deleted {res.deleted_count} student(s) from the directory.", "success")
+    return redirect(url_for("admin_dashboard") + "?tab=students")
 
 
 @app.route("/admin/dept-reps/add", methods=["POST"])
@@ -4627,49 +5333,8 @@ def admin_approve_event(event_id):
         event = events.find_one({"_id": ObjectId(event_id)})
         flash(f"✓ Event '{event.get('title')}' ACCEPTED and published! It is now live for student registrations.", "success")
 
-        # Notify eligible students of the newly approved event (bulk new-event notification)
+        # Notify eligible students of the newly approved event (bulk new-event poster)
         send_bulk_new_event_notifications(event)
-
-        # Notify assigned coordinator that the event is approved
-        coord_email = event.get("coordinator_email")
-        if coord_email and MAIL_USERNAME and MAIL_PASSWORD:
-            try:
-                coord_msg = EmailMessage()
-                coord_msg["Subject"] = f"CampVerse - Event Approved: {event.get('title')}"
-                coord_msg["From"] = MAIL_USERNAME
-                coord_msg["To"] = coord_email
-                coord_msg.set_content(
-                    f"Hello {event.get('coordinator_name', 'Coordinator')},\n\n"
-                    f"Your event '{event.get('title')}' has been APPROVED by the Administrator and is now live for student registrations!\n"
-                    f"Event Security Key: {event.get('security_key_raw', 'Check your previous email')}\n\n"
-                    f"Regards,\nCampVerse Team"
-                )
-                with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
-                    server.starttls()
-                    server.login(MAIL_USERNAME, MAIL_PASSWORD)
-                    server.send_message(coord_msg)
-            except Exception as e:
-                print(f"[AdminApprove] Failed to notify coordinator {coord_email}: {e}")
-
-        # Notify already-registered students of approval
-        regs = list(event_registrations.find({"event_id": str(event["_id"])}))
-        for r in regs:
-            student_email = r.get("student_email")
-            if student_email:
-                try:
-                    # Generic notification sending (reusing existing email function logic or simple email sending)
-                    message = EmailMessage()
-                    message["Subject"] = f"Event Approved: {event.get('title')}"
-                    message["From"] = MAIL_USERNAME
-                    message["To"] = student_email
-                    message.set_content(f"The event '{event.get('title')}' you registered for has been approved and is now live!")
-                    with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
-                        server.starttls()
-                        server.login(MAIL_USERNAME, MAIL_PASSWORD)
-                        server.send_message(message)
-                except Exception as e:
-                    print(f"Failed to notify {student_email}: {e}")
-
     else:
         flash("Event not found or already approved.", "warning")
 
@@ -4840,6 +5505,16 @@ def staff_login():
 # Logout
 @app.route("/logout")
 def logout():
+    if session.get("user_role") == "judge" and session.get("judge_event_id") and session.get("judge_name"):
+        ev_id = session.get("judge_event_id")
+        j_name = session.get("judge_name")
+        jm = judge_marks.find_one({"event_id": str(ev_id)}) or {}
+        sub = (jm.get("judge_submissions") or {}).get(j_name) or {}
+        if not sub.get("locked"):
+            try:
+                events.update_one({"_id": ObjectId(ev_id)}, {"$pull": {"logged_in_judges": j_name}})
+            except Exception:
+                pass
     session.clear()
     return redirect(url_for("home"))
 

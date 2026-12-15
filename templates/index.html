@@ -22,12 +22,7 @@
 </head>
 
 <body>
-    <div class="text-center py-1 fw-bold" style="background: linear-gradient(90deg, #4c1d95, #7c3aed, #4c1d95); color: #ffffff; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 1.5px;">
-        🏛️ GOVERNMENT ENGINEERING COLLEGE, MOSALEHOSAHALLI
-    </div>
-
-
-    <!-- Navigation -->
+<!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-dark custom-navbar">
         <div class="container-fluid px-lg-5">
 
@@ -74,7 +69,7 @@
                     <circle cx="52" cy="47" r="2" fill="#d97706" />
                 </svg>
 
-                <span>CampVerse</span>
+                <span>CampVerse<small class="college-brand-sub">Government Engineering College, Mosalehosahalli</small></span>
             </a>
 
 
@@ -239,7 +234,8 @@
                 </div>
 
 
-                <!-- Right Dashboard Visual -->
+                <!-- Right Dashboard Visual (hidden while keeping code) -->
+                {#
                 <div class="col-lg-6 hero-visual">
 
                     <div class="dashboard-glow"></div>
@@ -320,6 +316,7 @@
                     </div>
 
                 </div>
+                #}
 
             </div>
         </div>
@@ -442,6 +439,11 @@
                                     <a href="{{ url_for('dashboard') }}" class="btn btn-primary w-100"
                                         style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 13px; padding: 10px; background: linear-gradient(120deg, #a33cff, #8e48dc); border: none;">
                                         {% if event.is_completed or event.status == 'completed' %}View Details &amp; Results →{% else %}View &amp; Modify →{% endif %}
+                                    </a>
+                                {% elif user_role == 'student' and event.is_registered and not (event.is_completed or event.status == 'completed') %}
+                                    <a href="{{ url_for('student_dashboard') }}" class="btn btn-success w-100"
+                                        style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 13px; padding: 10px;">
+                                        ✅ Registered
                                     </a>
                                 {% elif user_role %}
                                     <a href="{{ url_for('dashboard') }}" class="btn btn-primary w-100"

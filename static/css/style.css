@@ -101,6 +101,33 @@ body {
         linear-gradient(110deg, #100519, #200022, #080015);
 }
 
+.hero-section::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url('../images/gec_campus_bg.jpg') center 18% / cover no-repeat;
+    opacity: 0.72;
+    filter: saturate(1.0) contrast(1.08);
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 80%, transparent 100%);
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 80%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.hero-section::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(16, 5, 25, 0.68) 0%, rgba(16, 5, 25, 0.25) 55%, rgba(16, 5, 25, 0.12) 100%);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.hero-section > .container {
+    position: relative;
+    z-index: 2;
+}
+
 /* STAR BACKGROUND */
 
 .stars {
@@ -302,8 +329,9 @@ body {
     border-radius: 22px;
 
     background:
-        radial-gradient(circle at 50% 0%, rgba(116, 30, 210, .5), transparent 65%),
-        linear-gradient(145deg, #18072e, #09051a);
+        radial-gradient(circle at 50% 0%, rgba(116, 30, 210, .24), transparent 65%),
+        rgba(24, 7, 46, 0.30);
+    backdrop-filter: blur(2px);
 
     box-shadow:
         0 0 25px rgba(165, 60, 255, .45),
@@ -981,7 +1009,16 @@ body.light-theme .hero-section {
     background:
         radial-gradient(ellipse at 75% 30%, rgba(163, 60, 255, 0.14), transparent 48%),
         radial-gradient(ellipse at 20% 70%, rgba(120, 80, 255, 0.12), transparent 48%),
-        linear-gradient(180deg, #faf8ff 0%, #f1eafc 100%);
+        linear-gradient(180deg, rgba(250, 248, 255, 0.88) 0%, rgba(241, 234, 252, 0.94) 100%);
+}
+
+body.light-theme .hero-section::before {
+    opacity: 0.62;
+    filter: brightness(1.02) saturate(0.95) contrast(1.06);
+}
+
+body.light-theme .hero-section::after {
+    background: linear-gradient(90deg, rgba(248, 245, 255, 0.72) 0%, rgba(245, 240, 255, 0.34) 55%, rgba(245, 240, 255, 0.14) 100%);
 }
 
 body.light-theme .stars {
@@ -1037,7 +1074,8 @@ body.light-theme .hero-stats p {
 }
 
 body.light-theme .dashboard-card {
-    background: rgba(255, 255, 255, 0.94);
+    background: rgba(255, 255, 255, 0.38);
+    backdrop-filter: blur(2px);
     border: 1px solid rgba(123, 44, 191, 0.22);
     box-shadow: 0 18px 45px rgba(90, 40, 150, 0.12);
 }
@@ -1056,7 +1094,7 @@ body.light-theme .dashboard-subtitle {
 }
 
 body.light-theme .mini-event {
-    background: #f8f5ff;
+    background: rgba(248, 245, 255, 0.48);
     border: 1px solid rgba(123, 44, 191, 0.18);
 }
 
@@ -1313,9 +1351,24 @@ body.dash-page::before {
     animation: authStars 35s linear infinite;
 }
 
-body.dash-page > * {
+body.dash-page > *:not(.modal):not(.modal-backdrop) {
     position: relative;
     z-index: 1;
+}
+
+body.dash-page > .modal-backdrop {
+    position: fixed !important;
+    z-index: 1050 !important;
+}
+
+body.dash-page > .modal {
+    position: fixed !important;
+    z-index: 1055 !important;
+}
+
+body.dash-page > #campverseConfirmModal {
+    position: fixed !important;
+    z-index: 1085 !important;
 }
 
 body.light-theme.dash-page {
@@ -1466,6 +1519,23 @@ body.light-theme.dash-page .modal-content .text-light:not(.btn):not(.badge) {
 
 body.light-theme.dash-page .modal-content .bg-dark {
     background-color: #f6f2fc !important;
+}
+
+body.light-theme.dash-page .modal-content [style*="#a3e635"] {
+    color: #15803d !important;
+}
+
+body.light-theme.dash-page .modal-content [style*="#e5ffe7"] {
+    color: #14532d !important;
+}
+
+body.light-theme.dash-page .modal-content [style*="#00d2ff"] {
+    color: #0369a1 !important;
+}
+
+body.light-theme.dash-page .modal-content [style*="color: #fff"],
+body.light-theme.dash-page .modal-content [style*="color:#fff"] {
+    color: #1f1135 !important;
 }
 
 body.light-theme.create-event-page .event-card {
@@ -1771,10 +1841,112 @@ body.light-theme.dash-page .dash-card .badge[style*="#f1c2ff"] {
     border-color: #7c3aed !important;
 }
 
+.college-brand-sub {
+    display: block;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: #e5b3ff;
+    line-height: 1.15;
+    margin-top: 2px;
+}
+
+body.light-theme .college-brand-sub {
+    color: #5b21b6 !important;
+}
+
 body.light-theme.dash-page .dash-card div[style*="#ffd700"] {
     background: #fef3c7 !important;
     color: #92400e !important;
     border-color: #d97706 !important;
+}
+
+/* Match #themeToggleBtn height and padding to adjacent navbar btn-sm controls */
+.custom-navbar #themeToggleBtn,
+.custom-navbar .btn-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 45px;
+    padding: 0 0.80rem !important;
+    font-size: 13px !important;
+    line-height: 1 !important;
+    white-space: nowrap;
+}
+
+/* Centered confirmation modal styling */
+#campverseConfirmModal {
+    z-index: 1085;
+    background: rgba(12, 4, 24, 0.55);
+    backdrop-filter: blur(4px);
+}
+
+.campverse-confirm-content {
+    background: #1a0b2e;
+    border: 1px solid #b753ff;
+    color: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+}
+
+.campverse-confirm-content .modal-title {
+    color: #f1c2ff;
+}
+
+body.light-theme .campverse-confirm-content {
+    background: #ffffff !important;
+    border: 1px solid #d8b4fe !important;
+    color: #1e1035 !important;
+}
+
+body.light-theme .campverse-confirm-content .modal-title {
+    color: #5b21b6 !important;
+}
+
+body.light-theme .campverse-confirm-content .btn-close-white {
+    filter: invert(1);
+}
+
+/* Anchored report range popover so header/card layout never shifts */
+.report-picker-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: nowrap;
+}
+
+.report-picker-popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 1060;
+    min-width: 270px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: #1a0b2e;
+    border: 1px solid #b753ff;
+    color: #ffffff;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+.report-picker-popover label {
+    font-size: 12px;
+    color: #d8b4fe;
+    margin-bottom: 4px;
+    display: block;
+}
+
+body.light-theme .report-picker-popover {
+    background: #ffffff !important;
+    border: 1px solid #d8b4fe !important;
+    color: #1e1035 !important;
+    box-shadow: 0 12px 30px rgba(91, 33, 182, 0.16) !important;
+}
+
+body.light-theme .report-picker-popover label {
+    color: #5b21b6 !important;
 }
 
 

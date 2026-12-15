@@ -89,13 +89,19 @@
                         <h5 style="font-family:'Orbitron',sans-serif;color:#f1c2ff;">1. Judges &amp; Super Key</h5>
                         <p class="text-muted">Add or modify 2 or more judge names and set or generate the Judge Super Key for login.</p>
                         <div id="judgeRows">
-                            {% for judge_name in judge_names %}
-                            <div class="d-flex gap-2 mb-3 judge-row">
-                                <div class="flex-grow-1">
-                                    <label class="form-label text-light">Judge {{ loop.index }}</label>
-                                    <input type="text" name="judge_name[]" class="form-control" value="{{ judge_name }}" placeholder="Enter judge name">
+                            {% for j_name, j_email in judge_pairs %}
+                            <div class="row g-2 mb-3 judge-row align-items-end">
+                                <div class="col-md-5">
+                                    <label class="form-label text-light">Judge {{ loop.index }} Name</label>
+                                    <input type="text" name="judge_name[]" class="form-control" value="{{ j_name }}" placeholder="Enter judge name">
                                 </div>
-                                <button type="button" class="btn btn-outline-danger align-self-end" onclick="removeJudgeRow(this)">✕</button>
+                                <div class="col-md-6">
+                                    <label class="form-label text-light small">Judge Email</label>
+                                    <input type="email" name="judge_email[]" class="form-control" value="{{ j_email }}" placeholder="judge@example.com">
+                                </div>
+                                <div class="col-md-1">
+                                    <button type="button" class="btn btn-outline-danger w-100" onclick="removeJudgeRow(this)">✕</button>
+                                </div>
                             </div>
                             {% endfor %}
                         </div>
@@ -106,12 +112,19 @@
                             <div class="input-group mb-2">
                                 <input type="text" id="judgeSecretKey" name="judge_secret_key" class="form-control key-display"
                                        value="{{ judge_secret_key }}" placeholder="Leave blank to auto-generate (e.g. SEC-XXXXXX)"
+                                       {% if judge_secret_key %}readonly{% endif %}
                                        style="text-transform: uppercase;">
                                 {% if judge_secret_key %}
                                 <button type="button" class="btn btn-outline-info" onclick="copyJudgeKey()">Copy</button>
                                 {% endif %}
                             </div>
-                            <small class="text-muted">Judges enter this Super Key on the Secret Passcode login tab and select their name.</small>
+                            <small class="text-muted">
+                                {% if judge_secret_key %}
+                                Existing Super Key is preserved when modifying judges or adding new emails.
+                                {% else %}
+                                Judges receive this Super Key by email and enter it on the Secret Passcode login tab.
+                                {% endif %}
+                            </small>
                         </div>
                     </div>
                 </div>
@@ -120,18 +133,22 @@
                 <div class="col-lg-6">
                     <div class="dash-card h-100">
                         <h5 style="font-family:'Orbitron',sans-serif;color:#f1c2ff;">2. Judging Criteria</h5>
-                        <p class="text-muted">Define evaluation criteria and max marks. Judges will score each participant against these criteria.</p>
+                        <p class="text-muted">Define evaluation criteria, max marks, and tie-breaker priority (1 = Highest Priority if total marks tie).</p>
                         <div id="criteriaRows">
                             {% if judging_criteria %}
                                 {% for c in judging_criteria %}
                                 <div class="row g-2 mb-3 criteria-row align-items-end">
-                                    <div class="col-7">
+                                    <div class="col-5">
                                         <label class="form-label text-light">Criterion {{ loop.index }}</label>
                                         <input type="text" name="criteria_name[]" class="form-control" value="{{ c.name }}" placeholder="e.g. Innovation">
                                     </div>
                                     <div class="col-3">
-                                        <label class="form-label text-light">Max Marks</label>
+                                        <label class="form-label text-light small">Max Marks</label>
                                         <input type="number" name="criteria_max_marks[]" class="form-control" value="{{ c.max_marks }}" min="1" step="0.5">
+                                    </div>
+                                    <div class="col-2">
+                                        <label class="form-label text-light small">Priority</label>
+                                        <input type="number" name="criteria_priority[]" class="form-control" value="{{ c.priority|default(loop.index) }}" min="1" title="1 = Highest Priority">
                                     </div>
                                     <div class="col-2">
                                         <button type="button" class="btn btn-outline-danger w-100" onclick="removeCriteriaRow(this)">✕</button>
@@ -140,26 +157,34 @@
                                 {% endfor %}
                             {% else %}
                                 <div class="row g-2 mb-3 criteria-row align-items-end">
-                                    <div class="col-7">
+                                    <div class="col-5">
                                         <label class="form-label text-light">Criterion 1</label>
                                         <input type="text" name="criteria_name[]" class="form-control" placeholder="e.g. Innovation / Creativity">
                                     </div>
                                     <div class="col-3">
-                                        <label class="form-label text-light">Max Marks</label>
+                                        <label class="form-label text-light small">Max Marks</label>
                                         <input type="number" name="criteria_max_marks[]" class="form-control" value="25" min="1" step="0.5">
+                                    </div>
+                                    <div class="col-2">
+                                        <label class="form-label text-light small">Priority</label>
+                                        <input type="number" name="criteria_priority[]" class="form-control" value="1" min="1" title="1 = Highest Priority">
                                     </div>
                                     <div class="col-2">
                                         <button type="button" class="btn btn-outline-danger w-100" onclick="removeCriteriaRow(this)">✕</button>
                                     </div>
                                 </div>
                                 <div class="row g-2 mb-3 criteria-row align-items-end">
-                                    <div class="col-7">
+                                    <div class="col-5">
                                         <label class="form-label text-light">Criterion 2</label>
                                         <input type="text" name="criteria_name[]" class="form-control" placeholder="e.g. Technical Execution">
                                     </div>
                                     <div class="col-3">
-                                        <label class="form-label text-light">Max Marks</label>
+                                        <label class="form-label text-light small">Max Marks</label>
                                         <input type="number" name="criteria_max_marks[]" class="form-control" value="25" min="1" step="0.5">
+                                    </div>
+                                    <div class="col-2">
+                                        <label class="form-label text-light small">Priority</label>
+                                        <input type="number" name="criteria_priority[]" class="form-control" value="2" min="1" title="1 = Highest Priority">
                                     </div>
                                     <div class="col-2">
                                         <button type="button" class="btn btn-outline-danger w-100" onclick="removeCriteriaRow(this)">✕</button>
@@ -193,19 +218,25 @@
         function refreshJudgeRows() {
             const rows = [...document.querySelectorAll('.judge-row')];
             rows.forEach((row, index) => {
-                row.querySelector('label').textContent = `Judge ${index + 1}`;
+                row.querySelector('label').textContent = `Judge ${index + 1} Name`;
             });
         }
 
         function addJudgeRow() {
             const row = document.createElement('div');
-            row.className = 'd-flex gap-2 mb-3 judge-row';
+            row.className = 'row g-2 mb-3 judge-row align-items-end';
             row.innerHTML = `
-                <div class="flex-grow-1">
-                    <label class="form-label text-light">Judge</label>
+                <div class="col-md-5">
+                    <label class="form-label text-light">Judge Name</label>
                     <input type="text" name="judge_name[]" class="form-control" placeholder="Enter judge name">
                 </div>
-                <button type="button" class="btn btn-outline-danger align-self-end" onclick="removeJudgeRow(this)">✕</button>`;
+                <div class="col-md-6">
+                    <label class="form-label text-light small">Judge Email</label>
+                    <input type="email" name="judge_email[]" class="form-control" placeholder="judge@example.com">
+                </div>
+                <div class="col-md-1">
+                    <button type="button" class="btn btn-outline-danger w-100" onclick="removeJudgeRow(this)">✕</button>
+                </div>`;
             document.getElementById('judgeRows').appendChild(row);
             refreshJudgeRows();
         }
@@ -225,16 +256,21 @@
         }
 
         function addCriteriaRow() {
+            const nextPrio = document.querySelectorAll('.criteria-row').length + 1;
             const row = document.createElement('div');
             row.className = 'row g-2 mb-3 criteria-row align-items-end';
             row.innerHTML = `
-                <div class="col-7">
+                <div class="col-5">
                     <label class="form-label text-light">Criterion</label>
                     <input type="text" name="criteria_name[]" class="form-control" placeholder="e.g. Presentation">
                 </div>
                 <div class="col-3">
-                    <label class="form-label text-light">Max Marks</label>
+                    <label class="form-label text-light small">Max Marks</label>
                     <input type="number" name="criteria_max_marks[]" class="form-control" value="20" min="1" step="0.5">
+                </div>
+                <div class="col-2">
+                    <label class="form-label text-light small">Priority</label>
+                    <input type="number" name="criteria_priority[]" class="form-control" value="${nextPrio}" min="1" title="1 = Highest Priority">
                 </div>
                 <div class="col-2">
                     <button type="button" class="btn btn-outline-danger w-100" onclick="removeCriteriaRow(this)">✕</button>

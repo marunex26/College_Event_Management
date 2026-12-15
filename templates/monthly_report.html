@@ -51,13 +51,20 @@
             <a href="{{ url_for('dept_rep_dashboard' if session.get('user_role') == 'dept_rep' else 'admin_dashboard') }}"
                class="btn btn-outline-secondary btn-sm">← Back to Dashboard</a>
 
-            <form method="GET" action="{{ url_for('staff_monthly_report') }}" class="d-flex align-items-center gap-2">
-                <input type="month" name="month" class="form-control form-control-sm" value="{{ selected_month }}" required>
-                <button type="submit" class="btn btn-outline-primary btn-sm">Filter Month</button>
+            <form method="GET" action="{{ url_for('staff_monthly_report') }}" class="d-flex align-items-center flex-wrap gap-2">
+                <select name="range_type" id="repRangeType" class="form-select form-select-sm" style="width: auto;" onchange="toggleReportRangeInputs()">
+                    <option value="month" {% if range_type == 'month' %}selected{% endif %}>Complete Month</option>
+                    <option value="custom" {% if range_type == 'custom' %}selected{% endif %}>From Date → To Date</option>
+                    <option value="all" {% if range_type == 'all' %}selected{% endif %}>Any Time (All Events)</option>
+                </select>
+                <input type="month" name="month" id="repMonthInp" class="form-control form-control-sm {% if range_type != 'month' %}d-none{% endif %}" value="{{ selected_month }}" style="width: 150px;">
+                <input type="date" name="start_date" id="repStartInp" class="form-control form-control-sm {% if range_type != 'custom' %}d-none{% endif %}" value="{{ start_date }}" style="width: 140px;" title="From Date">
+                <input type="date" name="end_date" id="repEndInp" class="form-control form-control-sm {% if range_type != 'custom' %}d-none{% endif %}" value="{{ end_date }}" style="width: 140px;" title="To Date">
+                <button type="submit" class="btn btn-outline-primary btn-sm">Generate</button>
             </form>
 
             <div class="d-flex gap-2">
-                <a href="{{ url_for('staff_monthly_report', month=selected_month, format='csv') }}" class="btn btn-outline-success btn-sm">📥 Download CSV</a>
+                <a href="{{ url_for('staff_monthly_report', range_type=range_type, month=selected_month, start_date=start_date, end_date=end_date, format='csv') }}" class="btn btn-outline-success btn-sm">📥 Download CSV</a>
                 <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">🖨️ Print / Save PDF</button>
             </div>
         </div>
@@ -111,30 +118,48 @@
 
                     {% if regs %}
                     <div class="table-responsive">
-                        <table class="table table-bordered table-sm mb-0 small">
+                        <table class="table table-bordered table-sm mb-0 small align-middle">
                             <thead class="table-light">
                                 <tr>
-                                    <th>#</th>
-                                    <th>Participant / Lead</th>
-                                    <th>USN</th>
+                                    <th>S.No</th>
+                                    {% if item.is_team_event %}
                                     <th>Team Name</th>
-                                    <th>Team Members</th>
+                                    <th>Team Members (Name &amp; USN)</th>
+                                    {% else %}
+                                    <th>Participant Name</th>
+                                    <th>USN</th>
+                                    {% endif %}
+                                    <th class="text-center">Total Marks</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for r in regs %}
                                 <tr>
                                     <td>{{ loop.index }}</td>
-                                    <td>{{ r.participant_name or r.student_name }}</td>
-                                    <td><code>{{ r.participant_usn or r.student_usn or '—' }}</code></td>
-                                    <td>{{ r.team_name or 'Solo' }}</td>
+                                    {% if item.is_team_event %}
                                     <td>
-                                        {% if r.team_members %}
-                                            {% for tm in r.team_members %}{{ tm.name }} ({{ tm.usn }}){% if not loop.last %}, {% endif %}{% endfor %}
+                                        {% if r.team_name %}
+                                            <strong>{{ r.team_name }}</strong>
+                                        {% elif r.is_team %}
+                                            <strong>Team</strong>
                                         {% else %}
-                                            —
+                                            Solo
                                         {% endif %}
                                     </td>
+                                    <td>
+                                        {% if r.members_list %}
+                                            {% for m in r.members_list %}
+                                                <div>{{ m.name }}{% if m.usn %} (<code>{{ m.usn }}</code>){% endif %}</div>
+                                            {% endfor %}
+                                        {% else %}
+                                            {{ r.participant_name or r.student_name }}{% if r.participant_usn or r.student_usn %} (<code>{{ r.participant_usn or r.student_usn }}</code>){% endif %}
+                                        {% endif %}
+                                    </td>
+                                    {% else %}
+                                    <td>{{ r.participant_name or r.student_name }}</td>
+                                    <td><code>{{ r.participant_usn or r.student_usn or '—' }}</code></td>
+                                    {% endif %}
+                                    <td class="text-center fw-bold">{{ r.total_marks if r.total_marks is not none else '—' }}</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
@@ -159,5 +184,13 @@
             </div>
         </div>
     </div>
+    <script>
+        function toggleReportRangeInputs() {
+            const rt = document.getElementById('repRangeType').value;
+            document.getElementById('repMonthInp').classList.toggle('d-none', rt !== 'month');
+            document.getElementById('repStartInp').classList.toggle('d-none', rt !== 'custom');
+            document.getElementById('repEndInp').classList.toggle('d-none', rt !== 'custom');
+        }
+    </script>
 </body>
 </html>

@@ -113,34 +113,50 @@
             <p class="text-muted">Results not published yet.</p>
             {% endif %}
 
-            <div class="section-title">Students Participated ({{ registrations|length }})</div>
+            <div class="section-title">Participants &amp; Marks</div>
             {% if registrations %}
             <table class="table table-bordered table-striped table-sm align-middle">
                 <thead class="table-light">
                     <tr>
-                        <th>#</th>
-                        <th>Participant / Lead</th>
-                        <th>USN</th>
+                        <th>S.No</th>
+                        {% if is_team_event %}
                         <th>Team Name</th>
-                        <th>Team Members</th>
-                        <th>Email</th>
+                        <th>Team Members (Name &amp; USN)</th>
+                        {% else %}
+                        <th>Participant Name</th>
+                        <th>USN</th>
+                        {% endif %}
+                        <th class="text-center">Total Marks</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for r in registrations %}
                     <tr>
                         <td>{{ loop.index }}</td>
-                        <td>{{ r.participant_name or r.student_name }}</td>
-                        <td><code>{{ r.participant_usn or r.student_usn or '—' }}</code></td>
-                        <td>{{ r.team_name or 'Solo' }}</td>
+                        {% if is_team_event %}
                         <td>
-                            {% if r.team_members %}
-                                {% for tm in r.team_members %}{{ tm.name }} ({{ tm.usn }}){% if not loop.last %}, {% endif %}{% endfor %}
+                            {% if r.team_name %}
+                                <strong>{{ r.team_name }}</strong>
+                            {% elif r.is_team %}
+                                <strong>Team</strong>
                             {% else %}
-                                —
+                                Solo
                             {% endif %}
                         </td>
-                        <td>{{ r.student_email or '—' }}</td>
+                        <td>
+                            {% if r.members_list %}
+                                {% for m in r.members_list %}
+                                    <div>{{ m.name }}{% if m.usn %} (<code>{{ m.usn }}</code>){% endif %}</div>
+                                {% endfor %}
+                            {% else %}
+                                {{ r.participant_name or r.student_name }}{% if r.participant_usn or r.student_usn %} (<code>{{ r.participant_usn or r.student_usn }}</code>){% endif %}
+                            {% endif %}
+                        </td>
+                        {% else %}
+                        <td>{{ r.participant_name or r.student_name }}</td>
+                        <td><code>{{ r.participant_usn or r.student_usn or '—' }}</code></td>
+                        {% endif %}
+                        <td class="text-center fw-bold">{{ r.total_marks if r.total_marks is not none else '—' }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -149,49 +165,21 @@
             <p class="text-muted">No student registrations recorded.</p>
             {% endif %}
 
-            <div class="section-title">Marks Given by Judges</div>
-            {% if marks_participants %}
-            <table class="table table-bordered table-sm align-middle">
-                <thead class="table-light">
-                    <tr>
-                        <th>Rank</th>
-                        <th>Participant</th>
-                        <th>USN</th>
-                        {% for jname in judge_names %}
-                        <th class="text-center">{{ jname }}</th>
-                        {% endfor %}
-                        <th class="text-center">Total Marks</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for p in marks_participants %}
-                    <tr>
-                        <td>#{{ loop.index }}</td>
-                        <td>{{ p.name }}</td>
-                        <td><code>{{ p.usn }}</code></td>
-                        {% set jscores = p.judge_scores or {} %}
-                        {% for jname in judge_names %}
-                        <td class="text-center">{{ jscores.get(jname) if jscores.get(jname) is not none else '—' }}</td>
-                        {% endfor %}
-                        <td class="text-center fw-bold">{{ p.total if p.total is not none else '—' }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-            {% else %}
-            <p class="text-muted">No judge marks recorded for this event.</p>
-            {% endif %}
-
             <div class="row text-center signature-row">
-                <div class="col-6">
+                <div class="col-4">
                     <div class="sig-line"></div>
                     <div class="fw-bold">Event Coordinator Signature</div>
-                    <div class="small text-muted">{{ event.coordinator_name or 'Coordinator' }}</div>
+                    
                 </div>
-                <div class="col-6">
+                <div class="col-4">
+                    <div class="sig-line"></div>
+                    <div class="fw-bold">Judge Signature</div>
+                    
+                </div>
+                <div class="col-4">
                     <div class="sig-line"></div>
                     <div class="fw-bold">Head of Department (HOD) Signature</div>
-                    <div class="small text-muted">{{ event.organizing_department or 'CSE' }} Department</div>
+                   
                 </div>
             </div>
         </div>
