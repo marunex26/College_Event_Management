@@ -22,7 +22,7 @@
 
             <div class="text-center mb-2">
                 <span class="badge rounded-pill px-3 py-2"
-                    style="background: rgba(163, 60, 255, 0.2); border: 1px solid #b753ff; color: #f1c2ff; font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 1px;">
+                    style="background: rgba(163, 60, 255, 0.2); border: 1px solid #b753ff; color: #f1c2ff; font-family: 'Poppins', sans-serif; font-size: 11px; letter-spacing: 1px;">
                     STUDENT PORTAL
                 </span>
             </div>
@@ -60,7 +60,7 @@
                 <label class="auth-label">Password</label>
                 <div class="password-wrapper position-relative">
                     <input type="password" name="password" id="password" class="form-control auth-input pe-5"
-                        placeholder="Create password (minimum 6 characters)" minlength="6" maxlength="128"
+                        placeholder="Create strong password (e.g. Camp@123)" minlength="6" maxlength="128"
                         autocomplete="new-password" required>
                     <button type="button" class="password-toggle-btn"
                         onclick="togglePasswordVisibility('password', this)" title="Show password"
@@ -75,8 +75,9 @@
                         </svg>
                     </button>
                 </div>
-
-                <!-- Confirm Password with Eye Toggle -->
+                <small class="d-block mt-1 mb-2" style="color: #d6c8eb; font-size: 12px;">
+                    Must be 6+ chars with at least 1 uppercase, 1 lowercase, 1 number, and 1 special character.
+                </small>
                 <label class="auth-label">Confirm Password</label>
                 <div class="password-wrapper position-relative">
                     <input type="password" name="confirm_password" id="confirm_password"
@@ -194,8 +195,24 @@
                 return;
             }
 
-            if (pwd.length < 6) {
-                showPasswordError('Password must contain at least 6 characters.', false);
+            if (pwd.length < 6 || pwd.length > 128) {
+                showPasswordError('Password must be between 6 and 128 characters long.', false);
+                return;
+            }
+            if (!/[A-Z]/.test(pwd)) {
+                showPasswordError('Password must contain at least one uppercase letter (A-Z).', false);
+                return;
+            }
+            if (!/[a-z]/.test(pwd)) {
+                showPasswordError('Password must contain at least one lowercase letter (a-z).', false);
+                return;
+            }
+            if (!/[0-9]/.test(pwd)) {
+                showPasswordError('Password must contain at least one number (0-9).', false);
+                return;
+            }
+            if (!/[^A-Za-z0-9\s]/.test(pwd)) {
+                showPasswordError('Password must contain at least one special character (e.g. @, #, $, !, %).', false);
                 return;
             }
 

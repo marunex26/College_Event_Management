@@ -7,11 +7,11 @@
 
     <title>CampVerse | College Events Management System</title>
 
-    <!-- Futuristic Google Fonts -->
+    <!-- Google Fonts: Poppins -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
 
     <!-- Bootstrap -->
@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
-<body>
+<body class="home-page">
 <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-dark custom-navbar">
         <div class="container-fluid px-lg-5">
@@ -105,7 +105,7 @@
                             </button>
                             <div class="dropdown-menu dropdown-menu-end p-3 user-profile-dropdown-menu" aria-labelledby="userProfileDropdown" style="min-width: 270px; background: rgba(20, 10, 38, 0.97); border: 1px solid rgba(190, 100, 255, 0.45); border-radius: 16px; box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6); color: #fff;">
                                 <div class="pb-2 mb-2" style="border-bottom: 1px solid rgba(255,255,255,0.12);">
-                                    <div style="font-family: 'Orbitron', sans-serif; font-size: 14px; color: #f1c2ff;">{{ current_user.name }}</div>
+                                    <div style="font-family: 'Poppins', sans-serif; font-size: 14px; color: #f1c2ff;">{{ current_user.name }}</div>
                                     <span class="badge mt-1" style="background: rgba(163, 60, 255, 0.35); border: 1px solid rgba(190, 100, 255, 0.5); color: #f1c2ff; font-size: 11px;">{{ current_user.role_label }}</span>
                                 </div>
                                 <div style="font-size: 13px; color: #d6c8eb; line-height: 1.7;">
@@ -115,8 +115,8 @@
                                     {% if current_user.phone %}<div><strong>Phone:</strong> {{ current_user.phone }}</div>{% endif %}
                                 </div>
                                 <div class="d-grid gap-2 mt-3 pt-2" style="border-top: 1px solid rgba(255,255,255,0.12);">
-                                    <a href="{{ url_for('dashboard') }}" class="btn btn-sm text-white" style="background: linear-gradient(120deg, #a33cff, #8e48dc); border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">Dashboard</a>
-                                    <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-light" style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">Logout</a>
+                                    <a href="{{ url_for('dashboard') }}" class="btn btn-sm text-white" style="background: linear-gradient(120deg, #a33cff, #8e48dc); border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 12px;">Dashboard</a>
+                                    <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-light" style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 12px;">Logout</a>
                                 </div>
                             </div>
                         </div>
@@ -178,7 +178,7 @@
                     {% if user_role and current_user %}
                     <div class="p-3 mb-4 rounded-4 user-welcome-card" style="background: rgba(140, 45, 230, 0.16); border: 1px solid rgba(190, 100, 255, 0.4); max-width: 540px;">
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
-                            <span style="font-family: 'Orbitron', sans-serif; font-size: 15px; color: #f1c2ff;">
+                            <span style="font-family: 'Poppins', sans-serif; font-size: 15px; color: #f1c2ff;">
                                 👤 Welcome, {{ current_user.name }}
                             </span>
                             <span class="badge" style="background: rgba(163, 60, 255, 0.4); border: 1px solid rgba(241, 194, 255, 0.4); color: #fff; font-size: 11px;">
@@ -381,12 +381,12 @@
 
             <div class="d-flex flex-wrap justify-content-center gap-2 mb-4" id="homeCategoryPills">
                 <button type="button" class="btn btn-sm px-3 py-2 home-cat-pill active" data-category="ALL" onclick="filterHomeEvents('ALL', false)"
-                    style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 12px; background: linear-gradient(120deg, #a33cff, #8e48dc); color: #fff; border: 1px solid rgba(190,100,255,0.6);">
+                    style="border-radius: 25px; font-family: 'Poppins', sans-serif; font-size: 12px; background: linear-gradient(120deg, #a33cff, #8e48dc); color: #fff; border: 1px solid rgba(190,100,255,0.6);">
                     All Events
                 </button>
                 {% for cat in ['Technical', 'Non-Technical', 'Cultural', 'Sports', 'Gaming', 'Workshop'] %}
                 <button type="button" class="btn btn-sm px-3 py-2 home-cat-pill" data-category="{{ cat }}" onclick="filterHomeEvents('{{ cat }}', false)"
-                    style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 12px; background: rgba(255,255,255,0.08); color: #e2d4f0; border: 1px solid rgba(190,100,255,0.35);">
+                    style="border-radius: 25px; font-family: 'Poppins', sans-serif; font-size: 12px; background: rgba(255,255,255,0.08); color: #e2d4f0; border: 1px solid rgba(190,100,255,0.35);">
                     {{ cat }}
                 </button>
                 {% endfor %}
@@ -395,7 +395,7 @@
             <div class="mt-3">
                 <div class="text-center mb-4">
                     <span class="hero-tag" id="homeEventsFilterBadge">✦ ALL CAMPUS EVENTS &amp; RECENT HIGHLIGHTS</span>
-                    <h3 style="font-family: 'Orbitron', sans-serif; font-size: 26px; color: #fff; margin-top: 10px;">
+                    <h3 style="font-family: 'Poppins', sans-serif; font-size: 26px; color: #fff; margin-top: 10px;">
                         Available &amp; Recently Completed Events (Last 7 Days)
                     </h3>
                 </div>
@@ -437,22 +437,22 @@
 
                                 {% if user_role in ['admin', 'dept_rep', 'coordinator'] %}
                                     <a href="{{ url_for('dashboard') }}" class="btn btn-primary w-100"
-                                        style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 13px; padding: 10px; background: linear-gradient(120deg, #a33cff, #8e48dc); border: none;">
+                                        style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 13px; padding: 10px; background: linear-gradient(120deg, #a33cff, #8e48dc); border: none;">
                                         {% if event.is_completed or event.status == 'completed' %}View Details &amp; Results →{% else %}View &amp; Modify →{% endif %}
                                     </a>
                                 {% elif user_role == 'student' and event.is_registered and not (event.is_completed or event.status == 'completed') %}
                                     <a href="{{ url_for('student_dashboard') }}" class="btn btn-success w-100"
-                                        style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 13px; padding: 10px;">
+                                        style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 13px; padding: 10px;">
                                         ✅ Registered
                                     </a>
                                 {% elif user_role %}
                                     <a href="{{ url_for('dashboard') }}" class="btn btn-primary w-100"
-                                        style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 13px; padding: 10px; background: linear-gradient(120deg, #a33cff, #8e48dc); border: none;">
+                                        style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 13px; padding: 10px; background: linear-gradient(120deg, #a33cff, #8e48dc); border: none;">
                                         {% if event.is_completed or event.status == 'completed' %}View Results →{% else %}Register →{% endif %}
                                     </a>
                                 {% else %}
                                     <a href="{{ url_for('login') }}" class="btn btn-primary w-100"
-                                        style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 13px; padding: 10px; background: linear-gradient(120deg, #a33cff, #8e48dc); border: none;">
+                                        style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 13px; padding: 10px; background: linear-gradient(120deg, #a33cff, #8e48dc); border: none;">
                                         {% if event.is_completed or event.status == 'completed' %}View Results →{% else %}Register →{% endif %}
                                     </a>
                                 {% endif %}
@@ -465,7 +465,7 @@
 
                 <div id="noMatchingHomeEvents" class="text-center py-4 mt-3" style="display: {% if approved_events %}none{% else %}block{% endif %};">
                     <div class="p-4 rounded-4 mx-auto" style="max-width: 520px; background: rgba(255,255,255,0.04); border: 1px dashed rgba(190,100,255,0.4);">
-                        <h5 style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">No Events Found</h5>
+                        <h5 style="font-family: 'Poppins', sans-serif; color: #f1c2ff;">No Events Found</h5>
                         <p class="mb-2" style="color: #c9b4db; font-size: 14px;">There are currently no events available under this category.</p>
                         <button type="button" class="btn btn-sm btn-outline-light" style="border-radius: 20px;" onclick="filterHomeEvents('ALL', false)">Show All Events</button>
                     </div>

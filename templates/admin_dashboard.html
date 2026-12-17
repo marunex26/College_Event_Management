@@ -7,7 +7,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
@@ -18,7 +18,7 @@
                         linear-gradient(135deg, #0a0314, #150624, #080012);
             min-height: 100vh;
             color: white;
-            font-family: 'Rajdhani', sans-serif;
+            font-family: 'Poppins', sans-serif;
         }
         .dash-card {
             background: linear-gradient(145deg, #1b0a2e, #10061d);
@@ -35,7 +35,7 @@
             text-align: center;
         }
         .stat-number {
-            font-family: 'Orbitron', sans-serif;
+            font-family: 'Poppins', sans-serif;
             font-size: 28px;
             font-weight: 800;
             color: #f1c2ff;
@@ -70,7 +70,7 @@
             color: #d8b4fe;
             border: none;
             border-bottom: 3px solid transparent;
-            font-family: 'Orbitron', sans-serif;
+            font-family: 'Poppins', sans-serif;
             font-size: 14px;
             letter-spacing: 1px;
             padding: 12px 20px;
@@ -119,23 +119,23 @@
 
             <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
                 <span class="badge rounded-pill px-3 py-2"
-                      style="background: rgba(220, 53, 69, 0.25); border: 1px solid #dc3545; color: #ff99a4; font-family: 'Orbitron', sans-serif;">
+                      style="background: rgba(220, 53, 69, 0.25); border: 1px solid #dc3545; color: #ff99a4; font-family: 'Poppins', sans-serif;">
                     🛡️ Administrator: {{ session.get('user_name') }}
                 </span>
                 <button type="button" class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#adminChangeSecretCodeModal"
-                        style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                        style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 12px;">
                     🔑 Change Secret Passcode
                 </button>
                 <button type="button" id="themeToggleBtn" class="btn btn-outline-light btn-sm" onclick="toggleCampVerseTheme()"
-                        style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                        style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 12px;">
                     ☀️ Light
                 </button>
                 <a href="{{ url_for('home') }}" class="btn btn-outline-light btn-sm"
-                   style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                   style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 12px;">
                     ← Back to Home
                 </a>
                 <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm"
-                   style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                   style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 12px;">
                     Logout
                 </a>
             </div>
@@ -160,7 +160,7 @@
         <!-- Welcome Header -->
         <div class="row align-items-center mb-4">
             <div class="col-lg-8">
-                <h1 style="font-family: 'Orbitron', sans-serif; font-size: 30px; font-weight: 800; color: #fff;">
+                <h1 style="font-family: 'Poppins', sans-serif; font-size: 30px; font-weight: 800; color: #fff;">
                     Administrator Control Center
                 </h1>
                 <p style="color: #d2bde4; font-size: 17px; margin-bottom: 0;">
@@ -201,7 +201,7 @@
         <div class="dash-card mb-4">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
                 <div>
-                    <h6 class="mb-1" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">📅 Monthly Event Report (All Departments)</h6>
+                    <h6 class="mb-1" style="font-family: 'Poppins', sans-serif; color: #f1c2ff;">📅 Monthly Event Report (All Departments)</h6>
                     <small class="text-muted">Select any month (e.g. December) to generate a complete detailed report of all events conducted in that month.</small>
                 </div>
                 <form method="GET" action="{{ url_for('staff_monthly_report') }}" id="adminReportForm" class="report-picker-wrap">
@@ -210,7 +210,7 @@
                         <option value="custom">From Date → To Date</option>
                         <option value="all">Any Time (All)</option>
                     </select>
-                    <button type="submit" class="btn btn-warning btn-sm text-dark fw-bold px-3" style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 11px; white-space: nowrap;">
+                    <button type="submit" class="btn btn-warning btn-sm text-dark fw-bold px-3" style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 11px; white-space: nowrap;">
                         📄 Generate Report
                     </button>
                     <div id="adminReportPopover" class="report-picker-popover d-none">
@@ -230,7 +230,7 @@
                         </div>
                         <div id="adminReportError" class="text-danger small mt-2 d-none"></div>
                         <div class="d-flex justify-content-end mt-2">
-                            <button type="button" id="adminReportOkBtn" class="btn btn-sm btn-primary px-3" style="border-radius: 12px; font-family: 'Orbitron', sans-serif; font-size: 11px;">OK</button>
+                            <button type="button" id="adminReportOkBtn" class="btn btn-sm btn-primary px-3" style="border-radius: 12px; font-family: 'Poppins', sans-serif; font-size: 11px;">OK</button>
                         </div>
                     </div>
                 </form>
@@ -307,7 +307,7 @@
                     <div class="table-responsive">
                         <table class="table table-dark table-hover align-middle mb-0" id="adminEventsTable" style="background: transparent;">
                             <thead>
-                                <tr style="border-bottom: 2px solid rgba(190, 110, 255, 0.4); font-family: 'Orbitron', sans-serif; font-size: 13px; color: #e5b3ff;">
+                                <tr style="border-bottom: 2px solid rgba(190, 110, 255, 0.4); font-family: 'Poppins', sans-serif; font-size: 13px; color: #e5b3ff;">
                                     <th>Event Title & ID</th>
                                     <th>Dept & Scope</th>
                                     <th>Category</th>
@@ -410,7 +410,7 @@
                                     <div class="modal-dialog modal-dialog-centered modal-lg">
                                         <div class="modal-content" style="background: linear-gradient(145deg, #1b0a2e, #10061d); border: 1px solid #b753ff; color: white; border-radius: 20px;">
                                             <div class="modal-header border-bottom border-secondary">
-                                                <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">
+                                                <h5 class="modal-title" style="font-family: 'Poppins', sans-serif; color: #f1c2ff;">
                                                     🎪 {{ event.title }}
                                                 </h5>
                                                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -433,11 +433,11 @@
                                                     </div>
                                                 </div>
 
-                                                <h6 style="font-family: 'Orbitron', sans-serif; color: #ffd700; margin-top: 12px;">Description</h6>
+                                                <h6 style="font-family: 'Poppins', sans-serif; color: #ffd700; margin-top: 12px;">Description</h6>
                                                 <p style="color: #d1bddf; white-space: pre-line;">{{ event.description }}</p>
 
                                                 {% if event.custom_fields %}
-                                                <h6 style="font-family: 'Orbitron', sans-serif; color: #6edff6; margin-top: 12px;">Custom Event Boxes</h6>
+                                                <h6 style="font-family: 'Poppins', sans-serif; color: #6edff6; margin-top: 12px;">Custom Event Boxes</h6>
                                                 <div class="p-2 rounded mb-3" style="background: rgba(255,255,255,0.05);">
                                                     {% for cf in event.custom_fields %}
                                                     <div><strong>{{ cf.label }}:</strong> {{ cf.value or cf.reference }}</div>
@@ -446,7 +446,7 @@
                                                 {% endif %}
 
                                                 {% if event.status == 'completed' or event.results_announced or event.results %}
-                                                <h6 style="font-family: 'Orbitron', sans-serif; color: #ffd700; margin-top: 16px;">🏆 Event Results</h6>
+                                                <h6 style="font-family: 'Poppins', sans-serif; color: #ffd700; margin-top: 16px;">🏆 Event Results</h6>
                                                 {% if event.results and (event.results.winner or event.results_announced) %}
                                                 <div class="p-3 rounded" style="background: rgba(255, 215, 0, 0.1); border: 1px dashed rgba(255, 215, 0, 0.4);">
                                                     <div>🥇 <strong>1st Place:</strong> {{ event.results.winner }} {% if event.results.winner_usn %}({{ event.results.winner_usn }}){% endif %}</div>
@@ -490,7 +490,7 @@
             <!-- TAB 2: PENDING APPROVAL REQUESTS -->
             <div class="tab-pane fade" id="pending-pane" role="tabpanel">
                 <div class="dash-card mb-4" style="border-color: rgba(255, 193, 7, 0.5);">
-                    <h3 style="font-family: 'Orbitron', sans-serif; font-size: 21px; font-weight: 700; color: #ffe680; margin-bottom: 16px;">
+                    <h3 style="font-family: 'Poppins', sans-serif; font-size: 21px; font-weight: 700; color: #ffe680; margin-bottom: 16px;">
                         ⏳ Pending Approval Requests ({{ pending_events|length }})
                     </h3>
 
@@ -534,10 +534,10 @@
                                     <div class="row align-items-center">
                                         <div class="col-lg-8">
                                             <div class="d-flex align-items-center gap-2 mb-2">
-                                                <span class="badge bg-warning text-dark" style="font-family: 'Orbitron', sans-serif; font-size: 11px;">
+                                                <span class="badge bg-warning text-dark" style="font-family: 'Poppins', sans-serif; font-size: 11px;">
                                                     AWAITING ACCEPTANCE
                                                 </span>
-                                                <span class="badge bg-primary" style="font-family: 'Orbitron', sans-serif; font-size: 11px;">
+                                                <span class="badge bg-primary" style="font-family: 'Poppins', sans-serif; font-size: 11px;">
                                                     {{ event.organizing_department or 'CSE' }} • {{ event.category }}
                                                 </span>
                                                 <small class="text-light opacity-75">
@@ -545,7 +545,7 @@
                                                 </small>
                                             </div>
 
-                                            <h4 style="font-family: 'Orbitron', sans-serif; font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 8px;">
+                                            <h4 style="font-family: 'Poppins', sans-serif; font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 8px;">
                                                 {{ event.title }}
                                             </h4>
 
@@ -564,13 +564,13 @@
                                         <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
                                             <div class="d-flex flex-column flex-sm-row justify-content-lg-end gap-2">
                                                 <form method="POST" action="{{ url_for('admin_approve_event', event_id=event._id) }}">
-                                                    <button type="submit" class="btn btn-success px-4 py-2 w-100" style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 600;">
+                                                    <button type="submit" class="btn btn-success px-4 py-2 w-100" style="border-radius: 25px; font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 600;">
                                                         ✓ Accept & Publish
                                                     </button>
                                                 </form>
 
                                                 <form method="POST" action="{{ url_for('admin_reject_event', event_id=event._id) }}" onsubmit="return campVerseConfirmSubmit(this, 'Reject this event?', { title: 'Reject Event?', confirmText: 'Yes, Reject' });">
-                                                    <button type="submit" class="btn btn-outline-danger px-3 py-2 w-100" style="border-radius: 25px; font-family: 'Orbitron', sans-serif; font-size: 13px;">
+                                                    <button type="submit" class="btn btn-outline-danger px-3 py-2 w-100" style="border-radius: 25px; font-family: 'Poppins', sans-serif; font-size: 13px;">
                                                         ✕ Reject
                                                     </button>
                                                 </form>
@@ -599,18 +599,18 @@
             <div class="tab-pane fade" id="students-pane" role="tabpanel">
                 <div class="dash-card">
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                        <h3 style="font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 0;">
+                        <h3 style="font-family: 'Poppins', sans-serif; font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 0;">
                             🎓 Verified Student Directory ({{ students|length }})
                         </h3>
                         <div class="d-flex gap-2 flex-wrap">
                             <button type="button" class="btn btn-warning btn-sm text-dark fw-bold px-3"
                                     data-bs-toggle="modal" data-bs-target="#addStudentModal"
-                                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 11px;">
+                                    style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 11px;">
                                 ➕ Add New Student
                             </button>
                             <button type="button" id="bulkDeleteStudentsBtn" class="btn btn-outline-danger btn-sm px-3"
                                     onclick="submitBulkDeleteStudents()"
-                                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 11px;">
+                                    style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 11px;">
                                 🗑️ Delete Selected (<span id="selectedStudentsCount">0</span>)
                             </button>
                         </div>
@@ -642,7 +642,7 @@
                     <div class="table-responsive">
                         <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
                             <thead>
-                                <tr style="border-bottom: 1px solid rgba(190, 100, 255, 0.3); color: #d6beeb; font-family: 'Orbitron', sans-serif; font-size: 13px;">
+                                <tr style="border-bottom: 1px solid rgba(190, 100, 255, 0.3); color: #d6beeb; font-family: 'Poppins', sans-serif; font-size: 13px;">
                                     <th style="width: 36px;">
                                         <input type="checkbox" class="form-check-input" id="selectAllStudents" onchange="toggleSelectAllStudents(this)" title="Select All Visible">
                                     </th>
@@ -665,12 +665,12 @@
                                         <input type="checkbox" class="form-check-input student-select-chk" name="student_ids[]" value="{{ s._id }}" onchange="updateSelectedStudentsCount()">
                                     </td>
                                     <td><strong style="color: #fff;">{{ s.name }}</strong></td>
-                                    <td><span style="font-family: 'Orbitron', sans-serif; color: #a3e635;">{{ s.usn or '—' }}</span></td>
+                                    <td><span style="font-family: 'Poppins', sans-serif; color: #a3e635;">{{ s.usn or '—' }}</span></td>
                                     <td><span class="badge bg-primary">{{ s.department or 'CSE' }}</span></td>
                                     <td>{{ s.email }}</td>
                                     <td>{{ s.phone }}</td>
                                     <td>
-                                        <span class="badge bg-success" style="font-family: 'Orbitron', sans-serif; font-size: 11px;">
+                                        <span class="badge bg-success" style="font-family: 'Poppins', sans-serif; font-size: 11px;">
                                             VERIFIED STUDENT ✓
                                         </span>
                                     </td>
@@ -710,7 +710,7 @@
                         <div class="modal-dialog modal-dialog-centered">
                             <div class="modal-content" style="background: #18082b; border: 1px solid #b753ff; color: #fff; border-radius: 18px;">
                                 <div class="modal-header border-0">
-                                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">
+                                    <h5 class="modal-title" style="font-family: 'Poppins', sans-serif; color: #f1c2ff;">
                                         ✏️ Modify Student Details
                                     </h5>
                                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -765,12 +765,12 @@
             <div class="tab-pane fade" id="staff-pane" role="tabpanel">
                 <div class="dash-card">
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                        <h3 style="font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 0;">
+                        <h3 style="font-family: 'Poppins', sans-serif; font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 0;">
                             🛡️ Staff Directory — Admin &amp; Department Representatives ({{ staff_members|length }})
                         </h3>
                         <button type="button" class="btn btn-warning btn-sm text-dark fw-bold px-3"
                                 data-bs-toggle="modal" data-bs-target="#addDeptRepModal"
-                                style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 11px;">
+                                style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 11px;">
                             ➕ Add Dept Representative
                         </button>
                     </div>
@@ -811,7 +811,7 @@
                     <div class="table-responsive">
                         <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
                             <thead>
-                                <tr style="border-bottom: 1px solid rgba(190, 100, 255, 0.3); color: #d6beeb; font-family: 'Orbitron', sans-serif; font-size: 13px;">
+                                <tr style="border-bottom: 1px solid rgba(190, 100, 255, 0.3); color: #d6beeb; font-family: 'Poppins', sans-serif; font-size: 13px;">
                                     <th>NAME</th>
                                     <th>ROLE</th>
                                     <th>DEPARTMENT</th>
@@ -870,7 +870,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content" style="background: linear-gradient(145deg, #1b0a2e, #10061d); border: 1px solid #dc3545; color: white; border-radius: 20px;">
                 <div class="modal-header" style="border-bottom: 1px solid rgba(220, 53, 69, 0.4);">
-                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; font-weight: 700; color: #ff99a4;">
+                    <h5 class="modal-title" style="font-family: 'Poppins', sans-serif; font-weight: 700; color: #ff99a4;">
                         🔑 Change Administrator Secret Passcode
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -895,7 +895,7 @@
                     </div>
                     <div class="modal-footer" style="border-top: 1px solid rgba(220, 53, 69, 0.4);">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-danger px-4" style="font-family: 'Orbitron', sans-serif; font-weight: 700;">
+                        <button type="submit" class="btn btn-danger px-4" style="font-family: 'Poppins', sans-serif; font-weight: 700;">
                             Update Admin Passcode
                         </button>
                     </div>
@@ -909,7 +909,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content" style="background: #18082b; border: 1px solid #b753ff; color: #fff; border-radius: 18px;">
                 <div class="modal-header border-bottom border-secondary">
-                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">
+                    <h5 class="modal-title" style="font-family: 'Poppins', sans-serif; color: #f1c2ff;">
                         ➕ Add New Student / Lateral Entry
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -959,7 +959,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content" style="background: #18082b; border: 1px solid #b753ff; color: #fff; border-radius: 18px;">
                 <div class="modal-header border-bottom border-secondary">
-                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">
+                    <h5 class="modal-title" style="font-family: 'Poppins', sans-serif; color: #f1c2ff;">
                         ➕ Add Department Representative
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>

@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -21,7 +21,7 @@
                 linear-gradient(135deg, #0a0314, #150624, #080012);
             min-height: 100vh;
             color: white;
-            font-family: 'Rajdhani', sans-serif;
+            font-family: 'Poppins', sans-serif;
         }
 
         .dash-card {
@@ -41,7 +41,7 @@
         }
 
         .stat-number {
-            font-family: 'Orbitron', sans-serif;
+            font-family: 'Poppins', sans-serif;
             font-size: 28px;
             font-weight: 800;
             color: #f1c2ff;
@@ -106,7 +106,7 @@
             color: #d8b4fe;
             border: none;
             border-bottom: 3px solid transparent;
-            font-family: 'Orbitron', sans-serif;
+            font-family: 'Poppins', sans-serif;
             font-size: 14px;
             letter-spacing: 1px;
             padding: 12px 20px;
@@ -125,7 +125,7 @@
             font-size: 11px;
             border-radius: 12px;
             padding: 3px 8px;
-            font-family: 'Orbitron', sans-serif;
+            font-family: 'Poppins', sans-serif;
         }
 
         .locked-pill {
@@ -135,7 +135,7 @@
             font-size: 11px;
             border-radius: 12px;
             padding: 3px 8px;
-            font-family: 'Orbitron', sans-serif;
+            font-family: 'Poppins', sans-serif;
         }
     </style>
 </head>
@@ -178,24 +178,24 @@
 
             <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
                 <span class="badge rounded-pill px-3 py-2"
-                    style="background: rgba(255, 193, 7, 0.2); border: 1px solid #ffc107; color: #ffe699; font-family: 'Orbitron', sans-serif;">
+                    style="background: rgba(255, 193, 7, 0.2); border: 1px solid #ffc107; color: #ffe699; font-family: 'Poppins', sans-serif;">
                     📋 Coordinator: {{ session.get('user_name') }}
                 </span>
                 <button type="button" class="btn btn-outline-warning btn-sm" data-bs-toggle="modal"
                     data-bs-target="#changeSecretCodeModal"
-                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                    style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 12px;">
                     🔑 Change Secret Passcode
                 </button>
                 <button type="button" id="themeToggleBtn" class="btn btn-outline-light btn-sm" onclick="toggleCampVerseTheme()"
-                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                    style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 12px;">
                     ☀️ Light
                 </button>
                 <a href="{{ url_for('home') }}" class="btn btn-outline-light btn-sm"
-                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                    style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 12px;">
                     ← Back to Home
                 </a>
                 <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm"
-                    style="border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 12px;">
+                    style="border-radius: 20px; font-family: 'Poppins', sans-serif; font-size: 12px;">
                     Logout
                 </a>
             </div>
@@ -223,7 +223,7 @@
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
             <div>
                 <h1
-                    style="font-family: 'Orbitron', sans-serif; font-size: 30px; font-weight: 800; color: #fff; margin-bottom: 4px;">
+                    style="font-family: 'Poppins', sans-serif; font-size: 30px; font-weight: 800; color: #fff; margin-bottom: 4px;">
                     Event Coordinator Center
                 </h1>
                 <p style="color: #d2bde4; font-size: 17px; margin-bottom: 0;">
@@ -324,7 +324,7 @@
                             style="background: transparent;">
                             <thead>
                                 <tr
-                                    style="border-bottom: 2px solid rgba(190, 110, 255, 0.4); font-family: 'Orbitron', sans-serif; font-size: 13px; color: #e5b3ff;">
+                                    style="border-bottom: 2px solid rgba(190, 110, 255, 0.4); font-family: 'Poppins', sans-serif; font-size: 13px; color: #e5b3ff;">
                                     <th>Event Title & ID</th>
                                     <th>Organizing Dept & Scope</th>
                                     <th>Date & Venue</th>
@@ -369,14 +369,14 @@
                                     <td>
                                         {% if event.status == 'approved' %}
                                         <span class="badge bg-success"
-                                            style="font-family: 'Orbitron', sans-serif; font-size: 11px;">APPROVED &
+                                            style="font-family: 'Poppins', sans-serif; font-size: 11px;">APPROVED &
                                             LIVE ✓</span>
                                         {% elif event.status == 'rejected' %}
                                         <span class="badge bg-danger"
-                                            style="font-family: 'Orbitron', sans-serif; font-size: 11px;">REJECTED</span>
+                                            style="font-family: 'Poppins', sans-serif; font-size: 11px;">REJECTED</span>
                                         {% else %}
                                         <span class="badge bg-warning text-dark"
-                                            style="font-family: 'Orbitron', sans-serif; font-size: 11px;">PENDING ADMIN
+                                            style="font-family: 'Poppins', sans-serif; font-size: 11px;">PENDING ADMIN
                                             ⏳</span>
                                         {% endif %}
                                     </td>
@@ -481,7 +481,7 @@
                 <!-- Completed Events Table -->
                 <div class="dash-card">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h4 style="font-family: 'Orbitron', sans-serif; font-size: 18px; color: #6edff6; margin: 0;">
+                        <h4 style="font-family: 'Poppins', sans-serif; font-size: 18px; color: #6edff6; margin: 0;">
                             📜 Read-Only Completed Event Records
                         </h4>
                         <span class="badge bg-secondary">Archived & Locked</span>
@@ -492,7 +492,7 @@
                             style="background: transparent;">
                             <thead>
                                 <tr
-                                    style="border-bottom: 2px solid rgba(190, 110, 255, 0.4); font-family: 'Orbitron', sans-serif; font-size: 13px; color: #6edff6;">
+                                    style="border-bottom: 2px solid rgba(190, 110, 255, 0.4); font-family: 'Poppins', sans-serif; font-size: 13px; color: #6edff6;">
                                     <th>Event Title & ID</th>
                                     <th>Date & Venue</th>
                                     <th>Organizing Dept</th>
@@ -560,7 +560,7 @@
                                         <div class="modal-content">
                                             <div class="modal-header border-bottom border-secondary">
                                                 <h5 class="modal-title"
-                                                    style="font-family: 'Orbitron', sans-serif; color: #6edff6;">
+                                                    style="font-family: 'Poppins', sans-serif; color: #6edff6;">
                                                     📜 Completed Event Details: {{ event.title }}
                                                 </h5>
                                                 <button type="button" class="btn-close btn-close-white"
@@ -591,7 +591,7 @@
                                                 </div>
 
                                                 <h6
-                                                    style="font-family: 'Orbitron', sans-serif; color: #ffd700; margin-top: 16px;">
+                                                    style="font-family: 'Poppins', sans-serif; color: #ffd700; margin-top: 16px;">
                                                     🏆 Results Record</h6>
                                                 {% if event.results %}
                                                 <div class="p-3 rounded"
@@ -625,7 +625,7 @@
                                                 {% endif %}
 
                                                 <h6
-                                                    style="font-family: 'Orbitron', sans-serif; color: #cbb4de; margin-top: 20px;">
+                                                    style="font-family: 'Poppins', sans-serif; color: #cbb4de; margin-top: 20px;">
                                                     Activity History</h6>
                                                 <ul class="list-unstyled" style="font-size: 13px; color: #a491ba;">
                                                     {% for act in event.activity_log or [] %}
@@ -673,7 +673,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header border-bottom border-secondary">
-                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #ffd700;">
+                    <h5 class="modal-title" style="font-family: 'Poppins', sans-serif; color: #ffd700;">
                         🔑 Authenticate Event Security Key
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -689,7 +689,7 @@
                             <label class="form-label" style="color: #f1c2ff; font-weight: bold;">Security Key *</label>
                             <input type="text" id="verifySecurityKeyInput" class="form-control" name="security_key"
                                 placeholder="e.g. SEC-AB12CD" required autocomplete="off"
-                                style="font-family: 'Orbitron', monospace; letter-spacing: 2px; text-transform: uppercase;">
+                                style="font-family: 'Poppins', sans-serif; letter-spacing: 2px; text-transform: uppercase;">
                             <div class="form-text text-muted" style="font-size: 12px;">
                                 A security key alone never grants access without your logged-in coordinator identity.
                             </div>
@@ -712,7 +712,7 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header border-bottom border-secondary">
-                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #ffd700;">
+                    <h5 class="modal-title" style="font-family: 'Poppins', sans-serif; color: #ffd700;">
                         🏆 Event Results Management
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -730,7 +730,7 @@
                         <!-- 1st Place (Winner) -->
                         <div class="p-3 mb-3 rounded"
                             style="background: rgba(255, 215, 0, 0.1); border: 1px solid rgba(255, 215, 0, 0.35);">
-                            <h6 style="color: #ffd700; font-family: 'Orbitron', sans-serif; margin-bottom: 12px;">
+                            <h6 style="color: #ffd700; font-family: 'Poppins', sans-serif; margin-bottom: 12px;">
                                 🥇 1st Place (Winner) *
                             </h6>
                             <div class="row g-2">
@@ -752,7 +752,7 @@
                         <!-- 2nd Place (Runner-Up) -->
                         <div class="p-3 mb-3 rounded"
                             style="background: rgba(220, 220, 220, 0.08); border: 1px solid rgba(220, 220, 220, 0.25);">
-                            <h6 style="color: #e0e0e0; font-family: 'Orbitron', sans-serif; margin-bottom: 12px;">
+                            <h6 style="color: #e0e0e0; font-family: 'Poppins', sans-serif; margin-bottom: 12px;">
                                 🥈 2nd Place (1st Runner Up) *
                             </h6>
                             <div class="row g-2">
@@ -773,7 +773,7 @@
                         <!-- 3rd Place (Optional) -->
                         <div class="p-3 mb-3 rounded"
                             style="background: rgba(205, 127, 50, 0.08); border: 1px solid rgba(205, 127, 50, 0.25);">
-                            <h6 style="color: #cd7f32; font-family: 'Orbitron', sans-serif; margin-bottom: 12px;">
+                            <h6 style="color: #cd7f32; font-family: 'Poppins', sans-serif; margin-bottom: 12px;">
                                 🥉 3rd Place (2nd Runner Up - Optional)
                             </h6>
                             <div class="row g-2">
@@ -832,7 +832,7 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header border-bottom border-secondary">
-                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">
+                    <h5 class="modal-title" style="font-family: 'Poppins', sans-serif; color: #f1c2ff;">
                         ✨ Propose Campus Event
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -965,7 +965,7 @@
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
             <div class="modal-content">
                 <div class="modal-header border-bottom border-secondary">
-                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #ffd700;">
+                    <h5 class="modal-title" style="font-family: 'Poppins', sans-serif; color: #ffd700;">
                         ✏️ Edit Event Details
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -1056,7 +1056,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header border-bottom border-secondary">
-                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #ffd700;">
+                    <h5 class="modal-title" style="font-family: 'Poppins', sans-serif; color: #ffd700;">
                         🔑 Change Coordinator Secret Passcode
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -1388,7 +1388,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header border-bottom border-secondary">
-                    <h5 class="modal-title" style="font-family: 'Orbitron', sans-serif; color: #f1c2ff;">⚖️ Verify Judge Key</h5>
+                    <h5 class="modal-title" style="font-family: 'Poppins', sans-serif; color: #f1c2ff;">⚖️ Verify Judge Key</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <form onsubmit="submitJudgeKeyVerification(event)">
@@ -1396,7 +1396,7 @@
                     <div class="modal-body">
                         <p class="text-muted">Enter the Judge Secret Key for <strong id="judgeVerifyEventTitle" style="color:#fff;"></strong>.</p>
                         <input type="text" id="judgeVerifyKey" class="form-control" autocomplete="off" required
-                            style="font-family:'Orbitron', monospace; letter-spacing:2px; text-transform:uppercase;">
+                            style="font-family:'Poppins', sans-serif; letter-spacing:2px; text-transform:uppercase;">
                         <div id="judgeVerifyError" class="alert alert-danger mt-3 d-none"></div>
                     </div>
                     <div class="modal-footer border-top border-secondary">

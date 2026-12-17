@@ -970,6 +970,21 @@ def home():
     return render_template("index.html", approved_events=home_events[:12], user_role=user_role, current_user=current_user)
 
 
+def validate_strong_password(password):
+    """Validate that a password has 6-128 chars, 1 uppercase, 1 lowercase, 1 number, and 1 special character."""
+    if not password or len(password) < 6 or len(password) > 128:
+        return False, "Password must be between 6 and 128 characters long."
+    if not re.search(r"[A-Z]", password):
+        return False, "Password must contain at least one uppercase letter (A-Z)."
+    if not re.search(r"[a-z]", password):
+        return False, "Password must contain at least one lowercase letter (a-z)."
+    if not re.search(r"[0-9]", password):
+        return False, "Password must contain at least one number (0-9)."
+    if not re.search(r"[^A-Za-z0-9\s]", password):
+        return False, "Password must contain at least one special character (e.g. @, #, $, !, %)."
+    return True, None
+
+
 # Student registration (Public sign-up is for students only)
 @app.route("/register", methods=["GET", "POST"])
 def register():
@@ -1017,9 +1032,10 @@ def register():
     if not re.fullmatch(r'^4[A-Za-z]{2}\d{2}[A-Za-z]{2,3}\d{3}[A-Za-z]*$', usn, re.IGNORECASE):
         return render_register_error("⚠️ Invalid USN format! Must start with 4, followed by 2 college letters (e.g. HG), 2-digit year (e.g. 24), department (e.g. CS), and 3-digit roll number. Example: 4HG24CS001")
 
-    # Password validation (Minimum 6 characters, passwords must match)
-    if len(password) < 6 or len(password) > 128:
-        return render_register_error("Password must contain at least 6 characters.")
+    # Strong password validation
+    is_valid_pwd, pwd_error = validate_strong_password(password)
+    if not is_valid_pwd:
+        return render_register_error(pwd_error)
 
     if password != confirm_password:
         return render_register_error("Passwords do not match.")
@@ -1532,8 +1548,9 @@ def reset_password():
     if len(entered_otp) != 6:
         return render_template("reset_password.html", email=email, error="Enter a valid 6-digit OTP.")
 
-    if len(new_password) < 6 or len(new_password) > 128:
-        return render_template("reset_password.html", email=email, error="New password must be at least 6 characters long.")
+    is_valid_pwd, pwd_error = validate_strong_password(new_password)
+    if not is_valid_pwd:
+        return render_template("reset_password.html", email=email, error=pwd_error)
 
     if new_password != confirm_new_password:
         return render_template("reset_password.html", email=email, error="Passwords do not match.")
@@ -5520,4 +5537,4 @@ def logout():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host="0.0.0.0", port=5000, debug=True, use_reloader=False)
