@@ -887,14 +887,25 @@
                                 <input type="hidden" name="time" id="eventTime24" value="">
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label" style="color: #f1c2ff;">Max Seats</label>
+                                <label class="form-label" style="color: #f1c2ff;">Max Solo Seats</label>
                                 <input type="number" class="form-control" name="max_seats" id="maxSeatsInput"
                                     value="100" min="1">
                                 <div class="form-check mt-1">
                                     <input class="form-check-input" type="checkbox" name="no_seat_limit" value="1"
                                         id="noSeatLimit" onchange="toggleSeatLimit()">
                                     <label class="form-check-label text-white" for="noSeatLimit"
-                                        style="font-size: 12px;">No seat limit (unlimited)</label>
+                                        style="font-size: 12px;">No solo seat limit (unlimited)</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" style="color: #6edff6;">Max Teams Limit</label>
+                                <input type="number" class="form-control" name="max_teams" id="maxTeamsInput"
+                                    value="50" min="1">
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input" type="checkbox" name="no_team_limit" value="1"
+                                        id="noTeamLimit" onchange="document.getElementById('maxTeamsInput').disabled = this.checked; if(this.checked){document.getElementById('maxTeamsInput').value='';}else if(!document.getElementById('maxTeamsInput').value){document.getElementById('maxTeamsInput').value=50;}">
+                                    <label class="form-check-label text-white" for="noTeamLimit"
+                                        style="font-size: 12px;">No team limit (unlimited)</label>
                                 </div>
                             </div>
                         </div>

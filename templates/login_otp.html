@@ -43,7 +43,10 @@
 
                 <label class="auth-label">Registered Student Email Address</label>
                 <input type="email" class="form-control auth-input mb-3" name="email"
-                    placeholder="Enter your registered college or personal email" autocomplete="email" required>
+                    placeholder="Enter your @gmail.com email address"
+                    pattern="^[A-Za-z0-9._%+-]+@gmail\.com$"
+                    title="Email must end with @gmail.com"
+                    autocomplete="email" required>
 
                 <button type="submit" class="auth-button">
                     Send Verification OTP

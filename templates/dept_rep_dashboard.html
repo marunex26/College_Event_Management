@@ -1148,15 +1148,26 @@
                                 <input type="text" class="form-control" name="venue"
                                     placeholder="e.g. Auditorium / Lab 3">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label" style="color: #f1c2ff;">Max Seats</label>
+                            <div class="col-md-6" id="soloSeatLimitGroup">
+                                <label class="form-label" style="color: #f1c2ff;">Max Solo Seats</label>
                                 <input type="number" class="form-control" name="max_seats" id="maxSeatsInput"
                                     value="100" min="1">
                                 <div class="form-check mt-1">
                                     <input class="form-check-input" type="checkbox" name="no_seat_limit" value="1"
                                         id="noSeatLimit" onchange="toggleSeatLimit()">
                                     <label class="form-check-label text-white" for="noSeatLimit"
-                                        style="font-size: 12px;">No seat limit (unlimited)</label>
+                                        style="font-size: 12px;">No solo seat limit (unlimited)</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6" id="teamLimitGroup">
+                                <label class="form-label" style="color: #6edff6;">Max Teams Limit</label>
+                                <input type="number" class="form-control" name="max_teams" id="maxTeamsInput"
+                                    value="50" min="1">
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input" type="checkbox" name="no_team_limit" value="1"
+                                        id="noTeamLimit" onchange="toggleTeamLimit()">
+                                    <label class="form-check-label text-white" for="noTeamLimit"
+                                        style="font-size: 12px;">No team limit (unlimited)</label>
                                 </div>
                             </div>
                         </div>
@@ -1532,6 +1543,13 @@
             if (box.checked) { input.value = ''; } else if (!input.value) { input.value = 100; }
         }
 
+        function toggleTeamLimit() {
+            const box = document.getElementById('noTeamLimit');
+            const input = document.getElementById('maxTeamsInput');
+            input.disabled = box.checked;
+            if (box.checked) { input.value = ''; } else if (!input.value) { input.value = 50; }
+        }
+
         // ---- Duplicate-submit guard for the create form ----
     let createSubmitting = false;
     function guardCreateSubmit(form) {
@@ -1686,12 +1704,19 @@
             const row = document.getElementById('teamSizeLimitsRow');
             const minInp = document.getElementById('minTeamSizeInput');
             const maxInp = document.getElementById('maxTeamSizeInput');
+            const soloGroup = document.getElementById('soloSeatLimitGroup');
+            const teamGroup = document.getElementById('teamLimitGroup');
             if (!sel || !row) return;
-            if (sel.value === 'single') {
+            const mode = sel.value;
+            if (mode === 'single') {
                 row.classList.add('d-none');
+                if (soloGroup) soloGroup.classList.remove('d-none');
+                if (teamGroup) teamGroup.classList.add('d-none');
             } else {
                 row.classList.remove('d-none');
-                if (sel.value === 'team' && minInp && parseInt(minInp.value || '1', 10) < 2) {
+                if (teamGroup) teamGroup.classList.remove('d-none');
+                if (soloGroup) soloGroup.classList.toggle('d-none', mode === 'team');
+                if (mode === 'team' && minInp && parseInt(minInp.value || '1', 10) < 2) {
                     minInp.value = 2;
                 }
                 if (maxInp && parseInt(maxInp.value || '4', 10) < 2) {
@@ -1699,6 +1724,7 @@
                 }
             }
         }
+        toggleTeamSizeLimits();
 
         function toggleScopeDepartments() {
             const scope = document.getElementById('scopeSelector').value;

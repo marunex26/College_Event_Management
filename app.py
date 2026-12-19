@@ -1300,6 +1300,8 @@ def login():
 
     if "@" in identifier:
         identifier_clean = identifier.lower()
+        if not re.fullmatch(r"^[A-Za-z0-9._%+-]+@gmail\.com$", identifier_clean):
+            return render_template("login.html", error="Email must end with @gmail.com.")
         user = users.find_one({"role": "student", "email": identifier_clean})
         not_found_msg = "Email is not registered or not correct."
     else:
@@ -1347,8 +1349,8 @@ def login_otp():
 
     email = request.form.get("email", "").strip().lower()
 
-    if not email or not re.fullmatch(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$", email):
-        return render_template("login_otp.html", error="Please enter a valid student email address.")
+    if not email or not re.fullmatch(r"^[A-Za-z0-9._%+-]+@gmail\.com$", email):
+        return render_template("login_otp.html", error="Please enter a valid @gmail.com email address.")
 
     # Prevent coordinators, admins, and department representatives from using student OTP login
     staff_user = users.find_one({"role": {"$in": ["coordinator", "admin", "dept_rep"]}, "email": email})
@@ -1959,6 +1961,28 @@ def register_for_event(event_id):
         flash(err_msg, "danger")
         return redirect(url_for("student_dashboard"))
 
+    # Enforce solo seat limit or team limit based on participation type
+    if num_participants == 1:
+        max_solo_seats = event.get("max_seats")
+        if max_solo_seats is not None:
+            solo_count = event_registrations.count_documents({
+                "event_id": str(event["_id"]),
+                "num_participants": 1,
+            })
+            if solo_count >= int(max_solo_seats):
+                flash("⚠️ Solo seat limit reached! No solo seats are left for this event.", "danger")
+                return redirect(url_for("student_dashboard"))
+    else:
+        max_teams_limit = event.get("max_teams")
+        if max_teams_limit is not None:
+            team_count = event_registrations.count_documents({
+                "event_id": str(event["_id"]),
+                "num_participants": {"$gt": 1},
+            })
+            if team_count >= int(max_teams_limit):
+                flash("⚠️ Team limit reached! Maximum number of teams for this event is full.", "danger")
+                return redirect(url_for("student_dashboard"))
+
     # Collect any custom student input box responses
     custom_resp_labels = request.form.getlist("custom_response_label[]")
     custom_resp_values = request.form.getlist("custom_response_value[]")
@@ -2298,15 +2322,49 @@ def dept_rep_create_event_page():
     )
 
 
-def parse_max_seats(form, default=100):
-    """Return None for 'no seat limit', otherwise a positive int."""
-    if form.get("no_seat_limit"):
+def parse_positive_limit(form, field_name, unlimited_flag, default=100):
+    """Return None when unlimited_flag is checked, otherwise a positive int."""
+    if form.get(unlimited_flag):
         return None
     try:
-        value = int(form.get("max_seats", default) or default)
+        raw = form.get(field_name, "")
+        if raw == "" or raw is None:
+            return default
+        value = int(raw)
         return value if value > 0 else default
     except (ValueError, TypeError):
         return default
+
+
+def parse_max_seats(form, default=100):
+    """Return None for 'no seat limit', otherwise a positive int."""
+    return parse_positive_limit(form, "max_seats", "no_seat_limit", default=default)
+
+
+def parse_max_teams(form, default=50):
+    """Return None for 'no team limit', otherwise a positive int."""
+    return parse_positive_limit(form, "max_teams", "no_team_limit", default=default)
+
+
+def resolve_capacity_limits(form, participation_mode, current_max_seats=100, current_max_teams=50):
+    """Resolve solo seat limit (max_seats) and team limit (max_teams) for the event's participation mode."""
+    max_seats = None
+    max_teams = None
+    if participation_mode in ("single", "both"):
+        if form.get("no_seat_limit"):
+            max_seats = None
+        elif "max_seats" in form:
+            max_seats = parse_max_seats(form, default=current_max_seats or 100)
+        else:
+            max_seats = current_max_seats
+    if participation_mode in ("team", "both"):
+        if form.get("no_team_limit"):
+            max_teams = None
+        elif "max_teams" in form:
+            max_teams = parse_max_teams(form, default=current_max_teams or 50)
+        else:
+            max_teams = current_max_teams
+    return max_seats, max_teams
 
 
 def _extract_custom_fields(form):
@@ -2361,7 +2419,6 @@ def dept_rep_create_event():
     time_val = request.form.get("time", "").strip()
     venue = request.form.get("venue", "").strip()
     deadline = request.form.get("deadline", "").strip()
-    max_seats = parse_max_seats(request.form)
     description = request.form.get("description", "").strip()
 
     # Scope
@@ -2372,6 +2429,8 @@ def dept_rep_create_event():
     participation_mode = request.form.get("participation_mode", "both").strip()
     if participation_mode not in ["both", "single", "team"]:
         participation_mode = "both"
+
+    max_seats, max_teams = resolve_capacity_limits(request.form, participation_mode)
 
     try:
         min_team_size = int(request.form.get("min_team_size", 2 if participation_mode == "team" else 1) or 1)
@@ -2487,6 +2546,7 @@ def dept_rep_create_event():
         "venue": venue or "Campus Venue TBD",
         "deadline": deadline,
         "max_seats": max_seats,
+        "max_teams": max_teams,
         "description": description,
         "organizing_department": rep_dept,
         "participation_scope": participation_scope,
@@ -2919,7 +2979,6 @@ def coordinator_add_event():
     time_val = request.form.get("time", "").strip()
     venue = request.form.get("venue", "").strip()
     deadline = request.form.get("deadline", "").strip()
-    max_seats = parse_max_seats(request.form)
     contact = request.form.get("coordinator_contact", "").strip() or session.get("user_phone", "")
     description = request.form.get("description", "").strip()
     org_dept = request.form.get("organizing_department", session.get("user_department", "CSE")).strip()
@@ -2927,6 +2986,7 @@ def coordinator_add_event():
     participation_mode = request.form.get("participation_mode", "both").strip()
     if participation_mode not in ["both", "single", "team"]:
         participation_mode = "both"
+    max_seats, max_teams = resolve_capacity_limits(request.form, participation_mode)
 
     try:
         min_team_size = int(request.form.get("min_team_size", 2 if participation_mode == "team" else 1) or 1)
@@ -2968,6 +3028,7 @@ def coordinator_add_event():
         "venue": venue or "Campus Venue TBD",
         "deadline": deadline,
         "max_seats": max_seats,
+        "max_teams": max_teams,
         "coordinator_contact": contact,
         "description": description,
         "organizing_department": org_dept,
@@ -3412,12 +3473,13 @@ def staff_modify_event(event_id):
         return redirect(url_for(redirect_target))
     update_note = request.form.get("update_note", "").strip()
 
-    if request.form.get("no_seat_limit"):
-        max_seats = None
-    elif "max_seats" in request.form:
-        max_seats = parse_max_seats(request.form, default=event.get("max_seats", 100) or 100)
-    else:
-        max_seats = event.get("max_seats")
+    event_mode = event.get("participation_mode", "both")
+    max_seats, max_teams = resolve_capacity_limits(
+        request.form,
+        event_mode,
+        current_max_seats=event.get("max_seats"),
+        current_max_teams=event.get("max_teams"),
+    )
 
     # Optional coordinator reassignment / edit
     new_coord_name = request.form.get("coordinator_name", "").strip()
@@ -3479,6 +3541,7 @@ def staff_modify_event(event_id):
                 "venue": venue,
                 "deadline": deadline,
                 "max_seats": max_seats,
+                "max_teams": max_teams,
                 "description": description,
                 "status": new_status,
                 "event_status": new_event_status,
@@ -3580,7 +3643,13 @@ def coordinator_edit_event(event_id):
     time_val = request.form.get("time", "").strip()
     venue = request.form.get("venue", "").strip()
     deadline = request.form.get("deadline", "").strip()
-    max_seats = parse_max_seats(request.form)
+    event_mode = event.get("participation_mode", "both")
+    max_seats, max_teams = resolve_capacity_limits(
+        request.form,
+        event_mode,
+        current_max_seats=event.get("max_seats"),
+        current_max_teams=event.get("max_teams"),
+    )
     contact = request.form.get("coordinator_contact", "").strip()
     description = request.form.get("description", "").strip()
 
@@ -3595,7 +3664,7 @@ def coordinator_edit_event(event_id):
         {"$set": {
             "title": title, "category": category, "date": date,
             "time": time_val, "venue": venue or "Campus Venue TBD", "deadline": deadline,
-            "max_seats": max_seats, "coordinator_contact": contact,
+            "max_seats": max_seats, "max_teams": max_teams, "coordinator_contact": contact,
             "description": description,
             "custom_fields": custom_fields,
             "status": "pending",

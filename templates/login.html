@@ -51,16 +51,18 @@
             <div class="alert alert-success">{{ message }}</div>
             {% endif %}
 
-            <form method="POST" action="{{ url_for('login') }}">
+            <form method="POST" action="{{ url_for('login') }}" id="login-form">
                 <input type="hidden" name="role" value="student">
 
                 <label class="auth-label">Email or Phone Number</label>
                 <input type="text"
+                       id="login_identifier"
                        class="form-control auth-input mb-3"
                        name="identifier"
-                       placeholder="Enter your email or phone"
+                       placeholder="Enter your @gmail.com email or phone"
                        autocomplete="username"
                        required>
+                <div id="login-email-error" class="alert alert-danger py-2 px-3 mb-3 d-none" style="font-size: 14px; border-radius: 10px;"></div>
 
                 <label class="auth-label">Password</label>
                 <div class="password-wrapper position-relative mb-2">
@@ -122,6 +124,20 @@
     </div>
 
     <script>
+    document.getElementById('login-form').addEventListener('submit', function (e) {
+        const idInput = document.getElementById('login_identifier');
+        const errBox = document.getElementById('login-email-error');
+        const val = (idInput.value || '').trim();
+        if (val.includes('@') && !/^[A-Za-z0-9._%+-]+@gmail\.com$/i.test(val)) {
+            e.preventDefault();
+            errBox.textContent = 'Email must end with @gmail.com (e.g. name@gmail.com).';
+            errBox.classList.remove('d-none');
+            idInput.focus();
+            return;
+        }
+        errBox.classList.add('d-none');
+    });
+
     function togglePassword() {
         const input = document.getElementById('login_password');
         const btn = input.nextElementSibling;
